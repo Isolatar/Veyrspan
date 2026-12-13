@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M01.07 · Campaign session and Windows export
+
+- Added an application-owned session that survives menu changes. Failed loads and backups for a different campaign leave the current world intact.
+- Expanded the headless suite to 318 checks, including two menu lifecycles with keyboard and mouse input.
+- Added an unsigned Windows x86-64 export preset and a CI job that runs the tests, builds a release and launches the packaged menu on Windows.
+
 ### M01.06 · Versioned campaign saves
 
 - Added [schema 1](src/persistence/README.md) for campaign state, pending events, command replay protection and the exact positions of all five random streams.

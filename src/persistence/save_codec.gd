@@ -16,14 +16,14 @@ static func _build_id() -> String:
 			info.build, info.hash.left(9)]
 
 
-static func _valid_id(value: Variant) -> bool:
+static func valid_campaign_id(value: Variant) -> bool:
 	return value is String and not value.is_empty() and value.strip_edges() == value
 
 
 static func encode(world: World, campaign_id: String) -> Dictionary:
 	if world == null or not world.can_save():
 		return {"error_code": "not_at_boundary"}
-	if not _valid_id(campaign_id):
+	if not valid_campaign_id(campaign_id):
 		return {"error_code": "invalid_campaign_id"}
 	var data := V1.pack(world)
 	data.merge({
@@ -61,6 +61,6 @@ static func decode(text: String) -> Dictionary:
 		return {"error_code": "incompatible_build"}
 	if not data.content_manifest is Array or not data.content_manifest.is_empty():
 		return {"error_code": "missing_content"}
-	if not _valid_id(data.campaign_id):
+	if not valid_campaign_id(data.campaign_id):
 		return {"error_code": "invalid_campaign_id"}
 	return V1.unpack(data)

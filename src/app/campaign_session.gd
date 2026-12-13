@@ -1,0 +1,56 @@
+class_name CampaignSession
+extends RefCounted
+## Trusted application boundary. An empty session owns no campaign.
+
+const World := preload("res://src/core/world_state.gd")
+const Saves := preload("res://src/persistence/save_repository.gd")
+
+var _world: World
+var _campaign_id := ""
+
+
+func campaign_id() -> String:
+	return _campaign_id
+
+
+## For headless replay and diagnostics. Views must not receive the underlying state.
+func campaign_hash() -> String:
+	return _world.campaign_hash() if _world != null else ""
+
+
+## Trusted setup transfers ownership only at a committed boundary.
+func activate(id: String, candidate: World) -> String:
+	if not Saves.Codec.valid_campaign_id(id):
+		return "invalid_campaign_id"
+	if candidate == null or not candidate.can_save() or (_world != null and not _world.can_save()):
+		return "not_at_boundary"
+	_campaign_id = id
+	_world = candidate
+	return ""
+
+
+func save_slot(slot: String) -> Dictionary:
+	if _world == null:
+		return {"error_code": "no_campaign"}
+	return Saves.save_slot(slot, _world, _campaign_id)
+
+
+## A backup can belong to another campaign. Require the selected identity even on recovery.
+func load_slot(slot: String, expected_id: String) -> Dictionary:
+	var result := Saves.load_slot(slot)
+	if not result.error_code.is_empty():
+		return result
+	var candidate: World = result.world
+	result.erase("world")
+	if result.campaign_id != expected_id:
+		result.error_code = "unexpected_campaign"
+		return result
+	result.error_code = activate(expected_id, candidate)
+	return result
+
+
+## Only a trusted caller can supply the actor independently of the command.
+func submit(actor_id: String, request: Variant) -> Dictionary:
+	if _world == null:
+		return World.Command.rejected(0, "no_campaign")
+	return _world.submit(actor_id, request)

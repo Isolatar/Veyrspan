@@ -10,6 +10,10 @@ boot_splash/show_image=false
 boot_splash/bg_color=Color(0.047059, 0.082353, 0.129412, 1)
 config/icon="res://src/ui/main_menu/mark.svg"
 
+[autoload]
+
+App="*res://src/app/app.gd"
+
 [display]
 
 window/size/viewport_width=1280
