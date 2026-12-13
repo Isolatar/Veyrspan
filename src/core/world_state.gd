@@ -11,6 +11,7 @@ const Command := preload("res://src/core/command.gd")
 var _clock := Clock.new()
 var _random: RandomStreams
 var _setup_complete := false
+var _galaxy := {}
 var _revision := 0
 var _committed_ids: Dictionary[String, bool] = {}
 var _entities: Dictionary[String, Dictionary] = {}
@@ -28,6 +29,10 @@ func entity(id: String) -> Dictionary:
 	var record: Dictionary = _entities.get(id, {}).duplicate(true)
 	record.make_read_only()
 	return record
+
+
+func entity_count() -> int:
+	return _entities.size()
 
 
 ## Creation returns a stable ID, or "" on rejection. An omitted ID requests allocation.
@@ -111,8 +116,15 @@ func fleet_members(fleet_id: String) -> Array[String]:
 
 
 ## Close trusted construction permanently. The initial snapshot has revision zero.
-func finish_setup() -> void:
+func finish_setup(components: Dictionary = {}) -> void:
+	if _setup_complete:
+		return
+	_galaxy = components.duplicate(true)
 	_setup_complete = true
+
+
+func galaxy() -> Dictionary:
+	return _galaxy.duplicate(true)
 
 
 func revision() -> int:
@@ -225,11 +237,14 @@ func snapshot() -> Dictionary:
 
 
 func _canonical_state() -> Dictionary:
-	return {
+	var state := {
 		"setup_complete": _setup_complete, "revision": _revision,
 		"committed_ids": _committed_ids, "entities": _entities, "next_id": _next_id,
 		"clock": _clock.snapshot(), "random": _random.snapshot(),
 	}
+	if not _galaxy.is_empty():
+		state.galaxy = _galaxy
+	return state
 
 
 ## Same-build regression fingerprint. Exclude derived indexes and presentation data.
@@ -238,7 +253,8 @@ func campaign_hash() -> String:
 
 
 ## Close a freshly reconstructed world only after validating its continuation state.
-func finish_restoration(next_id: int, commands: Array, clock: Dictionary, streams: Dictionary) -> bool:
+func finish_restoration(next_id: int, commands: Array, clock: Dictionary, streams: Dictionary,
+		components: Dictionary = {}) -> bool:
 	if _setup_complete or _clock.is_advancing() or next_id < 1 or next_id > _entities.size() + 1:
 		return false
 	for i in range(1, next_id):
@@ -256,7 +272,7 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 	_next_id = next_id
 	_committed_ids = committed
 	_revision = committed.size()
-	finish_setup()
+	finish_setup(components)
 	return true
 
 

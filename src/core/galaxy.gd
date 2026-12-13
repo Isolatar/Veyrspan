@@ -1,0 +1,163 @@
+extends RefCounted
+## Primitive scenario components. Ownership and membership live in WorldState alone.
+
+const World := preload("res://src/core/world_state.gd")
+const MANIFEST := ["base:starter@1"]
+const HULL := "base:frigate_patrol"
+const CARGO_CAPACITY := 40
+const FUEL_CAPACITY := 60
+const FUEL_PER_LY := 3
+const GROUPS := {
+	"factions": ["id", "definition_id", "name"],
+	"systems": ["id", "name", "x_ly", "y_ly", "role"],
+	"bodies": ["id", "system_id", "kind"],
+	"stations": ["id", "body_id", "safe_market"],
+	"hostile": ["id", "system_id", "credits_cr", "fuel", "supplies"],
+	"player": ["id", "background", "credits_cr", "fleet_id", "station_id", "ship_id",
+			"hull_id", "crew", "fuel", "supplies"],
+}
+const NUMBERS := ["credits_cr", "fuel", "crew", "supplies", "x_ly", "y_ly"]
+const FACTIONS := ["base:directorate", "base:consortium", "base:alliance"]
+
+
+static func error(code: String, path: String) -> Dictionary:
+	return {"error_code": code, "path": path}
+
+
+## The source uses integer JSON quantities. Saves use exact decimal strings.
+static func _number(value: Variant, key: String, saved: bool) -> Variant:
+	var n: int
+	if saved:
+		if not value is String or value.length() > 20 or not value.is_valid_int():
+			return null
+		n = value.to_int()
+		if str(n) != value:
+			return null
+	else:
+		if not value is float or not is_finite(value) or absf(value) > 9007199254740991 or floorf(value) != value:
+			return null
+		n = int(value)
+	if key in ["x_ly", "y_ly"]:
+		return n if n >= -1000000 and n <= 1000000 else null
+	return n if n >= 0 else null
+
+
+static func _validate_row(row: Variant, fields: Array, path: String, saved: bool) -> Dictionary:
+	if not row is Dictionary or row.size() != fields.size() or not row.has_all(fields):
+		return error("invalid_fields", path)
+	for key in fields:
+		var value: Variant = row[key]
+		if key in NUMBERS:
+			row[key] = _number(value, key, saved)
+			if row[key] == null:
+				return error("invalid_number", path + "." + key)
+		elif key == "safe_market":
+			if not value is bool:
+				return error("invalid_flag", path + "." + key)
+		elif not value is String or value.strip_edges() != value or (value.is_empty() and key != "sovereign_id"):
+			return error("invalid_text", path + "." + key)
+		elif key in ["id", "fleet_id", "ship_id"] and not value.is_valid_ascii_identifier():
+			return error("invalid_id", path + "." + key)
+	return {}
+
+
+## Consume freshly parsed records. Sort by identity so JSON array order is immaterial.
+static func parse(data: Variant, saved: bool) -> Dictionary:
+	if not data is Dictionary or data.size() != GROUPS.size() or not data.has_all(GROUPS.keys()):
+		return error("invalid_galaxy", "$")
+	var ids := {}
+	for group in GROUPS:
+		var fields: Array = GROUPS[group].duplicate()
+		if not saved and group == "systems":
+			fields.append("sovereign_id")
+		if not saved and group == "stations":
+			fields.append("owner_id")
+		var single: bool = group in ["player", "hostile"]
+		var rows: Variant = [data[group]] if single else data[group]
+		if not rows is Array or rows.is_empty():
+			return error("invalid_group", group)
+		for i in rows.size():
+			var path: String = group if single else "%s[%d]" % [group, i]
+			var issue := _validate_row(rows[i], fields, path, saved)
+			if not issue.is_empty():
+				return issue
+			for key in ["id", "fleet_id", "ship_id"]:
+				if not rows[i].has(key):
+					continue
+				var id: String = rows[i][key]
+				if ids.has(id):
+					return error("duplicate_id", path + "." + key)
+				ids[id] = true
+		rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)
+	return {}
+
+
+static func for_save(galaxy: Dictionary) -> Dictionary:
+	for group in GROUPS:
+		var rows: Array = [galaxy[group]] if group in ["player", "hostile"] else galaxy[group]
+		for row in rows:
+			for key in NUMBERS:
+				if row.has(key):
+					row[key] = str(row[key])
+	return galaxy
+
+
+## Check component references against the candidate's authority records before sealing it.
+static func validate(world: World, data: Dictionary) -> Dictionary:
+	# Each registered record must have a matching component. The other four
+	# records are the minor organisation, player, fleet and ship.
+	var expected: int = data.factions.size() + data.systems.size() + data.stations.size() + 4
+	if world.entity_count() != expected:
+		return error("unmatched_entities", "world.entities")
+	var factions := {}
+	var definitions := {}
+	for faction in data.factions:
+		if (faction.definition_id not in FACTIONS or definitions.has(faction.definition_id)
+				or world.entity(faction.id).get("kind") != World.Kind.ORGANISATION):
+			return error("invalid_faction", faction.id)
+		factions[faction.id] = true
+		definitions[faction.definition_id] = true
+	if definitions.size() != FACTIONS.size():
+		return error("missing_faction", "factions")
+
+	var systems := {}
+	var positions := {}
+	for system in data.systems:
+		var record := world.entity(system.id)
+		if (record.get("kind") != World.Kind.TERRITORY
+				or (record.sovereign_id != "" and not factions.has(record.sovereign_id))):
+			return error("invalid_sovereign", system.id)
+		var position := Vector2i(system.x_ly, system.y_ly)
+		if positions.has(position):
+			return error("duplicate_position", system.id)
+		positions[position] = true
+		systems[system.id] = false
+
+	var bodies := {}
+	for body in data.bodies:
+		if not systems.has(body.system_id) or not world.entity(body.id).is_empty():
+			return error("invalid_body", body.id)
+		systems[body.system_id] = true
+		bodies[body.id] = body.system_id
+	if systems.values().has(false):
+		return error("missing_body", "systems")
+
+	var ports := {}
+	for station in data.stations:
+		var holding := world.entity(station.id)
+		if (holding.get("kind") != World.Kind.HOLDING or not factions.has(holding.legal_owner_id)
+				or not factions.has(holding.controller_id) or bodies.get(station.body_id) != holding.territory_id):
+			return error("invalid_station", station.id)
+		ports[station.id] = true
+	var minor: Dictionary = data.hostile
+	if world.entity(minor.id).get("kind") != World.Kind.ORGANISATION or not systems.has(minor.system_id):
+		return error("invalid_hostile", "hostile")
+	var p: Dictionary = data.player
+	var fleet := world.entity(p.fleet_id)
+	var ship := world.entity(p.ship_id)
+	if (world.entity(p.id).get("kind") != World.Kind.CHARACTER or not ports.has(p.station_id)
+			or fleet.get("kind") != World.Kind.FLEET or fleet.controller_id != p.id or fleet.legal_owner_id != p.id
+			or ship.get("kind") != World.Kind.SHIP or ship.legal_owner_id != p.id or ship.fleet_id != fleet.id
+			or p.hull_id != HULL or p.fuel > FUEL_CAPACITY or p.supplies > CARGO_CAPACITY):
+		return error("invalid_player", "player")
+	return {}

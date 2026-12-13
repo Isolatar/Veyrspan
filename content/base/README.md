@@ -2,6 +2,8 @@
 
 Reserve the `base:` namespace for immutable authored definitions. Keep IDs stable across display name changes. The [schema 1 registry](../../docs/content-schema.md) validates [test fixtures](../../tests/fixtures/content/) independently of the menu. The Content Bible contains proposals only. This directory has no production catalogue or mod loader.
 
+[starter.json](starter.json) is the M02.01 test scenario. It uses the [scenario loader](../../docs/starter-scenario.md) and ships as data in the smoke export.
+
 ## Asset provenance
 
 The temporary menu mark (`src/ui/main_menu/mark.svg`) and procedural backdrop (`horizon.gdshader`) were authored for Veyrspan in M01.01. No external game assets are used. The title and button use Godot's built-in font. Review the [engine and bundled asset notices](https://godotengine.org/license/) and clear branding before distribution. Design wireframes remain documentation only.

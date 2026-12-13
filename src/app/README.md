@@ -26,5 +26,6 @@ ticks, loads or ends a campaign. Exit still quits the process.
   observer-scoped projections. Keep world records, command authority and
   storage decisions out of the menu.
 
-M01 uses a test campaign only. There is no automatic start, save or resume.
-No save schema changes are required.
+Trusted tests can call `start_fixture(id)` to activate the
+[starter scenario](../../docs/starter-scenario.md). A failed start keeps the
+previous campaign. There is no automatic start, save or resume.

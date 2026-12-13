@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "base:starter",
+  "factions": [
+    {"id":"alliance","definition_id":"base:alliance","name":"Free Systems Alliance"},
+    {"id":"consortium","definition_id":"base:consortium","name":"Meridian Consortium"},
+    {"id":"directorate","definition_id":"base:directorate","name":"Terran Directorate"}
+  ],
+  "systems": [
+    {"id":"vs_01","name":"Hearth","x_ly":0,"y_ly":0,"sovereign_id":"alliance","role":"market_farm_light_yard"},
+    {"id":"vs_02","name":"Rivet","x_ly":-6,"y_ly":-3,"sovereign_id":"directorate","role":"ore_mine_metal_refinery"},
+    {"id":"vs_03","name":"Meridian","x_ly":9,"y_ly":-2,"sovereign_id":"consortium","role":"electronics_components"},
+    {"id":"vs_04","name":"Ember","x_ly":14,"y_ly":3,"sovereign_id":"consortium","role":"volatiles_fuel_refinery"},
+    {"id":"vs_05","name":"Bastion Gate","x_ly":-10,"y_ly":4,"sovereign_id":"directorate","role":"patrol_base_supply_factory"},
+    {"id":"vs_06","name":"Pale Orchard","x_ly":3,"y_ly":4,"sovereign_id":"alliance","role":"food_exports"},
+    {"id":"vs_07","name":"Drift","x_ly":-3,"y_ly":10,"sovereign_id":"","role":"freighter_wreck"},
+    {"id":"vs_08","name":"Cinder","x_ly":7,"y_ly":13,"sovereign_id":"","role":"pirate_activity"},
+    {"id":"vs_09","name":"Quiet Reach","x_ly":-12,"y_ly":-10,"sovereign_id":"","role":"silent_relay"},
+    {"id":"vs_10","name":"Far Lantern","x_ly":15,"y_ly":-9,"sovereign_id":"","role":"resource_deposit"}
+  ],
+  "bodies": [
+    {"id":"hearth_prime","system_id":"vs_01","kind":"terrestrial"},
+    {"id":"rivet_prime","system_id":"vs_02","kind":"rocky"},
+    {"id":"meridian_prime","system_id":"vs_03","kind":"terrestrial"},
+    {"id":"ember_prime","system_id":"vs_04","kind":"gas_giant"},
+    {"id":"bastion_prime","system_id":"vs_05","kind":"rocky"},
+    {"id":"orchard_prime","system_id":"vs_06","kind":"terrestrial"},
+    {"id":"drift_prime","system_id":"vs_07","kind":"icy"},
+    {"id":"cinder_prime","system_id":"vs_08","kind":"rocky"},
+    {"id":"quiet_prime","system_id":"vs_09","kind":"icy"},
+    {"id":"lantern_prime","system_id":"vs_10","kind":"rocky"}
+  ],
+  "stations": [
+    {"id":"hearth_port","body_id":"hearth_prime","owner_id":"alliance","safe_market":true},
+    {"id":"rivet_port","body_id":"rivet_prime","owner_id":"directorate","safe_market":false},
+    {"id":"meridian_port","body_id":"meridian_prime","owner_id":"consortium","safe_market":false},
+    {"id":"ember_port","body_id":"ember_prime","owner_id":"consortium","safe_market":false},
+    {"id":"bastion_port","body_id":"bastion_prime","owner_id":"directorate","safe_market":false},
+    {"id":"orchard_port","body_id":"orchard_prime","owner_id":"alliance","safe_market":true}
+  ],
+  "hostile": {"id":"raiders","system_id":"vs_08","credits_cr":5000,"fuel":30,"supplies":12},
+  "player": {
+    "id":"player","background":"independent_mercenary","credits_cr":8000,
+    "fleet_id":"player_fleet","station_id":"hearth_port","ship_id":"starter_ship",
+    "hull_id":"base:frigate_patrol","crew":40,"fuel":60,"supplies":25
+  }
+}

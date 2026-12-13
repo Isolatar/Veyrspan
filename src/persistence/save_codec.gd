@@ -3,8 +3,8 @@ extends RefCounted
 ## Canonical JSON envelope. Disk operations belong to SaveRepository.
 
 const World := preload("res://src/core/world_state.gd")
-const V1 := preload("res://src/persistence/state_v1.gd")
-const VERSION := 1
+const Records := preload("res://src/persistence/world_records.gd")
+const Galaxy := preload("res://src/core/galaxy.gd")
 const MAX_BYTES := 16 * 1024 * 1024
 const FIELDS := ["format", "schema_version", "build_id", "content_manifest",
 		"campaign_id", "world", "rng", "scheduler", "history", "checksum"]
@@ -25,10 +25,11 @@ static func encode(world: World, campaign_id: String) -> Dictionary:
 		return {"error_code": "not_at_boundary"}
 	if not valid_campaign_id(campaign_id):
 		return {"error_code": "invalid_campaign_id"}
-	var data := V1.pack(world)
+	var data := Records.pack(world)
+	var version := 2 if data.world.has("galaxy") else 1
 	data.merge({
-		"format": "veyrspan", "schema_version": VERSION, "build_id": _build_id(),
-		"campaign_id": campaign_id, "content_manifest": [],
+		"format": "veyrspan", "schema_version": version, "build_id": _build_id(),
+		"campaign_id": campaign_id, "content_manifest": Galaxy.MANIFEST if version == 2 else [],
 	})
 	data.checksum = JSON.stringify(data, "", true, true).sha256_text()
 	var text := JSON.stringify(data, "\t", true, true)
@@ -46,21 +47,22 @@ static func decode(text: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not data.get("format") is String or data.format != "veyrspan":
 		return {"error_code": "invalid_format"}
-	if not data.get("schema_version") is float or data.schema_version != float(VERSION):
+	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0]:
 		return {"error_code": "unsupported_schema"}
 	if data.size() != FIELDS.size() or not data.has_all(FIELDS) or not data.checksum is String:
 		return {"error_code": "invalid_envelope"}
 
 	# Godot reads JSON numbers as doubles. The small schema tag is the only numeric field.
-	data.schema_version = VERSION
+	data.schema_version = int(data.schema_version)
 	var checksum: String = data.checksum
 	data.erase("checksum")
 	if JSON.stringify(data, "", true, true).sha256_text() != checksum:
 		return {"error_code": "checksum_mismatch"}
 	if not data.build_id is String or data.build_id != _build_id():
 		return {"error_code": "incompatible_build"}
-	if not data.content_manifest is Array or not data.content_manifest.is_empty():
+	var expected: Array = Galaxy.MANIFEST if data.schema_version == 2 else []
+	if not data.content_manifest is Array or data.content_manifest != expected:
 		return {"error_code": "missing_content"}
 	if not valid_campaign_id(data.campaign_id):
 		return {"error_code": "invalid_campaign_id"}
-	return V1.unpack(data)
+	return Records.unpack(data)
