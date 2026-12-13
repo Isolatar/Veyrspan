@@ -1,2 +1,56 @@
 # Veyrspan
-A persistent space sandbox RPG and tactical fleet strategy game
+
+Veyrspan is a single-player space sandbox RPG and tactical fleet strategy game in development. This first project scaffold opens a title screen. Click **Exit** or press **Enter** to close it. Campaigns and saves are still ahead.
+
+[Design documents](docs/design/README.md) · [Development status](DEVELOPMENT_STATUS.md) · [Development rules](AGENTS.md) · [Changelog](CHANGELOG.md)
+
+## Run locally
+
+1. Install Git and [Godot 4.7.2 stable, standard edition](https://godotengine.org/download/archive/4.7.2-stable/). Use the official x86-64 executable for Windows or Linux. Put it on your PATH as `godot` or substitute its full path below. In PowerShell use the console executable for tests.
+2. Clone the repository and enter the project directory. To review an unmerged change, switch to its branch before importing.
+3. Import `project.godot` in Godot's project manager and press **F5**, or run these commands.
+
+```sh
+git clone https://github.com/Isolatar/Veyrspan.git
+cd Veyrspan
+# For the M01.01 review, while this branch exists
+git switch feat/M01-01-project-foundation
+godot --version
+godot --headless --path . --import
+godot --path .
+```
+
+The expected build is `4.7.2.stable.official.ed1daf0bf`. We pin the patch for repeatable imports and tests. The standard editor includes GDScript and the Compatibility renderer supports the 2D menu on desktop OpenGL 3.3 hardware. The design canvas is 1280×720 with proportional scaling. Windows 11 x64 with Git for Windows is the initial development target. Linux x86-64 is used for headless checks. Release platforms and minimum hardware remain open.
+
+No add-ons, .NET SDK, Steam SDK, export templates or paid services are needed. Match export templates to the engine when export work begins. Update the project, documentation, test version and CI checksum together for reviewed engine upgrades.
+
+## Headless checks
+
+From the repository root on Linux or in Git Bash with Bash and GNU coreutils, run the same smoke check as CI. Set `GODOT` to the executable path if necessary.
+
+```sh
+bash tools/smoke.sh
+```
+
+The wrapper checks the exact build and five original documents, imports assets, launches for three frames, and runs the GDScript suite. It fails on engine errors, a nonzero process status or missing success output. To run the engine steps directly on Windows or Linux, use the following commands in order.
+
+```sh
+godot --headless --path . --import
+godot --headless --path . --quit-after 3
+godot --headless --path . --script res://tests/run.gd --quit-after 120
+```
+
+Expect no engine errors and a final `PASS: 6 checks` with exit code 0. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
+
+## Project map
+
+| Path | Responsibility |
+| --- | --- |
+| [src/ui](src/ui/) | Replaceable scenes and input. Only the main menu is active. |
+| [src/core](src/core/) | Future state, identity, clock and command contracts |
+| [src/sim](src/sim/) | Future campaign services |
+| [src/battle](src/battle/) | Future isolated tactical runtime |
+| [src/persistence](src/persistence/) | Future versioned snapshots and migrations |
+| [content/base](content/base/) | Authored definitions and assets |
+| [tests](tests/) and [tools](tools/) | GDScript runner and shell verification |
+| [docs/design](docs/design/) | Original design baseline, Markdown editions and open decisions |
