@@ -28,3 +28,15 @@ func snapshot() -> Dictionary:
 	for stream_name in NAMES:
 		states[stream_name] = str(_streams[stream_name].state)
 	return {"seed": str(_seed), "states": states}
+
+
+## Restore positions after seeding. A partial stream set would break replay.
+func restore_states(states: Dictionary) -> bool:
+	if states.size() != NAMES.size():
+		return false
+	for stream_name in NAMES:
+		if not states.get(stream_name) is int:
+			return false
+	for stream_name in NAMES:
+		_streams[stream_name].state = states[stream_name]
+	return true

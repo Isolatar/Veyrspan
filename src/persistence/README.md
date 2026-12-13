@@ -1,3 +1,79 @@
-# Persistence
+# Campaign saves
 
-M01.06 will own versioned snapshots, compatibility checks, migrations and backup recovery. Persist explicit values and stable references independently of scenes. Decide the encoding after testing round trips and failure recovery.
+[Technical design §12](../../docs/design/Veyrspan_Technical_Design_V1.0.md#section-12) · [Reference save](../../tests/fixtures/saves/v1.json) · [Tests](../../tests/persistence/test_saves.gd)
+
+## API and ownership
+
+Use [SaveRepository](save_repository.gd) from a trusted simulation boundary. A
+single writer owns each slot. Both calls are synchronous and return a dictionary
+with an empty `error_code` on success. The caller owns campaign identity.
+
+- `save_slot(slot, world, campaign_id)` accepts an ASCII identifier such as
+  `manual_1` and a nonblank campaign ID without surrounding whitespace.
+  Save after setup, between commands and outside event dispatch. A paused
+  clock or an unfinished time advance can be saved.
+- `load_slot(slot)` returns a fresh `world`, its `campaign_id` and a `source`
+  of `primary` or `backup`. Check the result and campaign ID before adopting
+  it. Loading never changes a running world or writes to the slot.
+
+The menu does not yet own a campaign. There is no autosave policy, tactical
+runtime or mod loader in this step.
+
+## Storage and recovery
+
+A slot lives at `user://saves/slot_<slot>.json`. Each file is limited to
+16 MiB of UTF-8 JSON. To locate it on disk, use Godot's **Project → Open
+User Data Folder** and open `saves`.
+
+1. Validate any existing primary. Refuse to overwrite an unreadable, damaged
+   or incompatible primary.
+2. Write beside it with the `.tmp` suffix, flush, close and reopen. Compare
+   the exact text and validate the checksum, schema and reconstructed world.
+3. If a valid primary exists, copy its bytes through the same checks to
+   `.bak.tmp` and rename that file to `.bak`.
+4. Rename the verified `.tmp` to the primary path. Check both rename results.
+   A staging file left by an interruption is ignored on load and discarded
+   before reuse.
+
+The primary stays in place until the last rename. On failure after backup
+installation, the backup holds the last valid primary. Replacement depends
+on filesystem and platform semantics. The Linux tests cover failed staging
+and recovery. Power-loss durability and Windows replacement still need testing.
+
+| Result | Caller action |
+| --- | --- |
+| `source == "backup"` | Report `primary_error` and the possible loss of recent progress. Keep both originals and save recovered progress to a new slot. |
+| `not_found`, checksum, parse or validation error | Inspect `backup_error` if present. Keep the running campaign and preserve damaged files for diagnosis. |
+| `unsupported_schema`, `incompatible_build`, `missing_content`, `too_large` | Use a compatible build with the required content and capacity. Loading stops before fallback to avoid silently reverting progress. |
+| `existing_save_invalid` | Inspect `primary_error`. Use a fresh slot. |
+| `not_at_boundary` | Wait for setup or dispatch to finish. |
+| Directory, staging, write, verification, backup or replacement failure | Keep the running world. Check space and permissions, then retry or use a new slot. |
+
+## Schema and migration log
+
+**Version 1 · M01.06** is the first supported format. [SaveCodec](save_codec.gd)
+checks `format` (`veyrspan`), numeric `schema_version` (1), the exact Godot
+`build_id`, campaign ID and checksum. The current world references no authored
+definitions, so `content_manifest` is empty. A nonempty manifest fails with
+`missing_content`. The reserved `history` object is empty.
+
+[StateV1](state_v1.gd) maps primitive values and stable IDs to a new world.
+Entities use kind names and sort by ID. The loader resolves references in
+dependency order and rebuilds fleet rosters from ships. The allocator, sorted
+committed command IDs and revision continue without reapplying commands.
+The scheduler retains its pause flag, current and target minutes, ordered queue
+and next sequence. The seed and all five generator states resume exactly.
+
+Godot reads JSON numbers as doubles. All signed 64-bit integers use canonical
+decimal strings, including priorities and random states. The schema tag is
+the only numeric field. For the SHA-256 checksum, normalise that tag to an
+integer, omit `checksum` and hash the UTF-8 bytes of
+`JSON.stringify(data, "", true, true)` with sorted object keys and preserved
+array order. The file itself uses tab indentation. The checksum detects
+corruption. The loader also checks types, references and invariants and
+never deserialises executable objects.
+
+No earlier schema was released. Reject unknown versions, including 0 and 2.
+For each future version, retain its predecessor's fixture, document the
+change here and migrate one version at a time in memory. Validate the final
+candidate before adoption and leave the original file intact.

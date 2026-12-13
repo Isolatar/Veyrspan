@@ -1,6 +1,6 @@
 # Veyrspan
 
-Veyrspan is a single-player space sandbox RPG and tactical fleet strategy game in development. This first project scaffold opens a title screen. Click **Exit** or press **Enter** to close it. Campaigns and saves are still ahead.
+Veyrspan is a single-player space sandbox RPG and tactical fleet strategy game in development. The project opens a title screen. Click **Exit** or press **Enter** to close it. Campaign state and save recovery run in headless tests. The menu has no campaign or save controls yet.
 
 [Design documents](docs/design/README.md) · [Development status](DEVELOPMENT_STATUS.md) · [Development rules](AGENTS.md) · [Changelog](CHANGELOG.md)
 
@@ -39,15 +39,15 @@ godot --headless --path . --script res://tests/validate_content.gd --quit-after 
 godot --headless --path . --script res://tests/run.gd --quit-after 120
 ```
 
-The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks and six project and menu checks. Expect no engine errors and a final `PASS: 207 checks` with exit code 0.
+The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 67 save checks and six project and menu checks. Expect no engine errors and a final `PASS: 274 checks` with exit code 0.
 
-To exercise the core and content registry without importing assets or loading the menu, run the following command from the project root.
+To exercise the core, content registry and persistence without importing assets or loading the menu, run the following command from the project root. Save tests need write access to Godot's `user://saves` directory and use a unique test slot.
 
 ```sh
 godot --headless --path . --script res://tests/run.gd --quit-after 120 -- --core-only
 ```
 
-Expect `PASS: 201 checks`. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
+Expect `PASS: 268 checks`. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
 
 ## Project map
 
@@ -58,7 +58,7 @@ Expect `PASS: 201 checks`. The last frame limit guards against a stalled runner.
 | [src/content](src/content/) | [Content catalogue schema and validation](docs/content-schema.md) |
 | [src/sim](src/sim/) | Future campaign services |
 | [src/battle](src/battle/) | Future isolated tactical runtime |
-| [src/persistence](src/persistence/) | Future versioned snapshots and migrations |
+| [src/persistence](src/persistence/) | [Versioned snapshots, verified writes and backup recovery](src/persistence/README.md) |
 | [content/base](content/base/) | Authored definitions and assets |
 | [tests](tests/) and [tools](tools/) | GDScript runner and shell verification |
 | [docs/design](docs/design/) | Original design baseline, Markdown editions and open decisions |
