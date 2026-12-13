@@ -4,6 +4,11 @@
 It is a plain GDScript `RefCounted` with no dependency on a scene, input, wall time
 or autoload. The menu does not start a campaign.
 
+A [starter world](../../docs/starter-scenario.md) also contains galaxy
+components. Body IDs share the instance namespace and resolve within the
+galaxy. The application and views never receive the underlying component
+tables. `galaxy()` returns a detached copy for trusted domain inspection.
+
 ## Trusted setup
 
 - Each world owns a registry shared by all entity kinds. Treat IDs as opaque

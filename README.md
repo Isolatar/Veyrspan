@@ -1,6 +1,6 @@
 # Veyrspan
 
-Veyrspan is a single-player space sandbox RPG and tactical fleet strategy game in development. The project opens a title screen. Click **Exit** or press **Enter** to close it. The application owns a session that starts empty. Tests exercise campaigns, save recovery and scene changes. The menu has no campaign or save controls yet.
+Veyrspan is a single-player space sandbox RPG and tactical fleet strategy game in development. The project opens a title screen. Click **Exit** or press **Enter** to close it. The application owns a session that starts empty. Tests exercise the [ten-system starter scenario](docs/starter-scenario.md), save recovery and scene changes. The menu has no campaign or save controls yet.
 
 [Design documents](docs/design/README.md) · [Development status](DEVELOPMENT_STATUS.md) · [Development rules](AGENTS.md) · [Changelog](CHANGELOG.md)
 
@@ -39,7 +39,7 @@ godot --headless --path . --script res://tests/validate_content.gd --quit-after 
 godot --headless --path . --script res://tests/run.gd --quit-after 120
 ```
 
-The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 67 save checks, 25 session checks and 25 project and menu checks. Expect no engine errors and a final `PASS: 318 checks` with exit code 0.
+The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 67 save checks, 25 session checks, 67 starter scenario checks and 25 project and menu checks. Expect no engine errors and a final `PASS: 385 checks` with exit code 0.
 
 To exercise the core, content registry, persistence and session without importing assets or loading the menu, run the following command from the project root. Save tests need write access to Godot's `user://saves` directory and use unique test slots.
 
@@ -47,7 +47,7 @@ To exercise the core, content registry, persistence and session without importin
 godot --headless --path . --script res://tests/run.gd --quit-after 120 -- --core-only
 ```
 
-Expect `PASS: 293 checks`. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
+Expect `PASS: 360 checks`. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
 
 ## Windows smoke export
 
@@ -69,7 +69,7 @@ The script runs the suite, exports an unsigned x86-64 release and checks for a n
 | [src/ui](src/ui/) | Replaceable scenes and input. Only the main menu is active. |
 | [src/core](src/core/) | World state, identity, ownership, commands, campaign clock, scheduling and random streams |
 | [src/content](src/content/) | [Content catalogue schema and validation](docs/content-schema.md) |
-| [src/sim](src/sim/) | Future campaign services |
+| [src/sim](src/sim/) | [Starter scenario and safe market checks](docs/starter-scenario.md) |
 | [src/battle](src/battle/) | Future isolated tactical runtime |
 | [src/persistence](src/persistence/) | [Versioned snapshots, verified writes and backup recovery](src/persistence/README.md) |
 | [content/base](content/base/) | Authored definitions and assets |

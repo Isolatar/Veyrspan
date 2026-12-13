@@ -1,8 +1,23 @@
 # Development status
 
-**M01 is in progress. M01.07 awaits human review.** No playable milestone has been accepted or tagged.
+**M02 is in progress. M02.01 awaits human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
-[Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-03) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
+[Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-04) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
+
+## Galaxy and navigation
+
+| Task | State | Scope |
+| --- | --- | --- |
+| M02.01 | In review | Load and validate the [ten-system fixture](docs/starter-scenario.md) and preserve the campaign on disk. |
+| M02.02 | Next after approval | Seeded star and body generation. Validate 100 seeds per supported preset. |
+| M02.03–06 | Pending | Route planning, operating costs, local movement, observer projections and map controls. |
+
+## M02.01 verification · 2026-12-13
+
+- Base `ae61411`, branch `feat/M02-01-starter-galaxy`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. The [scenario suite](tests/sim/test_starter_scenario.gd) adds 67 checks. The core-only run passed 360 checks and the full suite passed 385.
+- The independent mercenary starts at Hearth with one Kestrel, 8,000 CR, 40 crew, 60 fuel, 25 supplies and no property or territory. Pale Orchard is 5 LY away. The same-system case and 9 LY failed as expected. Exactly 8 LY passed.
+- Reversing input arrays preserved the hash. Saving an edited map and restoring it retained the changed coordinates. The original M01 save fixture remains unchanged.
+- The menu still starts empty. The fixture uses provisional coordinates and resources. No navigation, production economy, fitting or contract simulation is active.
 
 ## Foundation
 
@@ -14,9 +29,9 @@
 | M01.04 | [Merged in PR #4](https://github.com/Isolatar/Veyrspan/pull/4) | Integer-minute clock, ordered events and named random streams. Verify pause and deterministic replay. |
 | M01.05 | [Merged in PR #5](https://github.com/Isolatar/Veyrspan/pull/5) | Validate content schemas and references. Extend the runner with headless domain fixtures. |
 | M01.06 | [Merged in PR #6](https://github.com/Isolatar/Veyrspan/pull/6) | Versioned save envelope, safe replacement, recovery and round-trip tests. |
-| M01.07 | In review | Keep the world across menu changes, exercise session recovery and launch a Windows export in CI. |
+| M01.07 | [Merged in PR #7](https://github.com/Isolatar/Veyrspan/pull/7) | Keep the world across menu changes, exercise session recovery and launch a Windows export in CI. |
 
-Keep M02–M15 closed until their prerequisites pass. Before tagging M01, review the clean import, headless suite, state round-trip, Windows export and native launch evidence. Require human acceptance of the foundation. The next planned task after acceptance is M02.01, the ten-system fixture.
+[Foundation CI](https://github.com/Isolatar/Veyrspan/actions/runs/49171511891) passed on the merged commit. See PR #7 for Windows release launch evidence. No release tag has been created.
 
 ## M01.07 verification · 2026-12-13
 

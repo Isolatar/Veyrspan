@@ -51,13 +51,21 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
-**Version 1 · M01.06** is the first supported format. [SaveCodec](save_codec.gd)
-checks `format` (`veyrspan`), numeric `schema_version` (1), the exact Godot
-`build_id`, campaign ID and checksum. The current world references no authored
-definitions, so `content_manifest` is empty. A nonempty manifest fails with
-`missing_content`. The reserved `history` object is empty.
+**Version 2 · M02.01** adds `world.galaxy` for the [starter scenario](../../docs/starter-scenario.md).
+The manifest must equal `["base:starter@1"]`. Restore saved coordinates, bodies,
+stations, faction definitions, minor resources and player state alongside
+the existing identity records. Validate links before adopting the world.
+See the [schema 2 fixture](../../tests/fixtures/saves/v2.json).
 
-[StateV1](state_v1.gd) maps primitive values and stable IDs to a new world.
+**Version 1 · M01.06** still reads and writes worlds without galaxy components
+with an empty manifest. [The original fixture](../../tests/fixtures/saves/v1.json)
+remains byte-compatible. No automatic migration adds a starter galaxy to
+an existing campaign. A manifest mismatch returns `missing_content`.
+
+[SaveCodec](save_codec.gd) checks `format` (`veyrspan`), numeric schema, exact
+Godot build ID, campaign ID and checksum. The reserved history object is empty.
+
+[World records](world_records.gd) maps primitive values and stable IDs to a new world.
 Entities use kind names and sort by ID. The loader resolves references in
 dependency order and rebuilds fleet rosters from ships. The allocator, sorted
 committed command IDs and revision continue without reapplying commands.
@@ -73,7 +81,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-No earlier schema was released. Reject unknown versions, including 0 and 2.
+Reject unknown versions, including 0 and 3.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

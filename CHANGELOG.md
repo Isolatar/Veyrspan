@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M02.01 · Ten-system starter scenario
+
+- Added a [deterministic headless start](docs/starter-scenario.md) at Hearth with one Kestrel, ten bodies, six stations, three founding factions and a non-sovereign hostile organisation.
+- Validate the opening inventory and a safe neighbouring market within 8 LY before replacing a campaign.
+- Added save schema 2 for worlds with geography. Kept schema 1 and its original fixture intact. Added 67 regression checks.
+
 ### M01.07 · Campaign session and Windows export
 
 - Added an application-owned session that survives menu changes. Failed loads and backups for a different campaign leave the current world intact.

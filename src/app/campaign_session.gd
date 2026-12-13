@@ -3,6 +3,7 @@ extends RefCounted
 ## Trusted application boundary. An empty session owns no campaign.
 
 const World := preload("res://src/core/world_state.gd")
+const Starter := preload("res://src/sim/starter_scenario.gd")
 const Saves := preload("res://src/persistence/save_repository.gd")
 
 var _world: World
@@ -27,6 +28,14 @@ func activate(id: String, candidate: World) -> String:
 	_campaign_id = id
 	_world = candidate
 	return ""
+
+
+## Explicit trusted test start. The title screen never calls this automatically.
+func start_fixture(id: String) -> Dictionary:
+	var result := Starter.load_fixture()
+	if not result.error_code.is_empty():
+		return result
+	return {"error_code": activate(id, result.world)}
 
 
 func save_slot(slot: String) -> Dictionary:

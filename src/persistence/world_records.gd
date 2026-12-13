@@ -1,6 +1,7 @@
 extends RefCounted
-## Schema 1 wire representation. Only primitive values cross this boundary.
+## Shared world records for schema 1 and the schema 2 galaxy extension. Only primitive values cross this boundary.
 
+const Galaxy := preload("res://src/core/galaxy.gd")
 const World := preload("res://src/core/world_state.gd")
 const CLOCK_COUNTERS := ["now_min", "target_min", "sequence"]
 const EVENT_COUNTERS := ["tick", "priority", "sequence"]
@@ -31,9 +32,12 @@ static func pack(world: World) -> Dictionary:
 	for event in state.clock.queue:
 		for key in EVENT_COUNTERS:
 			event[key] = str(event[key])
+	var payload := {"entities": records, "next_id": str(state.next_id),
+			"revision": str(state.revision), "committed_ids": commands}
+	if state.has("galaxy"):
+		payload.galaxy = Galaxy.for_save(state.galaxy)
 	return {
-		"world": {"entities": records, "next_id": str(state.next_id),
-				"revision": str(state.revision), "committed_ids": commands},
+		"world": payload,
 		"scheduler": state.clock, "rng": state.random, "history": {},
 	}
 
@@ -118,7 +122,10 @@ static func _read_entities(world: World, records: Array) -> bool:
 ## Consume a freshly parsed document. The caller never passes an active world.
 static func unpack(data: Dictionary) -> Dictionary:
 	var state: Variant = data.world
-	if not _shape(data.history, []) or not _shape(state, ["next_id", "revision", "committed_ids", "entities"]):
+	var fields := ["next_id", "revision", "committed_ids", "entities"]
+	if data.schema_version == 2:
+		fields.append("galaxy")
+	if not _shape(data.history, []) or not _shape(state, fields):
 		return {"error_code": "invalid_world"}
 	if not state.entities is Array or not state.committed_ids is Array:
 		return {"error_code": "invalid_world"}
@@ -135,6 +142,14 @@ static func unpack(data: Dictionary) -> Dictionary:
 	var candidate := World.new(rng.seed.to_int())
 	if not _read_entities(candidate, state.entities):
 		return {"error_code": "invalid_entities"}
-	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler, rng.states):
+	var components := {}
+	if data.schema_version == 2:
+		var issue := Galaxy.parse(state.galaxy, true)
+		if issue.is_empty():
+			issue = Galaxy.validate(candidate, state.galaxy)
+		if not issue.is_empty():
+			return issue
+		components = state.galaxy
+	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler, rng.states, components):
 		return {"error_code": "invalid_continuation"}
 	return {"error_code": "", "world": candidate, "campaign_id": data.campaign_id}
