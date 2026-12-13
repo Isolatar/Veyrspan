@@ -4,6 +4,11 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Command := preload("res://src/core/command.gd")
+
+var _setup_complete := false
+var _revision := 0
+var _committed_ids: Dictionary[String, bool] = {}
 var _entities: Dictionary[String, Dictionary] = {}
 var _next_id: int = 1
 # Derived from ship.fleet_id. Never accept a second membership list as input.
@@ -33,6 +38,8 @@ func create_territory(sovereign_id: String = "", id: String = "") -> String:
 
 
 func set_sovereign(territory_id: String, sovereign_id: String) -> Error:
+	if _setup_complete:
+		return ERR_LOCKED
 	if not _is_kind(territory_id, Kind.TERRITORY):
 		return ERR_INVALID_PARAMETER
 	if not _valid_sovereign(sovereign_id):
@@ -71,15 +78,20 @@ func create_ship(legal_owner_id: String, id: String = "") -> String:
 
 
 func assign_ship(ship_id: String, fleet_id: String) -> Error:
+	if _setup_complete:
+		return ERR_LOCKED
 	if not _is_kind(ship_id, Kind.SHIP) or not _is_kind(fleet_id, Kind.FLEET):
 		return ERR_INVALID_PARAMETER
-	var ship := _entities[ship_id]
-	if not ship.fleet_id.is_empty():
+	if not _entities[ship_id].fleet_id.is_empty():
 		return ERR_ALREADY_IN_USE
 
-	ship.fleet_id = fleet_id
-	_ships_by_fleet.get_or_add(fleet_id, []).append(ship_id)
+	_attach_ship(ship_id, fleet_id)
 	return OK
+
+
+func _attach_ship(ship_id: String, fleet_id: String) -> void:
+	_entities[ship_id].fleet_id = fleet_id
+	_ships_by_fleet.get_or_add(fleet_id, []).append(ship_id)
 
 
 ## Stable ID order makes the roster reproducible after rebuilding the index.
@@ -88,6 +100,81 @@ func fleet_members(fleet_id: String) -> Array[String]:
 	members.assign(_ships_by_fleet.get(fleet_id, []))
 	members.sort()
 	return members
+
+
+## Close trusted construction permanently. The initial snapshot has revision zero.
+func finish_setup() -> void:
+	_setup_complete = true
+
+
+func revision() -> int:
+	return _revision
+
+
+## The trusted caller supplies actor_id independently of the submitted envelope.
+func submit(actor_id: String, request: Variant) -> Dictionary:
+	if not _setup_complete:
+		return Command.rejected(_revision, "setup_incomplete")
+	var error := Command.validate_envelope(request)
+	if not error.is_empty():
+		return Command.rejected(_revision, error)
+	if actor_id != request.actor_id or not _is_actor(actor_id):
+		return Command.rejected(_revision, "invalid_actor")
+	if _committed_ids.has(request.id):
+		return Command.rejected(_revision, "duplicate_command")
+	if request.expected_revision != _revision:
+		return Command.rejected(_revision, "stale_revision")
+
+	# Validate the entire batch. Nothing may yield or call out during commit.
+	var event: Dictionary
+	match request.type:
+		Command.ASSIGN_SHIPS:
+			error = _validate_assignment(actor_id, request.payload)
+			if not error.is_empty():
+				return Command.rejected(_revision, error)
+			event = _commit_assignment(request)
+		_:
+			return Command.rejected(_revision, "unknown_command")
+
+	_committed_ids[request.id] = true
+	_revision += 1
+	event.id = "event_%d" % _revision
+	event.tick = 0  # Campaign time starts advancing in M01.04.
+	return Command.accepted(_revision, event)
+
+
+func _validate_assignment(actor_id: String, payload: Dictionary) -> String:
+	var error := Command.validate_assignment(payload)
+	if not error.is_empty():
+		return error
+	if not _is_kind(payload.fleet_id, Kind.FLEET):
+		return "invalid_fleet"
+	if _entities[payload.fleet_id].controller_id != actor_id:
+		return "not_controller"
+	for ship_id in payload.ship_ids:
+		if not _is_kind(ship_id, Kind.SHIP):
+			return "invalid_ship"
+		var ship := _entities[ship_id]
+		if ship.legal_owner_id != actor_id:
+			return "not_owner"
+		if not ship.fleet_id.is_empty():
+			return "ship_unavailable"
+	return ""
+
+
+func _commit_assignment(request: Dictionary) -> Dictionary:
+	var fleet_id: String = request.payload.fleet_id
+	var ships: Array[String] = []
+	ships.assign(request.payload.ship_ids)
+	ships.sort()
+	for ship_id in ships:
+		_attach_ship(ship_id, fleet_id)
+
+	return {
+		"type": "ships_assigned",
+		"entity_ids": [fleet_id] + ships,
+		"payload": {"command_id": request.id, "actor_id": request.actor_id},
+	}
 
 
 func _is_kind(id: String, kind: Kind) -> bool:
@@ -103,6 +190,8 @@ func _valid_sovereign(id: String) -> bool:
 
 
 func _register(kind: Kind, id: String, fields: Dictionary) -> String:
+	if _setup_complete:
+		return ""
 	if id.is_empty():
 		# A previously registered record may already occupy a generated ID.
 		while true:

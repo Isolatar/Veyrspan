@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M01.03 · Commands and atomic changes
+
+- Added command validation, per-world revisions and duplicate command protection. Trusted setup closes before commands are allowed.
+- Added an all-or-nothing ship assignment command with actor, control, ownership and availability checks. Each committed batch produces one detached event.
+- Added 55 headless command checks for successful commits, rejected inputs, stale previews, replay attempts and event isolation.
+
 ### M01.02 · World state and entity identity
 
 - Added a campaign-local registry that assigns stable IDs and rejects duplicate IDs and invalid references.

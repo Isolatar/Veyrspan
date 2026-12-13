@@ -1,6 +1,6 @@
 # Development status
 
-**M01 is in progress. M01.02 awaits human review.** No playable milestone has been accepted or tagged.
+**M01 is in progress. M01.03 awaits human review.** No playable milestone has been accepted or tagged.
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-03) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -9,14 +9,21 @@
 | Task | State | Scope and acceptance evidence |
 | --- | --- | --- |
 | M01.01 | [Merged in PR #1](https://github.com/Isolatar/Veyrspan/pull/1) | Pinned engine, repository layout, preserved baseline, setup, menu and smoke checks. See verification below. |
-| M01.02 | In review | WorldState, persistent IDs, references and ownership distinctions. Reject duplicate IDs, dangling references and conflicting fleet membership. |
-| M01.03 | Next after approval | Validate commands, commit atomically and emit events. Replays must have no duplicate effects. |
-| M01.04 | Pending | Integer-minute clock, ordered events and named random streams. Verify pause and deterministic replay. |
+| M01.02 | [Merged in PR #2](https://github.com/Isolatar/Veyrspan/pull/2) | WorldState, persistent IDs, references and ownership distinctions. Reject duplicate IDs, dangling references and conflicting fleet membership. |
+| M01.03 | In review | Validate commands, commit atomically and emit events. Replays must have no duplicate effects. |
+| M01.04 | Next after approval | Integer-minute clock, ordered events and named random streams. Verify pause and deterministic replay. |
 | M01.05 | Pending | Validate content schemas and references. Extend the runner with headless domain fixtures. |
 | M01.06 | Pending | Versioned save envelope, safe replacement, recovery and round-trip tests. |
 | M01.07 | Pending | Wire the session to the shell, extend CI and smoke-test a Windows export. Verify view replacement preserves the session. |
 
 Keep M02–M15 closed until their prerequisites pass. M01 requires clean import, headless tests, state round-trip, basic export and review. The menu alone exercises no campaign state.
+
+## M01.03 verification · 2026-12-13
+
+- Base `4912a5a`, review branch `feat/M01-03-commands`. See the [command contract](src/core/README.md#commands) and [tests](tests/core/test_commands.gd).
+- Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. The core-only run passed 100 checks. `bash tools/smoke.sh` passed 106 checks including the project and menu, verified all five document checksums, imported assets and launched headlessly.
+- A disposable copy with the committed-ID guard disabled failed five checks and exited with code 1.
+- The fixture assigns ships in one batch. No rewards or other gameplay systems exist yet. Accepted IDs live in memory with the world. M01.04 supplies time and M01.06 must preserve revisions and replay protection across loads.
 
 ## M01.02 verification · 2026-12-13
 
