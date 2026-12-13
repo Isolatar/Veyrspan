@@ -1,5 +1,7 @@
 extends SceneTree
 
+const WorldStateTests := preload("res://tests/core/test_world_state.gd")
+
 var failures := 0
 var checks := 0
 
@@ -10,6 +12,19 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	WorldStateTests.run(_check)
+	if not OS.get_cmdline_user_args().has("--core-only"):
+		await _check_project()
+
+	if failures > 0:
+		printerr("FAILED: %d of %d checks" % [failures, checks])
+		quit(1)
+		return
+	print("PASS: %d checks" % checks)
+	quit(0)
+
+
+func _check_project() -> void:
 	_check(ProjectSettings.get_setting("application/config/name") == "Veyrspan", "Project name")
 	var path: String = ProjectSettings.get_setting("application/run/main_scene", "")
 	var scene := load(path) as PackedScene
@@ -22,13 +37,6 @@ func _run() -> void:
 			await process_frame
 			_check_menu(menu)
 			menu.free()
-
-	if failures > 0:
-		printerr("FAILED: %d of %d checks" % [failures, checks])
-		quit(1)
-		return
-	print("PASS: %d checks" % checks)
-	quit(0)
 
 
 func _check_menu(menu: Node) -> void:

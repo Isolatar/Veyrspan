@@ -1,6 +1,6 @@
 # Development status
 
-**M01 is in progress. M01.01 awaits human review.** No playable milestone has been accepted or tagged.
+**M01 is in progress. M01.02 awaits human review.** No playable milestone has been accepted or tagged.
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-03) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -8,9 +8,9 @@
 
 | Task | State | Scope and acceptance evidence |
 | --- | --- | --- |
-| M01.01 | In review | Pinned engine, repository layout, preserved baseline, setup, menu and smoke checks. See verification below. |
-| M01.02 | Next after approval | WorldState, persistent IDs, references and ownership distinctions. Reject duplicate IDs, dangling references and conflicting fleet membership. |
-| M01.03 | Pending | Validate commands, commit atomically and emit events. Replays must have no duplicate effects. |
+| M01.01 | [Merged in PR #1](https://github.com/Isolatar/Veyrspan/pull/1) | Pinned engine, repository layout, preserved baseline, setup, menu and smoke checks. See verification below. |
+| M01.02 | In review | WorldState, persistent IDs, references and ownership distinctions. Reject duplicate IDs, dangling references and conflicting fleet membership. |
+| M01.03 | Next after approval | Validate commands, commit atomically and emit events. Replays must have no duplicate effects. |
 | M01.04 | Pending | Integer-minute clock, ordered events and named random streams. Verify pause and deterministic replay. |
 | M01.05 | Pending | Validate content schemas and references. Extend the runner with headless domain fixtures. |
 | M01.06 | Pending | Versioned save envelope, safe replacement, recovery and round-trip tests. |
@@ -18,10 +18,18 @@
 
 Keep M02–M15 closed until their prerequisites pass. M01 requires clean import, headless tests, state round-trip, basic export and review. The menu alone exercises no campaign state.
 
+## M01.02 verification · 2026-12-13
+
+- Base `2671a3e`, review branch `feat/M01-02-world-state`. See the [domain contract](src/core/README.md) and [fixtures](tests/core/test_world_state.gd).
+- Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. The core-only command passed 45 checks without a scene or imported assets. Coverage includes 1,000 generated ship IDs, explicit collisions, bad references, rejected assignments, detached reads and changes of sovereignty.
+- `bash tools/smoke.sh` verified the five original documents, completed editor import and launch, and passed all 51 checks including the six existing project and menu checks.
+- In a disposable copy, disabling the membership guard caused five failures and exit code 1.
+- No UI or save format changed. The records cover identity and relationships only. No campaign session, command processing, clock or persistence is active.
+
 ## M01.01 verification · 2026-12-13
 
 - Repository [Isolatar/Veyrspan](https://github.com/Isolatar/Veyrspan), public. Base commit `7457107`. Review branch `feat/M01-01-project-foundation`.
 - Godot `4.7.2.stable.official.ed1daf0bf`, standard Linux x86-64, Debian 13 cloud environment, 3 virtual CPUs and 8 GiB memory limit. Software OpenGL via Mesa llvmpipe. This is a functional check only.
 - `bash tools/smoke.sh` passed locally. Five DOCX checksums matched, editor import and three-frame launch succeeded, and all six runner checks passed. In a disposable copy a changed title produced one failure and exit code 1 as expected.
 - Graphical launch showed the mark, title and focused Exit control. Enter closed the application. The virtual display could not change V-Sync. No rendering benchmark was performed.
-- Windows execution, target hardware selection, save tests and exports remain unverified. Check hosted CI on the review branch before merging. The Linux smoke check does not establish Windows readiness.
+- Windows execution, target hardware selection, save tests and exports remain unverified. The hosted smoke check passed on PR #1. The Linux smoke check does not establish Windows readiness.
