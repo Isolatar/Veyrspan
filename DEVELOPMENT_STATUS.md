@@ -1,6 +1,6 @@
 # Development status
 
-**M01 is in progress. M01.04 awaits human review.** No playable milestone has been accepted or tagged.
+**M01 is in progress. M01.05 awaits human review.** No playable milestone has been accepted or tagged.
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-03) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -11,12 +11,19 @@
 | M01.01 | [Merged in PR #1](https://github.com/Isolatar/Veyrspan/pull/1) | Pinned engine, repository layout, preserved baseline, setup, menu and smoke checks. See verification below. |
 | M01.02 | [Merged in PR #2](https://github.com/Isolatar/Veyrspan/pull/2) | WorldState, persistent IDs, references and ownership distinctions. Reject duplicate IDs, dangling references and conflicting fleet membership. |
 | M01.03 | [Merged in PR #3](https://github.com/Isolatar/Veyrspan/pull/3) | Validate commands, commit atomically and emit events. Replays must have no duplicate effects. |
-| M01.04 | In review | Integer-minute clock, ordered events and named random streams. Verify pause and deterministic replay. |
-| M01.05 | Next after approval | Validate content schemas and references. Extend the runner with headless domain fixtures. |
-| M01.06 | Pending | Versioned save envelope, safe replacement, recovery and round-trip tests. |
+| M01.04 | [Merged in PR #4](https://github.com/Isolatar/Veyrspan/pull/4) | Integer-minute clock, ordered events and named random streams. Verify pause and deterministic replay. |
+| M01.05 | In review | Validate content schemas and references. Extend the runner with headless domain fixtures. |
+| M01.06 | Next after approval | Versioned save envelope, safe replacement, recovery and round-trip tests. |
 | M01.07 | Pending | Wire the session to the shell, extend CI and smoke-test a Windows export. Verify view replacement preserves the session. |
 
 Keep M02–M15 closed until their prerequisites pass. M01 requires clean import, headless tests, state round-trip, basic export and review. The menu alone exercises no campaign state.
+
+## M01.05 verification · 2026-12-13
+
+- Base `d5c4264`, review branch `feat/M01-05-content-registry`. See the [schema](docs/content-schema.md) and [registry tests](tests/content/test_content_registry.gd).
+- Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. The core-only run passed 201 checks and the full suite passed 207, including 55 content checks. All five design originals matched their checksums.
+- The CLI accepted three definitions and rejected the invalid catalogue with four diagnostics. A file larger than 1 MiB exited 1. Missing CLI input exited 2. Weakening the negative quantity guard in a disposable copy caused two failures and exit code 1.
+- Tested trusted placeholder commodities and cargo manifests only. No production definitions, campaign integration, save format or mod loading were added.
 
 ## M01.04 verification · 2026-12-13
 

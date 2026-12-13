@@ -3,6 +3,7 @@ extends SceneTree
 const WorldStateTests := preload("res://tests/core/test_world_state.gd")
 const CommandTests := preload("res://tests/core/test_commands.gd")
 const CampaignTimeTests := preload("res://tests/core/test_campaign_time.gd")
+const ContentTests := preload("res://tests/content/test_content_registry.gd")
 
 var failures := 0
 var checks := 0
@@ -17,6 +18,7 @@ func _run() -> void:
 	WorldStateTests.run(_check)
 	CommandTests.run(_check)
 	CampaignTimeTests.run(_check)
+	ContentTests.run(_check)
 	if not OS.get_cmdline_user_args().has("--core-only"):
 		await _check_project()
 

@@ -1,0 +1,74 @@
+# Content catalogue · schema 1
+
+M01.05 validates trusted JSON fixtures without creating a world. The two
+record kinds below exercise identity, quantity and reference rules. No
+production prices, recipes, equipment, starting fleets or markets are defined.
+
+[Valid sample](../tests/fixtures/content/valid.json) · [Invalid sample](../tests/fixtures/content/invalid.json) · [Registry](../src/content/content_registry.gd) · [Tests](../tests/content/test_content_registry.gd)
+
+## Validate a file
+
+Run from the repository root using the [pinned Godot editor](../README.md#run-locally).
+No editor import is needed for this command.
+
+```sh
+godot --headless --path . --script res://tests/validate_content.gd -- res://tests/fixtures/content/valid.json
+```
+
+The sample reports three definitions and exits 0. Replace `valid.json` with
+`invalid.json` to check the failure path. Exit 1 means a read, parse or
+validation failure. Exit 2 means the CLI needs exactly one file argument.
+
+Each diagnostic includes the source, a zero-based field path, a stable code
+and a message. For example, the first cargo line in the invalid sample has a
+negative quantity.
+
+```text
+res://tests/fixtures/content/invalid.json $[0].items[0].quantity [invalid_quantity] Expected whole units between 0 and 9007199254740991.
+```
+
+## File and record rules
+
+One file contains one complete, nonempty JSON array of definitions.
+`load_file` reads UTF-8 JSON up to 1 MiB directly under `res://content/base`
+or `res://tests/fixtures/content`. Use a simple ASCII identifier as the
+filename followed by `.json`. Tests read the fixture files directly, so
+their directory is excluded from Godot asset import.
+
+All common fields are required. Unknown fields are errors.
+
+| Field | Contract |
+| --- | --- |
+| `schema` | Numeric version 1 |
+| `id` | Unique across all kinds in the catalogue. Use `namespace:local_id`. Each part begins with a lowercase ASCII letter followed by lowercase letters, digits or underscores. Reserve `base:` for first-party content and use `fixture:` for examples. |
+| `kind` | `commodity` or `cargo_manifest` |
+| `name_key`, `description_key` | Localisation keys with at least two dot-separated parts using the same character rules as ID parts. Translation availability is outside this check. |
+| `stage` | `fixture` |
+| `status` | `placeholder` |
+
+A commodity has only the common fields. A cargo manifest additionally requires
+a nonempty `items` array. Each line contains exactly two fields.
+
+| Field | Contract |
+| --- | --- |
+| `commodity_id` | An existing commodity in this catalogue. Each commodity may appear once per manifest. Forward references work. |
+| `quantity` | Finite whole base units from 0 through 2⁵³ − 1. Godot parses JSON numbers as doubles. Validation checks the parsed value before converting to an integer. |
+
+## Runtime contract
+
+Create a separate `ContentRegistry` for each catalogue. Call `load_file(path)`
+or `load_json(text, source)`. Both return an array of diagnostics. The loader
+indexes IDs before resolving references. Only an empty diagnostics array
+replaces the live catalogue. A failed load leaves the old catalogue intact,
+and old records cannot satisfy references in a new load.
+
+`ids()` returns sorted IDs. `definition(id)` returns a detached copy including
+nested items, or an empty dictionary for an unknown ID. Campaign records
+should refer to stable content IDs and hold their own mutable quantities.
+
+This is a trusted fixture loader using Godot's JSON parser. It does not
+check raw JSON for duplicate object keys, resolve mod dependencies, execute
+scripts or load assets. Add domain-specific schemas, asset and prerequisite
+checks when the corresponding content is approved.
+
+[Technical Design §13](design/Veyrspan_Technical_Design_V1.0.md#section-13) · [Content Bible §15](design/Veyrspan_Game_Content_Bible_V1.0.md#section-15) · [Implementation Plan §03](design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-03)

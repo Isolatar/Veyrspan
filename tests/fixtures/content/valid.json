@@ -1,0 +1,33 @@
+[
+  {
+    "schema": 1,
+    "kind": "cargo_manifest",
+    "id": "fixture:sample_cargo",
+    "name_key": "fixture.sample_cargo.name",
+    "description_key": "fixture.sample_cargo.description",
+    "stage": "fixture",
+    "status": "placeholder",
+    "items": [
+      {"commodity_id": "fixture:ore", "quantity": 3},
+      {"commodity_id": "fixture:metals", "quantity": 0}
+    ]
+  },
+  {
+    "schema": 1,
+    "kind": "commodity",
+    "id": "fixture:ore",
+    "name_key": "fixture.ore.name",
+    "description_key": "fixture.ore.description",
+    "stage": "fixture",
+    "status": "placeholder"
+  },
+  {
+    "schema": 1,
+    "kind": "commodity",
+    "id": "fixture:metals",
+    "name_key": "fixture.metals.name",
+    "description_key": "fixture.metals.description",
+    "stage": "fixture",
+    "status": "placeholder"
+  }
+]

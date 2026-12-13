@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M01.05 · Content registry and validation
+
+- Added a separate registry for trusted placeholder definitions with versioned schemas, namespaced IDs and cross-record reference checks.
+- Added a headless JSON validator that reports source files, field paths and error codes. Invalid catalogues leave the last valid definitions intact.
+- Added two sample catalogues, 55 automated checks and a [schema reference](docs/content-schema.md).
+
 ### M01.04 · Campaign time and reproducible simulation
 
 - Added an integer-minute clock, Gregorian calendar and pause support. Commands now record the campaign minute at commit.

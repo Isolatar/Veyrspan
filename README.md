@@ -30,23 +30,24 @@ From the repository root on Linux or in Git Bash with Bash and GNU coreutils, ru
 bash tools/smoke.sh
 ```
 
-The wrapper checks the exact build and five original documents, imports assets, launches for three frames, and runs the GDScript suite. It fails on engine errors, a nonzero process status or missing success output. To run the engine steps directly on Windows or Linux, use the following commands in order.
+The wrapper checks the exact build and five original documents, imports assets, launches for three frames, validates the sample catalogue, and runs the GDScript suite. It fails on engine errors, a nonzero process status or missing success output. To run the engine steps directly on Windows or Linux, use the following commands in order.
 
 ```sh
 godot --headless --path . --import
 godot --headless --path . --quit-after 3
+godot --headless --path . --script res://tests/validate_content.gd --quit-after 120 -- res://tests/fixtures/content/valid.json
 godot --headless --path . --script res://tests/run.gd --quit-after 120
 ```
 
-The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks and six project and menu checks. Expect no engine errors and a final `PASS: 152 checks` with exit code 0.
+The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks and six project and menu checks. Expect no engine errors and a final `PASS: 207 checks` with exit code 0.
 
-To exercise the core without importing assets or loading the menu, run the following command from the project root.
+To exercise the core and content registry without importing assets or loading the menu, run the following command from the project root.
 
 ```sh
 godot --headless --path . --script res://tests/run.gd --quit-after 120 -- --core-only
 ```
 
-Expect `PASS: 146 checks`. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
+Expect `PASS: 201 checks`. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
 
 ## Project map
 
@@ -54,6 +55,7 @@ Expect `PASS: 146 checks`. The last frame limit guards against a stalled runner.
 | --- | --- |
 | [src/ui](src/ui/) | Replaceable scenes and input. Only the main menu is active. |
 | [src/core](src/core/) | World state, identity, ownership, commands, campaign clock, scheduling and random streams |
+| [src/content](src/content/) | [Content catalogue schema and validation](docs/content-schema.md) |
 | [src/sim](src/sim/) | Future campaign services |
 | [src/battle](src/battle/) | Future isolated tactical runtime |
 | [src/persistence](src/persistence/) | Future versioned snapshots and migrations |

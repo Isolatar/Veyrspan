@@ -1,6 +1,6 @@
 # Base content
 
-Reserve the `base:` namespace for immutable authored definitions. Keep IDs stable across display name changes. Schema versions, localisation keys and reference validation belong in M01.05. The Content Bible contains design proposals only. No content registry or mod loader runs yet.
+Reserve the `base:` namespace for immutable authored definitions. Keep IDs stable across display name changes. The [schema 1 registry](../../docs/content-schema.md) validates [test fixtures](../../tests/fixtures/content/) independently of the menu. The Content Bible contains proposals only. This directory has no production catalogue or mod loader.
 
 ## Asset provenance
 

@@ -1,0 +1,24 @@
+[
+  {
+    "schema": 1,
+    "kind": "cargo_manifest",
+    "id": "fixture:bad_cargo",
+    "name_key": "fixture.bad_cargo.name",
+    "description_key": "fixture.bad_cargo.description",
+    "stage": "fixture",
+    "status": "placeholder",
+    "items": [
+      {"commodity_id": "fixture:unknown", "quantity": -2},
+      {"commodity_id": "fixture:bad_cargo", "quantity": 1}
+    ]
+  },
+  {
+    "schema": 1,
+    "kind": "commodity",
+    "id": "missing_namespace",
+    "name_key": "fixture.invalid.name",
+    "description_key": "fixture.invalid.description",
+    "stage": "fixture",
+    "status": "placeholder"
+  }
+]
