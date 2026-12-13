@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M01.04 · Campaign time and reproducible simulation
+
+- Added an integer-minute clock, Gregorian calendar and pause support. Commands now record the campaign minute at commit.
+- Ordered scheduled events by minute, priority and insertion sequence. Bounded dispatch retains unfinished work.
+- Added five independent seeded random streams, a campaign SHA-256 comparison and 46 headless checks.
+
 ### M01.03 · Commands and atomic changes
 
 - Added command validation, per-world revisions and duplicate command protection. Trusted setup closes before commands are allowed.

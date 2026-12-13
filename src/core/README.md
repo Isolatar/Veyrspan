@@ -1,7 +1,7 @@
 # World state
 
 [WorldState](world_state.gd) holds identity and relationships for one campaign.
-It is a plain GDScript `RefCounted` with no dependency on a scene, input, clock
+It is a plain GDScript `RefCounted` with no dependency on a scene, input, wall time
 or autoload. The menu does not start a campaign.
 
 ## Trusted setup
@@ -59,7 +59,7 @@ var result := world.submit(captain_id, {
   simulation thread with no callbacks or yields.
 - A successful batch returns `accepted = true`, an empty `error_code`, the
   incremented `revision` and one event in `events`. The `ships_assigned` event
-  has a world-local ID, tick zero until M01.04, the fleet ID followed by
+  has a world-local ID, the current campaign minute as its tick, the fleet ID followed by
   sorted ship IDs in `entity_ids`, and the command and actor IDs in `payload`.
   Events are detached outputs. Do not apply them back to the world.
 - Rejections return `accepted = false`, a machine-readable `error_code`, the
@@ -69,13 +69,56 @@ var result := world.submit(captain_id, {
 
 See [envelope validation](command.gd) and [command tests](../../tests/core/test_commands.gd).
 
+## Campaign time and scheduled work
+
+`WorldState.new(seed)` starts at minute zero on 1 January 2180, 00:00,
+the proposed epoch in [TDD §03](../../docs/design/Veyrspan_Technical_Design_V1.0.md#section-03).
+The seed defaults to zero. `now_min()` is an integer. `calendar()` derives
+Gregorian fields without reading system time or the local time zone.
+Advancing the clock alone does not increment the command revision.
+
+- `schedule_event(tick, priority, event_type)` queues a named deadline at
+  an absolute campaign minute. Earlier ticks run first. At the same tick,
+  lower priority numbers run first, then earlier insertion sequence.
+  Past deadlines and blank event types return `ERR_INVALID_PARAMETER`.
+- `advance_time(minutes, budget, dispatch)` returns `error`, the ordered
+  read-only event records in `events`, and a `backlog` flag. The default limit
+  is 256 events per call. Use `advance_time(0)` with the same handler to
+  drain pending work without requesting more minutes. Additional minutes
+  extend the previous target even if some earlier work remains.
+- The optional trusted handler accepts one event dictionary. It runs
+  synchronously at that event's tick and must not yield. Enqueue follow-ups
+  instead of advancing recursively. Nested advancement returns `ERR_BUSY`.
+  Without a handler, due records are returned and removed from the queue.
+- `set_paused(true)` freezes dispatch and the clock, retaining any backlog.
+  Time requested during pause is discarded. Resume with `set_paused(false)`.
+  No scene or frame rate determines how many minutes pass.
+
+## Reproducible simulation
+
+`draw_random(name)` draws a 32-bit unsigned value from `generation`, `economy`,
+`ai`, `battles` or `events`. An unknown name returns −1 without consuming
+a draw. Each Godot generator is seeded from the first eight bytes of the
+SHA-256 digest of the decimal campaign seed, a colon and the stream name,
+interpreted as a signed little-endian integer.
+
+Compare `campaign_hash()` at completed transaction boundaries on the pinned
+engine. It hashes compact, sorted-key JSON of canonical records, allocator,
+setup status, revision, committed IDs, clock, pending work, sequence and
+random state. Seed and generator states use decimal strings. Derived indexes,
+display dates and callbacks are excluded. This is a regression check only.
+[Replay tests](../../tests/core/test_campaign_time.gd) exercise the same
+inputs with different time steps.
+
 ## Boundaries for subsequent tasks
 
 These are internal domain operations on trusted data. Keep the registry away
 from views and AI. Submit commands through the trusted simulation boundary.
 Observer-specific projections will limit what each viewer can see. When
-M01.06 adds saves, preserve the allocator counter, revision, committed command IDs and
-persistent entity IDs. Then rebuild the reverse index from validated ship records. The current record
-layout and enum ordinals are internal implementation details.
+M01.06 adds saves, preserve the allocator, revision, committed IDs, entity IDs,
+clock including the pending target, queued events, next sequence, initial
+seed and every live generator state. Rebuild the reverse index from validated
+ship records. The current record layout and enum ordinals are internal
+implementation details.
 
 [Design contract](../../docs/design/Veyrspan_Technical_Design_V1.0.md#section-02) · [Tests](../../tests/core/test_world_state.gd)
