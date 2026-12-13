@@ -1,0 +1,30 @@
+# Application and session lifetime
+
+[Technical design §01](../../docs/design/Veyrspan_Technical_Design_V1.0.md#section-01) · [Session tests](../../tests/app/test_session.gd) · [Scene tests](../../tests/run.gd)
+
+[App](app.gd) is the sole autoload. Godot creates it beside the current scene
+and keeps it for the life of the process. Its [CampaignSession](campaign_session.gd)
+is a plain GDScript object. Opening, replacing or freeing a scene never starts,
+ticks, loads or ends a campaign. Exit still quits the process.
+
+## Trusted calls
+
+- Start empty. A trusted setup service calls `activate(id, candidate)` after
+  completing world setup. A successful call returns an empty string and
+  transfers ownership. Do not retain a mutable world reference in a view.
+- Use `submit(actor_id, request)` from a trusted caller. Obtain actor identity
+  independently from the request. The world validates and commits commands.
+- `save_slot(slot)` uses the active identity. `load_slot(slot, expected_id)`
+  checks a fresh [repository result](../persistence/README.md) against the
+  selected campaign. Inspect `error_code` before using the returned metadata.
+  A successful load keeps the world inside the session.
+- A backup may belong to an earlier campaign in a reused slot.
+  `unexpected_campaign` reports its identity and source while preserving the
+  active campaign. Explicitly select that identity to recover it. A failed
+  load or a swap during event dispatch leaves the current world in place.
+- `campaign_hash()` is for trusted diagnostics. Future views should receive
+  observer-scoped projections. Keep world records, command authority and
+  storage decisions out of the menu.
+
+M01 uses a test campaign only. There is no automatic start, save or resume.
+No save schema changes are required.

@@ -1,6 +1,6 @@
 # Development status
 
-**M01 is in progress. M01.06 awaits human review.** No playable milestone has been accepted or tagged.
+**M01 is in progress. M01.07 awaits human review.** No playable milestone has been accepted or tagged.
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-03) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -13,10 +13,17 @@
 | M01.03 | [Merged in PR #3](https://github.com/Isolatar/Veyrspan/pull/3) | Validate commands, commit atomically and emit events. Replays must have no duplicate effects. |
 | M01.04 | [Merged in PR #4](https://github.com/Isolatar/Veyrspan/pull/4) | Integer-minute clock, ordered events and named random streams. Verify pause and deterministic replay. |
 | M01.05 | [Merged in PR #5](https://github.com/Isolatar/Veyrspan/pull/5) | Validate content schemas and references. Extend the runner with headless domain fixtures. |
-| M01.06 | In review | Versioned save envelope, safe replacement, recovery and round-trip tests. |
-| M01.07 | Next after approval | Wire the session to the shell, extend CI and smoke-test a Windows export. Verify view replacement preserves the session. |
+| M01.06 | [Merged in PR #6](https://github.com/Isolatar/Veyrspan/pull/6) | Versioned save envelope, safe replacement, recovery and round-trip tests. |
+| M01.07 | In review | Keep the world across menu changes, exercise session recovery and launch a Windows export in CI. |
 
-Keep M02–M15 closed until their prerequisites pass. M01 requires clean import, headless tests, state round-trip, basic export and review. The menu alone exercises no campaign state.
+Keep M02–M15 closed until their prerequisites pass. Before tagging M01, review the clean import, headless suite, state round-trip, Windows export and native launch evidence. Require human acceptance of the foundation. The next planned task after acceptance is M02.01, the ten-system fixture.
+
+## M01.07 verification · 2026-12-13
+
+- Base `af85ac1`, review branch `feat/M01-07-session-windows`. See the [session contract](src/app/README.md), [session tests](tests/app/test_session.gd), [scene checks](tests/run.gd) and [export instructions](README.md#windows-smoke-export).
+- Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. The core-only suite passed 293 checks. `bash tools/smoke.sh --export-windows` passed 318 checks, verified all five originals, imported, launched, validated the catalogue and produced the Windows release files.
+- Two menu open and close cycles retained the application, session, campaign identity, hash and duplicate-command guard. Simulated Enter and a left click each triggered Exit once. Forcing a new session on each scene change in a disposable checkout caused four failures and exit 1.
+- The Windows data pack reached the menu with the matching Linux release executable in an isolated directory. The Windows CI job separately runs the packaged executable on Windows. See the review PR for hosted results. Rendering, installer behaviour and power-loss durability remain outside this headless check.
 
 ## M01.06 verification · 2026-12-13
 

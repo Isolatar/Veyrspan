@@ -28,3 +28,30 @@ jobs:
           echo "GODOT=$RUNNER_TEMP/godot" >> "$GITHUB_ENV"
       - name: Verify design files, import, launch and test
         run: bash tools/smoke.sh
+
+  windows:
+    name: Windows tests and release launch
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install official Godot 4.7.2 standard editor and Windows templates
+        working-directory: ${{ runner.temp }}
+        run: |
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+          editor=Godot_v4.7.2-stable_win64
+          curl --fail --location --retry 3 -o editor.zip "$base/$editor.exe.zip"
+          echo "83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993  editor.zip" | sha512sum -c -
+          7z x -y editor.zip
+          echo "GODOT=$(cygpath -m "$PWD/${editor}_console.exe")" >> "$GITHUB_ENV"
+          curl --fail --location --retry 3 -o templates.zip "$base/Godot_v4.7.2-stable_export_templates.tpz"
+          echo "ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079  templates.zip" | sha512sum -c -
+          dest="$(cygpath -m "$APPDATA")/Godot/export_templates/4.7.2.stable"
+          7z e -y "-o$dest" templates.zip 'templates/windows_*x86_64*' templates/version.txt
+      - name: Test, export and launch the packaged menu on Windows
+        run: bash tools/smoke.sh --export-windows

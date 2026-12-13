@@ -2,9 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+if (( $# > 1 )) || [[ $# == 1 && $1 != --export-windows ]]; then
+    echo "Usage: bash tools/smoke.sh [--export-windows]" >&2
+    exit 2
+fi
+
 engine=${GODOT:-godot}
 expected=4.7.2.stable.official.ed1daf0bf
 version=$("$engine" --version)
+version=${version%$'\r'}
 if [[ "$version" != "$expected" ]]; then
     echo "Expected Godot $expected, found $version" >&2
     exit 1
@@ -13,13 +19,17 @@ fi
 (cd docs/design && sha256sum -c SHA256SUMS)
 
 # Some editor and script errors leave the process exit code at zero.
-run_headless() {
+run_checked() {
     local status=0
-    output=$("$engine" --headless --path . "$@" 2>&1) || status=$?
+    output=$("$@" 2>&1) || status=$?
     printf '%s\n' "$output"
     if (( status != 0 )) || grep -q 'ERROR:' <<< "$output"; then
         exit 1
     fi
+}
+
+run_headless() {
+    run_checked "$engine" --headless --path . "$@"
 }
 
 run_headless --import
@@ -27,4 +37,23 @@ run_headless --quit-after 3
 run_headless --script res://tests/validate_content.gd --quit-after 120 -- res://tests/fixtures/content/valid.json
 grep -q '^Validated ' <<< "$output"
 run_headless --script res://tests/run.gd --quit-after 120
-grep -Eq '^PASS: [1-9][0-9]* checks$' <<< "$output"
+grep -Eq '^PASS: [1-9][0-9]* checks$' <<< "${output//$'\r'/}"
+
+if [[ ${1:-} == --export-windows ]]; then
+    # A fresh directory prevents a stale executable from passing the check.
+    mkdir -p build
+    out=$(mktemp -d build/windows.XXXXXXXX)
+    run_headless --export-release "Windows Desktop" "$out/Veyrspan.exe"
+    for file in Veyrspan.exe Veyrspan.console.exe Veyrspan.pck; do
+        [[ -s "$out/$file" ]] || { echo "Missing $out/$file" >&2; exit 1; }
+    done
+    echo "Windows x86-64 release exported to $out"
+    if [[ ${OS:-} == Windows_NT || ${RUNNER_OS:-} == Windows ]]; then
+        cd "$out"
+        run_checked ./Veyrspan.console.exe --headless --verbose --quit-after 3
+        grep -Fq 'Veyrspan main menu ready' <<< "$output"
+        echo "Windows release reached the main menu and exited successfully"
+    else
+        echo "Native launch skipped on this host. Run the same check on Windows."
+    fi
+fi

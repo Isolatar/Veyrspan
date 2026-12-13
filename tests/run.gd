@@ -5,6 +5,8 @@ const CommandTests := preload("res://tests/core/test_commands.gd")
 const CampaignTimeTests := preload("res://tests/core/test_campaign_time.gd")
 const ContentTests := preload("res://tests/content/test_content_registry.gd")
 const SaveTests := preload("res://tests/persistence/test_saves.gd")
+const SessionTests := preload("res://tests/app/test_session.gd")
+const AppRoot := preload("res://src/app/app.gd")
 
 var failures := 0
 var checks := 0
@@ -21,6 +23,7 @@ func _run() -> void:
 	CampaignTimeTests.run(_check)
 	ContentTests.run(_check)
 	SaveTests.run(_check)
+	SessionTests.run(_check)
 	if not OS.get_cmdline_user_args().has("--core-only"):
 		await _check_project()
 
@@ -37,17 +40,38 @@ func _check_project() -> void:
 	var path: String = ProjectSettings.get_setting("application/run/main_scene", "")
 	var scene := load(path) as PackedScene
 	_check(scene != null, "Configured main scene loads")
-	if scene != null:
-		var menu := scene.instantiate()
+	var app := root.get_node_or_null("App") as AppRoot
+	_check(app != null, "Composition root is installed")
+	if app == null or scene == null:
+		return
+	var session := app.session
+	_check(session.campaign_id().is_empty(), "Application starts without a fabricated campaign")
+	var world := SessionTests.fixture()
+	_check(session.activate("live", world).is_empty(), "Activate before opening the menu")
+	_check(session.submit("captain", SessionTests.ORDER).accepted, "Commit before scene changes")
+	var before := world.campaign_hash()
+	for cycle in range(2):
+		var status := change_scene_to_packed(scene)
+		_check(status == OK, "Open menu %d" % cycle)
+		if status != OK:
+			return
+		await scene_changed
+		var menu := current_scene
 		_check(menu is Control, "Main menu is a Control")
-		if menu != null:
-			root.add_child(menu)
-			await process_frame
-			_check_menu(menu)
-			menu.free()
+		_check_menu(menu, cycle == 0)
+		_check(app.session == session and app.session.campaign_hash() == before,
+				"Opening a view preserves the session")
+		unload_current_scene()
+		await process_frame
+		_check(not is_instance_valid(menu) and current_scene == null, "Menu freed")
+		_check(root.get_node_or_null("App") == app and app.session == session
+				and app.session.campaign_id() == "live" and app.session.campaign_hash() == before,
+				"Unloading a view preserves the application, session and campaign")
+	_check(session.submit("captain", SessionTests.ORDER).error_code == "duplicate_command",
+			"Closing and reopening the menu never reapplies an order")
 
 
-func _check_menu(menu: Node) -> void:
+func _check_menu(menu: Node, keyboard: bool) -> void:
 	var title := menu.get_node_or_null("%Title") as Label
 	var exit_button := menu.get_node_or_null("%ExitButton") as Button
 	_check(title != null and title.is_visible_in_tree() and title.text == "Veyrspan",
@@ -57,6 +81,26 @@ func _check_menu(menu: Node) -> void:
 			"Exit is available and has keyboard focus")
 	_check(exit_button != null and exit_button.pressed.is_connected(quit),
 			"Exit closes the application")
+	if exit_button == null or not exit_button.pressed.is_connected(quit):
+		return
+
+	# Intercept quit only after checking the real connection. Exercise viewport input.
+	exit_button.pressed.disconnect(quit)
+	var activations := []
+	exit_button.pressed.connect(func() -> void: activations.append(true))
+	for down in [true, false]:
+		if keyboard:
+			var key := InputEventKey.new()
+			key.keycode = KEY_ENTER
+			key.pressed = down
+			root.push_input(key, true)
+		else:
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.position = exit_button.get_global_rect().get_center()
+			click.pressed = down
+			root.push_input(click, true)
+	_check(activations.size() == 1, "Exit activates once via " + ("Enter" if keyboard else "click"))
 
 
 func _check(condition: bool, description: String) -> void:

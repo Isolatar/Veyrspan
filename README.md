@@ -1,6 +1,6 @@
 # Veyrspan
 
-Veyrspan is a single-player space sandbox RPG and tactical fleet strategy game in development. The project opens a title screen. Click **Exit** or press **Enter** to close it. Campaign state and save recovery run in headless tests. The menu has no campaign or save controls yet.
+Veyrspan is a single-player space sandbox RPG and tactical fleet strategy game in development. The project opens a title screen. Click **Exit** or press **Enter** to close it. The application owns a session that starts empty. Tests exercise campaigns, save recovery and scene changes. The menu has no campaign or save controls yet.
 
 [Design documents](docs/design/README.md) · [Development status](DEVELOPMENT_STATUS.md) · [Development rules](AGENTS.md) · [Changelog](CHANGELOG.md)
 
@@ -20,7 +20,7 @@ godot --path .
 
 The expected build is `4.7.2.stable.official.ed1daf0bf`. We pin the patch for repeatable imports and tests. The standard editor includes GDScript and the Compatibility renderer supports the 2D menu on desktop OpenGL 3.3 hardware. The design canvas is 1280×720 with proportional scaling. Windows 11 x64 with Git for Windows is the initial development target. Linux x86-64 is used for headless checks. Release platforms and minimum hardware remain open.
 
-No add-ons, .NET SDK, Steam SDK, export templates or paid services are needed. Match export templates to the engine when export work begins. Update the project, documentation, test version and CI checksum together for reviewed engine upgrades.
+Running the project and tests needs no add-ons, .NET SDK, Steam SDK, export templates or paid services. Building a Windows executable also requires the matching standard export templates. Update the project, documentation, tests and CI checksums together for reviewed engine upgrades.
 
 ## Headless checks
 
@@ -39,20 +39,33 @@ godot --headless --path . --script res://tests/validate_content.gd --quit-after 
 godot --headless --path . --script res://tests/run.gd --quit-after 120
 ```
 
-The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 67 save checks and six project and menu checks. Expect no engine errors and a final `PASS: 274 checks` with exit code 0.
+The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 67 save checks, 25 session checks and 25 project and menu checks. Expect no engine errors and a final `PASS: 318 checks` with exit code 0.
 
-To exercise the core, content registry and persistence without importing assets or loading the menu, run the following command from the project root. Save tests need write access to Godot's `user://saves` directory and use a unique test slot.
+To exercise the core, content registry, persistence and session without importing assets or loading the menu, run the following command from the project root. Save tests need write access to Godot's `user://saves` directory and use unique test slots.
 
 ```sh
 godot --headless --path . --script res://tests/run.gd --quit-after 120 -- --core-only
 ```
 
-Expect `PASS: 268 checks`. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
+Expect `PASS: 293 checks`. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
+
+## Windows smoke export
+
+1. In **Editor → Manage Export Templates**, install the standard 4.7.2 stable templates. The [official download](https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable) is `Godot_v4.7.2-stable_export_templates.tpz`. The [CI workflow](.github/workflows/smoke.yml) pins the editor and template checksums. Godot and its templates use the [MIT licence](https://godotengine.org/license/). Review the bundled third-party notices before distribution.
+2. From the repository root in Git Bash on Windows, set `GODOT` to the full path of `Godot_v4.7.2-stable_win64_console.exe` if needed. Linux Bash can cross-export using the pinned Linux editor.
+3. Run the complete check with the [Windows Desktop preset](export_presets.cfg).
+
+```sh
+bash tools/smoke.sh --export-windows
+```
+
+The script runs the suite, exports an unsigned x86-64 release and checks for a new executable, console launcher and data pack under `build/windows.*`. Keep all three files together. On Windows the console launcher must reach the menu and exit cleanly after three headless frames. Linux reports the native launch as skipped. To repeat the launch from the output directory on Windows, run `./Veyrspan.console.exe --headless --verbose --quit-after 3` and look for `Veyrspan main menu ready`. Open `Veyrspan.exe` for a graphical check. Build outputs stay out of Git.
 
 ## Project map
 
 | Path | Responsibility |
 | --- | --- |
+| [src/app](src/app/) | Application lifetime, campaign adoption and save services |
 | [src/ui](src/ui/) | Replaceable scenes and input. Only the main menu is active. |
 | [src/core](src/core/) | World state, identity, ownership, commands, campaign clock, scheduling and random streams |
 | [src/content](src/content/) | [Content catalogue schema and validation](docs/content-schema.md) |
