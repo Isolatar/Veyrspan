@@ -1,0 +1,92 @@
+{
+	"build_id": "4.7.2.stable.official.ed1daf0bf",
+	"campaign_id": "fixture",
+	"checksum": "4d526f04868772cbe15a43501f3580289ac34aa0a317d02238b0dd4d68e360be",
+	"content_manifest": [],
+	"format": "veyrspan",
+	"history": {},
+	"rng": {
+		"seed": "-9223372036854775808",
+		"states": {
+			"ai": "3511706103118444722",
+			"battles": "9067527018297872759",
+			"economy": "-5030080383429969181",
+			"events": "5255781228629773159",
+			"generation": "6281367180521618254"
+		}
+	},
+	"scheduler": {
+		"now_min": "2",
+		"paused": true,
+		"queue": [
+			{
+				"priority": "-4",
+				"sequence": "3",
+				"tick": "9223372036854775807",
+				"type": "distant"
+			},
+			{
+				"priority": "0",
+				"sequence": "2",
+				"tick": "4",
+				"type": "third"
+			},
+			{
+				"priority": "1",
+				"sequence": "1",
+				"tick": "2",
+				"type": "second"
+			}
+		],
+		"sequence": "4",
+		"target_min": "10"
+	},
+	"schema_version": 1,
+	"world": {
+		"committed_ids": [
+			"order-1"
+		],
+		"entities": [
+			{
+				"controller_id": "state",
+				"id": "business",
+				"kind": "holding",
+				"legal_owner_id": "captain",
+				"territory_id": "port"
+			},
+			{
+				"id": "captain",
+				"kind": "character"
+			},
+			{
+				"fleet_id": "",
+				"id": "e_1",
+				"kind": "ship",
+				"legal_owner_id": "captain"
+			},
+			{
+				"controller_id": "captain",
+				"id": "fleet",
+				"kind": "fleet",
+				"legal_owner_id": "state"
+			},
+			{
+				"id": "port",
+				"kind": "territory",
+				"sovereign_id": "state"
+			},
+			{
+				"fleet_id": "fleet",
+				"id": "ship",
+				"kind": "ship",
+				"legal_owner_id": "captain"
+			},
+			{
+				"id": "state",
+				"kind": "organisation"
+			}
+		],
+		"next_id": "2",
+		"revision": "1"
+	}
+}

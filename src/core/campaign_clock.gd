@@ -39,10 +39,16 @@ func is_paused() -> bool:
 func schedule(tick: int, priority: int, event_type: String) -> Error:
 	if tick < _now_min or event_type.is_empty() or event_type.strip_edges() != event_type:
 		return ERR_INVALID_PARAMETER
-	var event := {"tick": tick, "priority": priority, "sequence": _sequence, "type": event_type}
+	if _sequence == MAX_MINUTE:
+		return ERR_PARAMETER_RANGE_ERROR
+	var event := _record(tick, priority, _sequence, event_type)
 	_sequence += 1
 	_queue.insert(_queue.bsearch_custom(event, _later), event)
 	return OK
+
+
+static func _record(tick: int, priority: int, sequence: int, event_type: String) -> Dictionary:
+	return {"tick": tick, "priority": priority, "sequence": sequence, "type": event_type}
 
 
 static func _later(a: Dictionary, b: Dictionary) -> bool:
@@ -94,3 +100,30 @@ func snapshot() -> Dictionary:
 		"now_min": _now_min, "target_min": _target_min, "paused": _paused,
 		"sequence": _sequence, "queue": _queue.duplicate(true),
 	}
+
+
+func is_advancing() -> bool:
+	return _advancing
+
+
+## The codec checks field types. Check time and queue invariants before adopting any data.
+func restore(data: Dictionary) -> bool:
+	if _advancing or data.now_min < 0 or data.target_min < data.now_min or data.sequence < 0:
+		return false
+	var pending: Array[Dictionary] = []
+	var seen: Dictionary[int, bool] = {}
+	for event in data.queue:
+		if event.tick < data.now_min or event.sequence < 0 or event.sequence >= data.sequence:
+			return false
+		if event.type.is_empty() or event.type.strip_edges() != event.type or seen.has(event.sequence):
+			return false
+		if not pending.is_empty() and not _later(pending.back(), event):
+			return false
+		seen[event.sequence] = true
+		pending.append(_record(event.tick, event.priority, event.sequence, event.type))
+	_now_min = data.now_min
+	_target_min = data.target_min
+	_paused = data.paused
+	_sequence = data.sequence
+	_queue = pending
+	return true

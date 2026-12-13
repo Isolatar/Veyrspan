@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M01.06 · Versioned campaign saves
+
+- Added [schema 1](src/persistence/README.md) for campaign state, pending events, command replay protection and the exact positions of all five random streams.
+- Added verified same-directory writes and a previous-generation backup. Loading builds a separate world and reports when recovery used the backup.
+- Added a reference save and 67 automated checks covering round trips, continued simulation, damaged files, incompatible saves and interrupted writes.
+
 ### M01.05 · Content registry and validation
 
 - Added a separate registry for trusted placeholder definitions with versioned schemas, namespaced IDs and cross-record reference checks.

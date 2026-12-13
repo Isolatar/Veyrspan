@@ -114,11 +114,11 @@ inputs with different time steps.
 
 These are internal domain operations on trusted data. Keep the registry away
 from views and AI. Submit commands through the trusted simulation boundary.
-Observer-specific projections will limit what each viewer can see. When
-M01.06 adds saves, preserve the allocator, revision, committed IDs, entity IDs,
-clock including the pending target, queued events, next sequence, initial
-seed and every live generator state. Rebuild the reverse index from validated
-ship records. The current record layout and enum ordinals are internal
-implementation details.
+Observer-specific projections will limit what each viewer can see.
+[Persistence](../persistence/README.md) takes a detached snapshot after
+setup and outside event dispatch. Loading constructs a fresh world, rebuilds
+fleet membership from validated ships and restores the allocator, committed
+IDs, revision, clock, queue and random streams before closing setup.
+Keep enum ordinals and internal record layouts out of the save contract.
 
 [Design contract](../../docs/design/Veyrspan_Technical_Design_V1.0.md#section-02) · [Tests](../../tests/core/test_world_state.gd)

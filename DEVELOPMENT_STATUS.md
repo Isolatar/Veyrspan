@@ -1,6 +1,6 @@
 # Development status
 
-**M01 is in progress. M01.05 awaits human review.** No playable milestone has been accepted or tagged.
+**M01 is in progress. M01.06 awaits human review.** No playable milestone has been accepted or tagged.
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-03) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -12,11 +12,19 @@
 | M01.02 | [Merged in PR #2](https://github.com/Isolatar/Veyrspan/pull/2) | WorldState, persistent IDs, references and ownership distinctions. Reject duplicate IDs, dangling references and conflicting fleet membership. |
 | M01.03 | [Merged in PR #3](https://github.com/Isolatar/Veyrspan/pull/3) | Validate commands, commit atomically and emit events. Replays must have no duplicate effects. |
 | M01.04 | [Merged in PR #4](https://github.com/Isolatar/Veyrspan/pull/4) | Integer-minute clock, ordered events and named random streams. Verify pause and deterministic replay. |
-| M01.05 | In review | Validate content schemas and references. Extend the runner with headless domain fixtures. |
-| M01.06 | Next after approval | Versioned save envelope, safe replacement, recovery and round-trip tests. |
-| M01.07 | Pending | Wire the session to the shell, extend CI and smoke-test a Windows export. Verify view replacement preserves the session. |
+| M01.05 | [Merged in PR #5](https://github.com/Isolatar/Veyrspan/pull/5) | Validate content schemas and references. Extend the runner with headless domain fixtures. |
+| M01.06 | In review | Versioned save envelope, safe replacement, recovery and round-trip tests. |
+| M01.07 | Next after approval | Wire the session to the shell, extend CI and smoke-test a Windows export. Verify view replacement preserves the session. |
 
 Keep M02–M15 closed until their prerequisites pass. M01 requires clean import, headless tests, state round-trip, basic export and review. The menu alone exercises no campaign state.
+
+## M01.06 verification · 2026-12-13
+
+- Base `93e1d7d`, review branch `feat/M01-06-versioned-saves`. See the [save contract](src/persistence/README.md), [schema 1 fixture](tests/fixtures/saves/v1.json) and [tests](tests/persistence/test_saves.gd).
+- Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. The core-only run passed 268 checks. `bash tools/smoke.sh` passed 274 checks including 67 save checks, imported and launched the project, validated the sample catalogue and verified all five design originals.
+- Two separate Godot processes saved and reloaded the paused fixture. Resuming both produced identical event logs, the same next economy draw (`1870771340`) and matching campaign hashes before and after advancing.
+- Blocking each staging path left both existing generations unchanged. A corrupt primary recovered from backup without changing the damaged file. An unsupported schema blocked both fallback and overwrite.
+- Storage is synchronous and tested on Linux. Windows replacement behaviour, power loss and session integration remain unverified. Schema 1 is the first format. There are no released older saves to migrate.
 
 ## M01.05 verification · 2026-12-13
 

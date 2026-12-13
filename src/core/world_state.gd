@@ -215,14 +215,49 @@ func draw_random(stream_name: String) -> int:
 	return _random.draw(stream_name)
 
 
-## Same-build regression fingerprint. Exclude derived indexes and presentation data.
-func campaign_hash() -> String:
-	var state := {
+func can_save() -> bool:
+	return _setup_complete and not _clock.is_advancing()
+
+
+## The codec only receives detached data. Never persist indexes or scene objects.
+func snapshot() -> Dictionary:
+	return _canonical_state().duplicate(true)
+
+
+func _canonical_state() -> Dictionary:
+	return {
 		"setup_complete": _setup_complete, "revision": _revision,
 		"committed_ids": _committed_ids, "entities": _entities, "next_id": _next_id,
 		"clock": _clock.snapshot(), "random": _random.snapshot(),
 	}
-	return JSON.stringify(state, "", true, true).sha256_text()
+
+
+## Same-build regression fingerprint. Exclude derived indexes and presentation data.
+func campaign_hash() -> String:
+	return JSON.stringify(_canonical_state(), "", true, true).sha256_text()
+
+
+## Close a freshly reconstructed world only after validating its continuation state.
+func finish_restoration(next_id: int, commands: Array, clock: Dictionary, streams: Dictionary) -> bool:
+	if _setup_complete or _clock.is_advancing() or next_id < 1 or next_id > _entities.size() + 1:
+		return false
+	for i in range(1, next_id):
+		if not _entities.has("e_%d" % i):
+			return false
+	var committed: Dictionary[String, bool] = {}
+	for id in commands:
+		if not id is String or id.is_empty() or id != id.strip_edges() or committed.has(id):
+			return false
+		committed[id] = true
+	var restored_clock := Clock.new()
+	if not restored_clock.restore(clock) or not _random.restore_states(streams):
+		return false
+	_clock = restored_clock
+	_next_id = next_id
+	_committed_ids = committed
+	_revision = committed.size()
+	finish_setup()
+	return true
 
 
 func _is_kind(id: String, kind: Kind) -> bool:
