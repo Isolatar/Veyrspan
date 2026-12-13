@@ -1,6 +1,6 @@
 # Development status
 
-**M01 is in progress. M01.03 awaits human review.** No playable milestone has been accepted or tagged.
+**M01 is in progress. M01.04 awaits human review.** No playable milestone has been accepted or tagged.
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-03) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -10,13 +10,20 @@
 | --- | --- | --- |
 | M01.01 | [Merged in PR #1](https://github.com/Isolatar/Veyrspan/pull/1) | Pinned engine, repository layout, preserved baseline, setup, menu and smoke checks. See verification below. |
 | M01.02 | [Merged in PR #2](https://github.com/Isolatar/Veyrspan/pull/2) | WorldState, persistent IDs, references and ownership distinctions. Reject duplicate IDs, dangling references and conflicting fleet membership. |
-| M01.03 | In review | Validate commands, commit atomically and emit events. Replays must have no duplicate effects. |
-| M01.04 | Next after approval | Integer-minute clock, ordered events and named random streams. Verify pause and deterministic replay. |
-| M01.05 | Pending | Validate content schemas and references. Extend the runner with headless domain fixtures. |
+| M01.03 | [Merged in PR #3](https://github.com/Isolatar/Veyrspan/pull/3) | Validate commands, commit atomically and emit events. Replays must have no duplicate effects. |
+| M01.04 | In review | Integer-minute clock, ordered events and named random streams. Verify pause and deterministic replay. |
+| M01.05 | Next after approval | Validate content schemas and references. Extend the runner with headless domain fixtures. |
 | M01.06 | Pending | Versioned save envelope, safe replacement, recovery and round-trip tests. |
 | M01.07 | Pending | Wire the session to the shell, extend CI and smoke-test a Windows export. Verify view replacement preserves the session. |
 
 Keep M02–M15 closed until their prerequisites pass. M01 requires clean import, headless tests, state round-trip, basic export and review. The menu alone exercises no campaign state.
+
+## M01.04 verification · 2026-12-13
+
+- Base `8f38624`, review branch `feat/M01-04-campaign-time`. See the [clock contract](src/core/README.md#campaign-time-and-scheduled-work) and [tests](tests/core/test_campaign_time.gd).
+- Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. The core-only run passed 146 checks. `bash tools/smoke.sh` passed 152 checks including menu coverage, imported and launched the project, and verified all five original documents.
+- Two separate Godot processes using seed 12345 dispatched a ship assignment at minute 8. Advancing 20 minutes at once or in steps of 2, 6, 1 and 11 produced identical events and campaign hashes. Reversing priority order in a disposable copy failed two checks and exited 1.
+- Time is driven by trusted simulation calls. No speed controls, gameplay update systems or save files are included. Replay evidence applies to the pinned build.
 
 ## M01.03 verification · 2026-12-13
 

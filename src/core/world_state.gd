@@ -4,8 +4,12 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Clock := preload("res://src/core/campaign_clock.gd")
+const RandomStreams := preload("res://src/core/random_streams.gd")
 const Command := preload("res://src/core/command.gd")
 
+var _clock := Clock.new()
+var _random: RandomStreams
 var _setup_complete := false
 var _revision := 0
 var _committed_ids: Dictionary[String, bool] = {}
@@ -13,6 +17,10 @@ var _entities: Dictionary[String, Dictionary] = {}
 var _next_id: int = 1
 # Derived from ship.fleet_id. Never accept a second membership list as input.
 var _ships_by_fleet: Dictionary[String, Array] = {}
+
+
+func _init(campaign_seed: int = 0) -> void:
+	_random = RandomStreams.new(campaign_seed)
 
 
 ## A detached record for domain inspection. Unknown IDs return an empty dictionary.
@@ -139,7 +147,7 @@ func submit(actor_id: String, request: Variant) -> Dictionary:
 	_committed_ids[request.id] = true
 	_revision += 1
 	event.id = "event_%d" % _revision
-	event.tick = 0  # Campaign time starts advancing in M01.04.
+	event.tick = _clock.now_min()
 	return Command.accepted(_revision, event)
 
 
@@ -175,6 +183,46 @@ func _commit_assignment(request: Dictionary) -> Dictionary:
 		"entity_ids": [fleet_id] + ships,
 		"payload": {"command_id": request.id, "actor_id": request.actor_id},
 	}
+
+
+## Trusted simulation inputs, independent of wall time and command revisions.
+func now_min() -> int:
+	return _clock.now_min()
+
+
+func calendar() -> Dictionary:
+	return _clock.calendar()
+
+
+func set_paused(value: bool) -> void:
+	_clock.set_paused(value)
+
+
+func is_paused() -> bool:
+	return _clock.is_paused()
+
+
+func schedule_event(tick: int, priority: int, event_type: String) -> Error:
+	return _clock.schedule(tick, priority, event_type)
+
+
+func advance_time(minutes: int, budget: int = Clock.DEFAULT_BUDGET,
+		dispatch: Callable = Callable()) -> Dictionary:
+	return _clock.advance(minutes, budget, dispatch)
+
+
+func draw_random(stream_name: String) -> int:
+	return _random.draw(stream_name)
+
+
+## Same-build regression fingerprint. Exclude derived indexes and presentation data.
+func campaign_hash() -> String:
+	var state := {
+		"setup_complete": _setup_complete, "revision": _revision,
+		"committed_ids": _committed_ids, "entities": _entities, "next_id": _next_id,
+		"clock": _clock.snapshot(), "random": _random.snapshot(),
+	}
+	return JSON.stringify(state, "", true, true).sha256_text()
 
 
 func _is_kind(id: String, kind: Kind) -> bool:

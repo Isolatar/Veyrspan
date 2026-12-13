@@ -38,7 +38,7 @@ godot --headless --path . --quit-after 3
 godot --headless --path . --script res://tests/run.gd --quit-after 120
 ```
 
-The full suite runs 45 world-state checks, 55 command checks and six project and menu checks. Expect no engine errors and a final `PASS: 106 checks` with exit code 0.
+The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks and six project and menu checks. Expect no engine errors and a final `PASS: 152 checks` with exit code 0.
 
 To exercise the core without importing assets or loading the menu, run the following command from the project root.
 
@@ -46,14 +46,14 @@ To exercise the core without importing assets or loading the menu, run the follo
 godot --headless --path . --script res://tests/run.gd --quit-after 120 -- --core-only
 ```
 
-Expect `PASS: 100 checks`. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
+Expect `PASS: 146 checks`. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
 
 ## Project map
 
 | Path | Responsibility |
 | --- | --- |
 | [src/ui](src/ui/) | Replaceable scenes and input. Only the main menu is active. |
-| [src/core](src/core/) | World state, identity, ownership, command validation and committed events |
+| [src/core](src/core/) | World state, identity, ownership, commands, campaign clock, scheduling and random streams |
 | [src/sim](src/sim/) | Future campaign services |
 | [src/battle](src/battle/) | Future isolated tactical runtime |
 | [src/persistence](src/persistence/) | Future versioned snapshots and migrations |
