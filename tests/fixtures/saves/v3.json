@@ -1,0 +1,982 @@
+{
+	"build_id": "4.7.2.stable.official.ed1daf0bf",
+	"campaign_id": "seed42",
+	"checksum": "839986c827b7a36f4c0461a1d4ed633ec60f0e82dc756a567253cec2542b49df",
+	"content_manifest": [
+		"base:starter@1",
+		"base:generation@1"
+	],
+	"format": "veyrspan",
+	"history": {},
+	"rng": {
+		"seed": "42",
+		"states": {
+			"ai": "-1602857801854477512",
+			"battles": "-8340589658607193190",
+			"economy": "-9046284885624229928",
+			"events": "-1895649710992722626",
+			"generation": "7569936449767028736"
+		}
+	},
+	"scheduler": {
+		"now_min": "0",
+		"paused": false,
+		"queue": [],
+		"sequence": "0",
+		"target_min": "0"
+	},
+	"schema_version": 3,
+	"world": {
+		"committed_ids": [],
+		"entities": [
+			{
+				"id": "alliance",
+				"kind": "organisation"
+			},
+			{
+				"controller_id": "directorate",
+				"id": "bastion_port",
+				"kind": "holding",
+				"legal_owner_id": "directorate",
+				"territory_id": "vs_05"
+			},
+			{
+				"id": "consortium",
+				"kind": "organisation"
+			},
+			{
+				"id": "directorate",
+				"kind": "organisation"
+			},
+			{
+				"controller_id": "consortium",
+				"id": "ember_port",
+				"kind": "holding",
+				"legal_owner_id": "consortium",
+				"territory_id": "vs_04"
+			},
+			{
+				"controller_id": "alliance",
+				"id": "hearth_port",
+				"kind": "holding",
+				"legal_owner_id": "alliance",
+				"territory_id": "vs_01"
+			},
+			{
+				"controller_id": "consortium",
+				"id": "meridian_port",
+				"kind": "holding",
+				"legal_owner_id": "consortium",
+				"territory_id": "vs_03"
+			},
+			{
+				"controller_id": "alliance",
+				"id": "orchard_port",
+				"kind": "holding",
+				"legal_owner_id": "alliance",
+				"territory_id": "vs_06"
+			},
+			{
+				"id": "player",
+				"kind": "character"
+			},
+			{
+				"controller_id": "player",
+				"id": "player_fleet",
+				"kind": "fleet",
+				"legal_owner_id": "player"
+			},
+			{
+				"id": "raiders",
+				"kind": "organisation"
+			},
+			{
+				"controller_id": "directorate",
+				"id": "rivet_port",
+				"kind": "holding",
+				"legal_owner_id": "directorate",
+				"territory_id": "vs_02"
+			},
+			{
+				"fleet_id": "player_fleet",
+				"id": "starter_ship",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			},
+			{
+				"id": "sys_0999b3c84741633e",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_1080eca6fb9fe580",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_20cbe0502a88b5cf",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_2a1d9278442dba42",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_2d8d40d952852399",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_45b8d03824501571",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_54fbf4e3b30d0930",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_551dde8f7e6a4618",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_771c4b664639bade",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_797d2ced3ee35c38",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_85e3c544502b7595",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_88c2079ff9ac47b5",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_96219fc2a25364f0",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_a439777e1176dbc1",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_a4e9ed4f535f54c9",
+				"kind": "territory",
+				"sovereign_id": "consortium"
+			},
+			{
+				"controller_id": "consortium",
+				"id": "sys_a4e9ed4f535f54c9_port",
+				"kind": "holding",
+				"legal_owner_id": "consortium",
+				"territory_id": "sys_a4e9ed4f535f54c9"
+			},
+			{
+				"id": "sys_a64be2973d0dbda1",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_bca1e7ce33e634cf",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_bdc0ae7fdad0053c",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_eca81452a7798851",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "sys_f68c95a8ea761a4c",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "vs_01",
+				"kind": "territory",
+				"sovereign_id": "alliance"
+			},
+			{
+				"id": "vs_02",
+				"kind": "territory",
+				"sovereign_id": "directorate"
+			},
+			{
+				"id": "vs_03",
+				"kind": "territory",
+				"sovereign_id": "consortium"
+			},
+			{
+				"id": "vs_04",
+				"kind": "territory",
+				"sovereign_id": "consortium"
+			},
+			{
+				"id": "vs_05",
+				"kind": "territory",
+				"sovereign_id": "directorate"
+			},
+			{
+				"id": "vs_06",
+				"kind": "territory",
+				"sovereign_id": "alliance"
+			},
+			{
+				"id": "vs_07",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "vs_08",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "vs_09",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "vs_10",
+				"kind": "territory",
+				"sovereign_id": ""
+			}
+		],
+		"galaxy": {
+			"bodies": [
+				{
+					"id": "bastion_prime",
+					"kind": "rocky",
+					"system_id": "vs_05"
+				},
+				{
+					"id": "cinder_prime",
+					"kind": "rocky",
+					"system_id": "vs_08"
+				},
+				{
+					"id": "drift_prime",
+					"kind": "icy",
+					"system_id": "vs_07"
+				},
+				{
+					"id": "ember_prime",
+					"kind": "gas_giant",
+					"system_id": "vs_04"
+				},
+				{
+					"id": "hearth_prime",
+					"kind": "terrestrial",
+					"system_id": "vs_01"
+				},
+				{
+					"id": "lantern_prime",
+					"kind": "rocky",
+					"system_id": "vs_10"
+				},
+				{
+					"id": "meridian_prime",
+					"kind": "terrestrial",
+					"system_id": "vs_03"
+				},
+				{
+					"id": "orchard_prime",
+					"kind": "terrestrial",
+					"system_id": "vs_06"
+				},
+				{
+					"id": "quiet_prime",
+					"kind": "icy",
+					"system_id": "vs_09"
+				},
+				{
+					"id": "rivet_prime",
+					"kind": "rocky",
+					"system_id": "vs_02"
+				},
+				{
+					"id": "sys_0999b3c84741633e_body_1",
+					"kind": "rocky",
+					"system_id": "sys_0999b3c84741633e"
+				},
+				{
+					"id": "sys_0999b3c84741633e_body_2",
+					"kind": "rocky",
+					"system_id": "sys_0999b3c84741633e"
+				},
+				{
+					"id": "sys_0999b3c84741633e_body_3",
+					"kind": "terrestrial",
+					"system_id": "sys_0999b3c84741633e"
+				},
+				{
+					"id": "sys_0999b3c84741633e_body_4",
+					"kind": "rocky",
+					"system_id": "sys_0999b3c84741633e"
+				},
+				{
+					"id": "sys_1080eca6fb9fe580_body_1",
+					"kind": "gas_giant",
+					"system_id": "sys_1080eca6fb9fe580"
+				},
+				{
+					"id": "sys_1080eca6fb9fe580_body_2",
+					"kind": "terrestrial",
+					"system_id": "sys_1080eca6fb9fe580"
+				},
+				{
+					"id": "sys_20cbe0502a88b5cf_body_1",
+					"kind": "terrestrial",
+					"system_id": "sys_20cbe0502a88b5cf"
+				},
+				{
+					"id": "sys_20cbe0502a88b5cf_body_2",
+					"kind": "rocky",
+					"system_id": "sys_20cbe0502a88b5cf"
+				},
+				{
+					"id": "sys_20cbe0502a88b5cf_body_3",
+					"kind": "terrestrial",
+					"system_id": "sys_20cbe0502a88b5cf"
+				},
+				{
+					"id": "sys_20cbe0502a88b5cf_body_4",
+					"kind": "terrestrial",
+					"system_id": "sys_20cbe0502a88b5cf"
+				},
+				{
+					"id": "sys_2a1d9278442dba42_body_1",
+					"kind": "gas_giant",
+					"system_id": "sys_2a1d9278442dba42"
+				},
+				{
+					"id": "sys_2a1d9278442dba42_body_2",
+					"kind": "terrestrial",
+					"system_id": "sys_2a1d9278442dba42"
+				},
+				{
+					"id": "sys_2d8d40d952852399_body_1",
+					"kind": "gas_giant",
+					"system_id": "sys_2d8d40d952852399"
+				},
+				{
+					"id": "sys_45b8d03824501571_body_1",
+					"kind": "gas_giant",
+					"system_id": "sys_45b8d03824501571"
+				},
+				{
+					"id": "sys_45b8d03824501571_body_2",
+					"kind": "rocky",
+					"system_id": "sys_45b8d03824501571"
+				},
+				{
+					"id": "sys_54fbf4e3b30d0930_body_1",
+					"kind": "gas_giant",
+					"system_id": "sys_54fbf4e3b30d0930"
+				},
+				{
+					"id": "sys_54fbf4e3b30d0930_body_2",
+					"kind": "terrestrial",
+					"system_id": "sys_54fbf4e3b30d0930"
+				},
+				{
+					"id": "sys_54fbf4e3b30d0930_body_3",
+					"kind": "rocky",
+					"system_id": "sys_54fbf4e3b30d0930"
+				},
+				{
+					"id": "sys_54fbf4e3b30d0930_body_4",
+					"kind": "rocky",
+					"system_id": "sys_54fbf4e3b30d0930"
+				},
+				{
+					"id": "sys_551dde8f7e6a4618_body_1",
+					"kind": "terrestrial",
+					"system_id": "sys_551dde8f7e6a4618"
+				},
+				{
+					"id": "sys_551dde8f7e6a4618_body_2",
+					"kind": "gas_giant",
+					"system_id": "sys_551dde8f7e6a4618"
+				},
+				{
+					"id": "sys_771c4b664639bade_body_1",
+					"kind": "terrestrial",
+					"system_id": "sys_771c4b664639bade"
+				},
+				{
+					"id": "sys_771c4b664639bade_body_2",
+					"kind": "rocky",
+					"system_id": "sys_771c4b664639bade"
+				},
+				{
+					"id": "sys_797d2ced3ee35c38_body_1",
+					"kind": "terrestrial",
+					"system_id": "sys_797d2ced3ee35c38"
+				},
+				{
+					"id": "sys_797d2ced3ee35c38_body_2",
+					"kind": "rocky",
+					"system_id": "sys_797d2ced3ee35c38"
+				},
+				{
+					"id": "sys_797d2ced3ee35c38_body_3",
+					"kind": "terrestrial",
+					"system_id": "sys_797d2ced3ee35c38"
+				},
+				{
+					"id": "sys_85e3c544502b7595_body_1",
+					"kind": "terrestrial",
+					"system_id": "sys_85e3c544502b7595"
+				},
+				{
+					"id": "sys_85e3c544502b7595_body_2",
+					"kind": "icy",
+					"system_id": "sys_85e3c544502b7595"
+				},
+				{
+					"id": "sys_85e3c544502b7595_body_3",
+					"kind": "gas_giant",
+					"system_id": "sys_85e3c544502b7595"
+				},
+				{
+					"id": "sys_88c2079ff9ac47b5_body_1",
+					"kind": "icy",
+					"system_id": "sys_88c2079ff9ac47b5"
+				},
+				{
+					"id": "sys_88c2079ff9ac47b5_body_2",
+					"kind": "rocky",
+					"system_id": "sys_88c2079ff9ac47b5"
+				},
+				{
+					"id": "sys_88c2079ff9ac47b5_body_3",
+					"kind": "icy",
+					"system_id": "sys_88c2079ff9ac47b5"
+				},
+				{
+					"id": "sys_88c2079ff9ac47b5_body_4",
+					"kind": "icy",
+					"system_id": "sys_88c2079ff9ac47b5"
+				},
+				{
+					"id": "sys_96219fc2a25364f0_body_1",
+					"kind": "terrestrial",
+					"system_id": "sys_96219fc2a25364f0"
+				},
+				{
+					"id": "sys_96219fc2a25364f0_body_2",
+					"kind": "gas_giant",
+					"system_id": "sys_96219fc2a25364f0"
+				},
+				{
+					"id": "sys_96219fc2a25364f0_body_3",
+					"kind": "gas_giant",
+					"system_id": "sys_96219fc2a25364f0"
+				},
+				{
+					"id": "sys_a439777e1176dbc1_body_1",
+					"kind": "terrestrial",
+					"system_id": "sys_a439777e1176dbc1"
+				},
+				{
+					"id": "sys_a4e9ed4f535f54c9_body_1",
+					"kind": "terrestrial",
+					"system_id": "sys_a4e9ed4f535f54c9"
+				},
+				{
+					"id": "sys_a64be2973d0dbda1_body_1",
+					"kind": "icy",
+					"system_id": "sys_a64be2973d0dbda1"
+				},
+				{
+					"id": "sys_a64be2973d0dbda1_body_2",
+					"kind": "rocky",
+					"system_id": "sys_a64be2973d0dbda1"
+				},
+				{
+					"id": "sys_a64be2973d0dbda1_body_3",
+					"kind": "terrestrial",
+					"system_id": "sys_a64be2973d0dbda1"
+				},
+				{
+					"id": "sys_a64be2973d0dbda1_body_4",
+					"kind": "icy",
+					"system_id": "sys_a64be2973d0dbda1"
+				},
+				{
+					"id": "sys_bca1e7ce33e634cf_body_1",
+					"kind": "gas_giant",
+					"system_id": "sys_bca1e7ce33e634cf"
+				},
+				{
+					"id": "sys_bca1e7ce33e634cf_body_2",
+					"kind": "terrestrial",
+					"system_id": "sys_bca1e7ce33e634cf"
+				},
+				{
+					"id": "sys_bca1e7ce33e634cf_body_3",
+					"kind": "icy",
+					"system_id": "sys_bca1e7ce33e634cf"
+				},
+				{
+					"id": "sys_bdc0ae7fdad0053c_body_1",
+					"kind": "rocky",
+					"system_id": "sys_bdc0ae7fdad0053c"
+				},
+				{
+					"id": "sys_bdc0ae7fdad0053c_body_2",
+					"kind": "icy",
+					"system_id": "sys_bdc0ae7fdad0053c"
+				},
+				{
+					"id": "sys_eca81452a7798851_body_1",
+					"kind": "gas_giant",
+					"system_id": "sys_eca81452a7798851"
+				},
+				{
+					"id": "sys_f68c95a8ea761a4c_body_1",
+					"kind": "icy",
+					"system_id": "sys_f68c95a8ea761a4c"
+				},
+				{
+					"id": "sys_f68c95a8ea761a4c_body_2",
+					"kind": "terrestrial",
+					"system_id": "sys_f68c95a8ea761a4c"
+				},
+				{
+					"id": "vs_01_body_2",
+					"kind": "rocky",
+					"system_id": "vs_01"
+				},
+				{
+					"id": "vs_01_body_3",
+					"kind": "icy",
+					"system_id": "vs_01"
+				},
+				{
+					"id": "vs_02_body_2",
+					"kind": "gas_giant",
+					"system_id": "vs_02"
+				},
+				{
+					"id": "vs_02_body_3",
+					"kind": "icy",
+					"system_id": "vs_02"
+				},
+				{
+					"id": "vs_03_body_2",
+					"kind": "rocky",
+					"system_id": "vs_03"
+				},
+				{
+					"id": "vs_03_body_3",
+					"kind": "rocky",
+					"system_id": "vs_03"
+				},
+				{
+					"id": "vs_03_body_4",
+					"kind": "gas_giant",
+					"system_id": "vs_03"
+				},
+				{
+					"id": "vs_04_body_2",
+					"kind": "terrestrial",
+					"system_id": "vs_04"
+				},
+				{
+					"id": "vs_04_body_3",
+					"kind": "icy",
+					"system_id": "vs_04"
+				},
+				{
+					"id": "vs_04_body_4",
+					"kind": "gas_giant",
+					"system_id": "vs_04"
+				},
+				{
+					"id": "vs_05_body_2",
+					"kind": "icy",
+					"system_id": "vs_05"
+				},
+				{
+					"id": "vs_07_body_2",
+					"kind": "terrestrial",
+					"system_id": "vs_07"
+				},
+				{
+					"id": "vs_08_body_2",
+					"kind": "rocky",
+					"system_id": "vs_08"
+				},
+				{
+					"id": "vs_08_body_3",
+					"kind": "rocky",
+					"system_id": "vs_08"
+				},
+				{
+					"id": "vs_08_body_4",
+					"kind": "icy",
+					"system_id": "vs_08"
+				},
+				{
+					"id": "vs_09_body_2",
+					"kind": "rocky",
+					"system_id": "vs_09"
+				},
+				{
+					"id": "vs_10_body_2",
+					"kind": "terrestrial",
+					"system_id": "vs_10"
+				},
+				{
+					"id": "vs_10_body_3",
+					"kind": "rocky",
+					"system_id": "vs_10"
+				},
+				{
+					"id": "vs_10_body_4",
+					"kind": "icy",
+					"system_id": "vs_10"
+				}
+			],
+			"factions": [
+				{
+					"definition_id": "base:alliance",
+					"id": "alliance",
+					"name": "Free Systems Alliance"
+				},
+				{
+					"definition_id": "base:consortium",
+					"id": "consortium",
+					"name": "Meridian Consortium"
+				},
+				{
+					"definition_id": "base:directorate",
+					"id": "directorate",
+					"name": "Terran Directorate"
+				}
+			],
+			"hostile": {
+				"credits_cr": "5000",
+				"fuel": "30",
+				"id": "raiders",
+				"supplies": "12",
+				"system_id": "vs_08"
+			},
+			"player": {
+				"background": "independent_mercenary",
+				"credits_cr": "8000",
+				"crew": "40",
+				"fleet_id": "player_fleet",
+				"fuel": "60",
+				"hull_id": "base:frigate_patrol",
+				"id": "player",
+				"ship_id": "starter_ship",
+				"station_id": "hearth_port",
+				"supplies": "25"
+			},
+			"preset_id": "base:systems_30",
+			"stations": [
+				{
+					"body_id": "bastion_prime",
+					"id": "bastion_port",
+					"safe_market": false
+				},
+				{
+					"body_id": "ember_prime",
+					"id": "ember_port",
+					"safe_market": true
+				},
+				{
+					"body_id": "hearth_prime",
+					"id": "hearth_port",
+					"safe_market": true
+				},
+				{
+					"body_id": "meridian_prime",
+					"id": "meridian_port",
+					"safe_market": false
+				},
+				{
+					"body_id": "orchard_prime",
+					"id": "orchard_port",
+					"safe_market": true
+				},
+				{
+					"body_id": "rivet_prime",
+					"id": "rivet_port",
+					"safe_market": false
+				},
+				{
+					"body_id": "sys_a4e9ed4f535f54c9_body_1",
+					"id": "sys_a4e9ed4f535f54c9_port",
+					"safe_market": false
+				}
+			],
+			"systems": [
+				{
+					"id": "sys_0999b3c84741633e",
+					"name": "Survey 0999B3C8",
+					"role": "frontier",
+					"star_class": "M",
+					"x_ly": "-3",
+					"y_ly": "20"
+				},
+				{
+					"id": "sys_1080eca6fb9fe580",
+					"name": "Survey 1080ECA6",
+					"role": "frontier",
+					"star_class": "K",
+					"x_ly": "4",
+					"y_ly": "-4"
+				},
+				{
+					"id": "sys_20cbe0502a88b5cf",
+					"name": "Survey 20CBE050",
+					"role": "frontier",
+					"star_class": "G",
+					"x_ly": "-11",
+					"y_ly": "4"
+				},
+				{
+					"id": "sys_2a1d9278442dba42",
+					"name": "Survey 2A1D9278",
+					"role": "frontier",
+					"star_class": "F",
+					"x_ly": "11",
+					"y_ly": "-18"
+				},
+				{
+					"id": "sys_2d8d40d952852399",
+					"name": "Survey 2D8D40D9",
+					"role": "frontier",
+					"star_class": "M",
+					"x_ly": "-23",
+					"y_ly": "2"
+				},
+				{
+					"id": "sys_45b8d03824501571",
+					"name": "Survey 45B8D038",
+					"role": "frontier",
+					"star_class": "K",
+					"x_ly": "-7",
+					"y_ly": "-19"
+				},
+				{
+					"id": "sys_54fbf4e3b30d0930",
+					"name": "Survey 54FBF4E3",
+					"role": "frontier",
+					"star_class": "A",
+					"x_ly": "19",
+					"y_ly": "13"
+				},
+				{
+					"id": "sys_551dde8f7e6a4618",
+					"name": "Survey 551DDE8F",
+					"role": "frontier",
+					"star_class": "G",
+					"x_ly": "12",
+					"y_ly": "18"
+				},
+				{
+					"id": "sys_771c4b664639bade",
+					"name": "Survey 771C4B66",
+					"role": "frontier",
+					"star_class": "G",
+					"x_ly": "-21",
+					"y_ly": "10"
+				},
+				{
+					"id": "sys_797d2ced3ee35c38",
+					"name": "Survey 797D2CED",
+					"role": "frontier",
+					"star_class": "M",
+					"x_ly": "4",
+					"y_ly": "16"
+				},
+				{
+					"id": "sys_85e3c544502b7595",
+					"name": "Survey 85E3C544",
+					"role": "frontier",
+					"star_class": "A",
+					"x_ly": "15",
+					"y_ly": "-10"
+				},
+				{
+					"id": "sys_88c2079ff9ac47b5",
+					"name": "Survey 88C2079F",
+					"role": "frontier",
+					"star_class": "A",
+					"x_ly": "-19",
+					"y_ly": "-7"
+				},
+				{
+					"id": "sys_96219fc2a25364f0",
+					"name": "Survey 96219FC2",
+					"role": "frontier",
+					"star_class": "M",
+					"x_ly": "19",
+					"y_ly": "-6"
+				},
+				{
+					"id": "sys_a439777e1176dbc1",
+					"name": "Survey A439777E",
+					"role": "frontier",
+					"star_class": "K",
+					"x_ly": "-15",
+					"y_ly": "-4"
+				},
+				{
+					"id": "sys_a4e9ed4f535f54c9",
+					"name": "Survey A4E9ED4F",
+					"role": "outpost",
+					"star_class": "M",
+					"x_ly": "6",
+					"y_ly": "6"
+				},
+				{
+					"id": "sys_a64be2973d0dbda1",
+					"name": "Survey A64BE297",
+					"role": "frontier",
+					"star_class": "A",
+					"x_ly": "4",
+					"y_ly": "10"
+				},
+				{
+					"id": "sys_bca1e7ce33e634cf",
+					"name": "Survey BCA1E7CE",
+					"role": "frontier",
+					"star_class": "M",
+					"x_ly": "15",
+					"y_ly": "-3"
+				},
+				{
+					"id": "sys_bdc0ae7fdad0053c",
+					"name": "Survey BDC0AE7F",
+					"role": "frontier",
+					"star_class": "G",
+					"x_ly": "8",
+					"y_ly": "13"
+				},
+				{
+					"id": "sys_eca81452a7798851",
+					"name": "Survey ECA81452",
+					"role": "frontier",
+					"star_class": "K",
+					"x_ly": "9",
+					"y_ly": "-1"
+				},
+				{
+					"id": "sys_f68c95a8ea761a4c",
+					"name": "Survey F68C95A8",
+					"role": "frontier",
+					"star_class": "K",
+					"x_ly": "-14",
+					"y_ly": "8"
+				},
+				{
+					"id": "vs_01",
+					"name": "Hearth",
+					"role": "market_farm_light_yard",
+					"star_class": "A",
+					"x_ly": "5",
+					"y_ly": "2"
+				},
+				{
+					"id": "vs_02",
+					"name": "Rivet",
+					"role": "ore_mine_metal_refinery",
+					"star_class": "M",
+					"x_ly": "21",
+					"y_ly": "5"
+				},
+				{
+					"id": "vs_03",
+					"name": "Meridian",
+					"role": "electronics_components",
+					"star_class": "F",
+					"x_ly": "-14",
+					"y_ly": "16"
+				},
+				{
+					"id": "vs_04",
+					"name": "Ember",
+					"role": "volatiles_fuel_refinery",
+					"star_class": "F",
+					"x_ly": "0",
+					"y_ly": "6"
+				},
+				{
+					"id": "vs_05",
+					"name": "Bastion Gate",
+					"role": "patrol_base_supply_factory",
+					"star_class": "A",
+					"x_ly": "-17",
+					"y_ly": "0"
+				},
+				{
+					"id": "vs_06",
+					"name": "Pale Orchard",
+					"role": "food_exports",
+					"star_class": "A",
+					"x_ly": "-6",
+					"y_ly": "11"
+				},
+				{
+					"id": "vs_07",
+					"name": "Drift",
+					"role": "freighter_wreck",
+					"star_class": "G",
+					"x_ly": "-16",
+					"y_ly": "12"
+				},
+				{
+					"id": "vs_08",
+					"name": "Cinder",
+					"role": "pirate_activity",
+					"star_class": "A",
+					"x_ly": "-6",
+					"y_ly": "0"
+				},
+				{
+					"id": "vs_09",
+					"name": "Quiet Reach",
+					"role": "silent_relay",
+					"star_class": "K",
+					"x_ly": "9",
+					"y_ly": "22"
+				},
+				{
+					"id": "vs_10",
+					"name": "Far Lantern",
+					"role": "resource_deposit",
+					"star_class": "A",
+					"x_ly": "-2",
+					"y_ly": "-10"
+				}
+			]
+		},
+		"next_id": "1",
+		"revision": "0"
+	}
+}

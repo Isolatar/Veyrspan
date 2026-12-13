@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M02.02 · Seeded galaxy generation
+
+- Added five [internal generation presets](docs/galaxy-generation.md) from 30 to 500 systems. The ten-system fixture remains available.
+- Place stars and bodies deterministically, preserve authored faction identities and ensure a safe neighbouring fuel market before activating a campaign.
+- Added schema 3 for generated worlds and 552 automated checks, including 100 seeds per preset. Existing schema 1 and 2 saves remain compatible.
+
 ### M02.01 · Ten-system starter scenario
 
 - Added a [deterministic headless start](docs/starter-scenario.md) at Hearth with one Kestrel, ten bodies, six stations, three founding factions and a non-sovereign hostile organisation.

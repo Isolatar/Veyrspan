@@ -10,15 +10,25 @@ const MAX_NEIGHBOUR_LY := 8
 
 
 static func load_fixture() -> Dictionary:
+	var source := read_template()
+	return assemble(World.new(), source.data) if source.error_code.is_empty() else source
+
+
+static func read_template() -> Dictionary:
 	var file := FileAccess.open(FILE, FileAccess.READ)
 	if file == null:
 		return Galaxy.error("read_failed", FILE)
 	if file.get_length() > MAX_BYTES:
 		return Galaxy.error("too_large", FILE)
-	return from_json(file.get_as_text())
+	return _parse_template(file.get_as_text())
 
 
 static func from_json(text: String) -> Dictionary:
+	var source := _parse_template(text)
+	return assemble(World.new(), source.data) if source.error_code.is_empty() else source
+
+
+static func _parse_template(text: String) -> Dictionary:
 	if text.to_utf8_buffer().size() > MAX_BYTES:
 		return Galaxy.error("too_large", "$")
 	var json := JSON.new()
@@ -33,8 +43,17 @@ static func from_json(text: String) -> Dictionary:
 	var issue := Galaxy.parse(data, false)
 	if not issue.is_empty():
 		return issue
-	var world := World.new()
-	issue = _populate(world, data)
+	if data.systems.size() != 10:
+		return Galaxy.error("system_count", "systems")
+	for i in range(10):
+		if data.systems[i].id != "vs_%02d" % (i + 1):
+			return Galaxy.error("missing_system", "vs_%02d" % (i + 1))
+	return {"error_code": "", "data": data}
+
+
+## Consume a validated, detached source and seal the world only after all checks.
+static func assemble(world: World, data: Dictionary) -> Dictionary:
+	var issue := _populate(world, data)
 	if issue.is_empty():
 		issue = Galaxy.validate(world, data)
 	if not issue.is_empty():
@@ -80,11 +99,6 @@ static func _check_opening(world: World, data: Dictionary) -> Dictionary:
 	var systems := {}
 	for system in data.systems:
 		systems[system.id] = system
-	if systems.size() != 10:
-		return Galaxy.error("system_count", "systems")
-	for i in range(1, 11):
-		if not systems.has("vs_%02d" % i):
-			return Galaxy.error("missing_system", "vs_%02d" % i)
 
 	var p: Dictionary = data.player
 	var start := world.entity(p.station_id)
@@ -98,6 +112,7 @@ static func _check_opening(world: World, data: Dictionary) -> Dictionary:
 
 	var origin: Dictionary = systems[start.territory_id]
 	var safe_start := false
+	var fuel_access := false
 	var nearest := {}
 	var limit := MAX_NEIGHBOUR_LY * MAX_NEIGHBOUR_LY
 	for station in data.stations:
@@ -113,9 +128,15 @@ static func _check_opening(world: World, data: Dictionary) -> Dictionary:
 		var dx: int = systems[target_id].x_ly - origin.x_ly
 		var dy: int = systems[target_id].y_ly - origin.y_ly
 		var squared := dx * dx + dy * dy
-		if squared <= limit and squared * Galaxy.FUEL_PER_LY * Galaxy.FUEL_PER_LY <= p.fuel * p.fuel:
+		if squared > MAX_NEIGHBOUR_LY ** 2 or squared * Galaxy.FUEL_PER_LY * Galaxy.FUEL_PER_LY > p.fuel * p.fuel:
+			continue
+		if systems[target_id].role == "volatiles_fuel_refinery":
+			fuel_access = true
+		if squared <= limit:
 			nearest = {"station_id": station.id, "system_id": target_id, "distance_ly": sqrt(squared)}
 			limit = squared
 	if not safe_start or nearest.is_empty():
 		return Galaxy.error("no_safe_market", "stations")
+	if data.has("preset_id") and not fuel_access:
+		return Galaxy.error("no_fuel_market", "stations")
 	return nearest

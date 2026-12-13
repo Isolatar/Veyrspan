@@ -5,6 +5,7 @@ extends RefCounted
 const World := preload("res://src/core/world_state.gd")
 const Records := preload("res://src/persistence/world_records.gd")
 const Galaxy := preload("res://src/core/galaxy.gd")
+const MANIFESTS := {1: [], 2: Galaxy.MANIFEST, 3: Galaxy.GENERATED_MANIFEST}
 const MAX_BYTES := 16 * 1024 * 1024
 const FIELDS := ["format", "schema_version", "build_id", "content_manifest",
 		"campaign_id", "world", "rng", "scheduler", "history", "checksum"]
@@ -26,10 +27,12 @@ static func encode(world: World, campaign_id: String) -> Dictionary:
 	if not valid_campaign_id(campaign_id):
 		return {"error_code": "invalid_campaign_id"}
 	var data := Records.pack(world)
-	var version := 2 if data.world.has("galaxy") else 1
+	var version := 1
+	if data.world.has("galaxy"):
+		version = 3 if data.world.galaxy.has("preset_id") else 2
 	data.merge({
 		"format": "veyrspan", "schema_version": version, "build_id": _build_id(),
-		"campaign_id": campaign_id, "content_manifest": Galaxy.MANIFEST if version == 2 else [],
+		"campaign_id": campaign_id, "content_manifest": MANIFESTS[version],
 	})
 	data.checksum = JSON.stringify(data, "", true, true).sha256_text()
 	var text := JSON.stringify(data, "\t", true, true)
@@ -47,7 +50,7 @@ static func decode(text: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not data.get("format") is String or data.format != "veyrspan":
 		return {"error_code": "invalid_format"}
-	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0]:
+	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0]:
 		return {"error_code": "unsupported_schema"}
 	if data.size() != FIELDS.size() or not data.has_all(FIELDS) or not data.checksum is String:
 		return {"error_code": "invalid_envelope"}
@@ -60,7 +63,7 @@ static func decode(text: String) -> Dictionary:
 		return {"error_code": "checksum_mismatch"}
 	if not data.build_id is String or data.build_id != _build_id():
 		return {"error_code": "incompatible_build"}
-	var expected: Array = Galaxy.MANIFEST if data.schema_version == 2 else []
+	var expected: Array = MANIFESTS[data.schema_version]
 	if not data.content_manifest is Array or data.content_manifest != expected:
 		return {"error_code": "missing_content"}
 	if not valid_campaign_id(data.campaign_id):

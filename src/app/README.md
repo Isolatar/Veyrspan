@@ -27,5 +27,6 @@ ticks, loads or ends a campaign. Exit still quits the process.
   storage decisions out of the menu.
 
 Trusted tests can call `start_fixture(id)` to activate the
-[starter scenario](../../docs/starter-scenario.md). A failed start keeps the
+[starter scenario](../../docs/starter-scenario.md) or
+`start_generated(id, preset_id, campaign_seed)` for a [seeded world](../../docs/galaxy-generation.md). A failed start keeps the
 previous campaign. There is no automatic start, save or resume.

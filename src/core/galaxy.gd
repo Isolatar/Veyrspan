@@ -2,6 +2,8 @@ extends RefCounted
 ## Primitive scenario components. Ownership and membership live in WorldState alone.
 
 const World := preload("res://src/core/world_state.gd")
+const Layout := preload("res://src/core/galaxy_layout.gd")
+const GENERATED_MANIFEST := ["base:starter@1", "base:generation@1"]
 const MANIFEST := ["base:starter@1"]
 const HULL := "base:frigate_patrol"
 const CARGO_CAPACITY := 40
@@ -33,6 +35,8 @@ static func _number(value: Variant, key: String, saved: bool) -> Variant:
 		n = value.to_int()
 		if str(n) != value:
 			return null
+	elif value is int:
+		n = value
 	else:
 		if not value is float or not is_finite(value) or absf(value) > 9007199254740991 or floorf(value) != value:
 			return null
@@ -62,12 +66,19 @@ static func _validate_row(row: Variant, fields: Array, path: String, saved: bool
 
 
 ## Consume freshly parsed records. Sort by identity so JSON array order is immaterial.
-static func parse(data: Variant, saved: bool) -> Dictionary:
-	if not data is Dictionary or data.size() != GROUPS.size() or not data.has_all(GROUPS.keys()):
+static func parse(data: Variant, saved: bool, generated: bool = false) -> Dictionary:
+	var keys := GROUPS.keys()
+	if generated:
+		keys.append("preset_id")
+	if not data is Dictionary or data.size() != keys.size() or not data.has_all(keys):
 		return error("invalid_galaxy", "$")
+	if generated and (not data.preset_id is String or not Layout.PRESETS.has(data.preset_id)):
+		return error("unsupported_preset", "preset_id")
 	var ids := {}
 	for group in GROUPS:
 		var fields: Array = GROUPS[group].duplicate()
+		if generated and group == "systems":
+			fields.append("star_class")
 		if not saved and group == "systems":
 			fields.append("sovereign_id")
 		if not saved and group == "stations":
@@ -120,6 +131,12 @@ static func validate(world: World, data: Dictionary) -> Dictionary:
 	if definitions.size() != FACTIONS.size():
 		return error("missing_faction", "factions")
 
+	var layout: Layout
+	if data.has("preset_id"):
+		var profile: Dictionary = Layout.PRESETS[data.preset_id]
+		if data.systems.size() != profile.count:
+			return error("system_count", "systems")
+		layout = Layout.new(profile.radius_ly)
 	var systems := {}
 	var positions := {}
 	for system in data.systems:
@@ -130,16 +147,25 @@ static func validate(world: World, data: Dictionary) -> Dictionary:
 		var position := Vector2i(system.x_ly, system.y_ly)
 		if positions.has(position):
 			return error("duplicate_position", system.id)
+		if layout != null:
+			if system.star_class not in Layout.STAR_CLASSES:
+				return error("invalid_star", system.id)
+			if not layout.reserve(position):
+				return error("invalid_placement", system.id)
 		positions[position] = true
-		systems[system.id] = false
+		systems[system.id] = 0
 
 	var bodies := {}
 	for body in data.bodies:
+		if layout != null and body.kind not in Layout.BODY_KINDS:
+			return error("invalid_body", body.id)
 		if not systems.has(body.system_id) or not world.entity(body.id).is_empty():
 			return error("invalid_body", body.id)
-		systems[body.system_id] = true
+		systems[body.system_id] += 1
+		if layout != null and systems[body.system_id] > Layout.MAX_BODIES:
+			return error("body_count", body.system_id)
 		bodies[body.id] = body.system_id
-	if systems.values().has(false):
+	if systems.values().has(0):
 		return error("missing_body", "systems")
 
 	var ports := {}

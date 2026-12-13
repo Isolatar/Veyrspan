@@ -3,6 +3,7 @@ extends RefCounted
 ## Trusted application boundary. An empty session owns no campaign.
 
 const World := preload("res://src/core/world_state.gd")
+const Generator := preload("res://src/sim/galaxy_generator.gd")
 const Starter := preload("res://src/sim/starter_scenario.gd")
 const Saves := preload("res://src/persistence/save_repository.gd")
 
@@ -33,6 +34,15 @@ func activate(id: String, candidate: World) -> String:
 ## Explicit trusted test start. The title screen never calls this automatically.
 func start_fixture(id: String) -> Dictionary:
 	var result := Starter.load_fixture()
+	if not result.error_code.is_empty():
+		return result
+	return {"error_code": activate(id, result.world)}
+
+
+func start_generated(id: String, preset_id: Variant, campaign_seed: Variant) -> Dictionary:
+	if not Saves.Codec.valid_campaign_id(id):
+		return {"error_code": "invalid_campaign_id"}
+	var result := Generator.generate(preset_id, campaign_seed)
 	if not result.error_code.is_empty():
 		return result
 	return {"error_code": activate(id, result.world)}
