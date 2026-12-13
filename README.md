@@ -13,8 +13,6 @@ Veyrspan is a single-player space sandbox RPG and tactical fleet strategy game i
 ```sh
 git clone https://github.com/Isolatar/Veyrspan.git
 cd Veyrspan
-# For the M01.01 review, while this branch exists
-git switch feat/M01-01-project-foundation
 godot --version
 godot --headless --path . --import
 godot --path .
@@ -40,14 +38,22 @@ godot --headless --path . --quit-after 3
 godot --headless --path . --script res://tests/run.gd --quit-after 120
 ```
 
-Expect no engine errors and a final `PASS: 6 checks` with exit code 0. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
+The full suite runs 45 world-state checks and six project and menu checks. Expect no engine errors and a final `PASS: 51 checks` with exit code 0.
+
+To exercise the core without importing assets or loading the menu, run the following command from the project root.
+
+```sh
+godot --headless --path . --script res://tests/run.gd --quit-after 120 -- --core-only
+```
+
+Expect `PASS: 45 checks`. The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, confirm the title, visible keyboard focus and Exit behaviour in a normal window.
 
 ## Project map
 
 | Path | Responsibility |
 | --- | --- |
 | [src/ui](src/ui/) | Replaceable scenes and input. Only the main menu is active. |
-| [src/core](src/core/) | Future state, identity, clock and command contracts |
+| [src/core](src/core/) | World state, entity identity, ownership, sovereignty and fleet membership |
 | [src/sim](src/sim/) | Future campaign services |
 | [src/battle](src/battle/) | Future isolated tactical runtime |
 | [src/persistence](src/persistence/) | Future versioned snapshots and migrations |
