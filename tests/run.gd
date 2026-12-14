@@ -8,9 +8,11 @@ const SaveTests := preload("res://tests/persistence/test_saves.gd")
 const SessionTests := preload("res://tests/app/test_session.gd")
 const StarterTests := preload("res://tests/sim/test_starter_scenario.gd")
 const GenerationTests := preload("res://tests/sim/test_galaxy_generation.gd")
+const ObservationTests := preload("res://tests/sim/test_observations.gd")
 const LocalTests := preload("res://tests/sim/test_local_navigation.gd")
 const LogisticsTests := preload("res://tests/sim/test_fleet_logistics.gd")
 const TravelTests := preload("res://tests/sim/test_hyperspace.gd")
+const MapTests := preload("res://tests/ui/test_command_map.gd")
 const AppRoot := preload("res://src/app/app.gd")
 
 var failures := 0
@@ -34,8 +36,10 @@ func _run() -> void:
 	TravelTests.run(_check)
 	LogisticsTests.run(_check)
 	LocalTests.run(_check)
+	ObservationTests.run(_check)
 	if not OS.get_cmdline_user_args().has("--core-only"):
 		await _check_project()
+		await MapTests.run(self, _check)
 
 	if failures > 0:
 		printerr("FAILED: %d of %d checks" % [failures, checks])
@@ -87,14 +91,15 @@ func _check_menu(menu: Node, keyboard: bool) -> void:
 	_check(title != null and title.is_visible_in_tree() and title.text == "Veyrspan",
 			"Visible Veyrspan title")
 	_check(exit_button != null and exit_button.is_visible_in_tree()
-			and exit_button.text == "Exit" and not exit_button.disabled and exit_button.has_focus(),
-			"Exit is available and has keyboard focus")
+			and exit_button.text == "Exit" and not exit_button.disabled and menu.get_node("%NewButton").has_focus(),
+			"Exit is available and New voyage has keyboard focus")
 	_check(exit_button != null and exit_button.pressed.is_connected(quit),
 			"Exit closes the application")
 	if exit_button == null or not exit_button.pressed.is_connected(quit):
 		return
 
 	# Intercept quit only after checking the real connection. Exercise viewport input.
+	exit_button.grab_focus()
 	exit_button.pressed.disconnect(quit)
 	var activations := []
 	exit_button.pressed.connect(func() -> void: activations.append(true))

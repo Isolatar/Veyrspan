@@ -22,7 +22,7 @@ Use `session.navigation(actor_id, fleet_id)` for the current values. Before comm
 | `stranded` | In space with less fuel than the minimum clear-space step of 0.001 LY. A docked ship with an empty tank can still receive stock. |
 | `out_of_supplies` | No upkeep coverage remains. |
 
-The controller can inspect these values. The simulation recomputes them from the effective balances instead of saving separate warning flags. Display and sensor work belongs to M02.06.
+The controller can inspect these values. The simulation recomputes them from the effective balances instead of saving separate warning flags. The [command map](command-map.md) shows the current reserves and forecast.
 
 ## Exercise a rescue transfer
 

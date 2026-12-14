@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M02.06 · Command map and sensors
+
+- Start, resume or load a [voyage](docs/command-map.md). Preview waypoints and fuel, change speed, cancel travel, approach a station and dock from the maps.
+- Show the Kestrel, charted storms and sensor reports through a read-only player view. Keep discovered stars and age the last observation when coverage ends.
+- Added optional schema 7 observations, a paused Cinder fixture and 62 new checks. Existing save fixtures remain intact.
+
 ### M02.05 · Local movement and docking
 
 - Added [local orders](docs/local-navigation.md) for movement, station approach, cancellation, docking and departure. Station resupply requires a valid berth and current access.

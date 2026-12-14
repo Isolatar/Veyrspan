@@ -64,5 +64,5 @@ In the fixed scenario fly to Cinder at (7, 13) LY. From its arrival point, reque
 - The arrival region is one position at the existing 0.001 LY resolution. Local coordinates are integer kilometres within ±100,000 km per axis. Ports use stable offsets derived from station IDs until authored coordinates exist.
 - A leg travels at up to 1,000 km per campaign minute, rounding duration up to whole minutes. Local time consumes normal supply upkeep. There is no extra hyperspace fuel charge. A ship stranded for hyperspace can still approach a local port.
 - Docking is allowed within 100 km inclusive. All non-hostile berths currently support the resupply hook when the caller provides stock.
-- Cinder uses one stationary 100 km radius region centred at (2,500, 0) km. Detection ends the movement leg. Moving contacts, sensor observations, fleet reservation and battle creation remain separate work.
+- Cinder uses one stationary 100 km radius region centred at (2,500, 0) km. Detection ends the movement leg. The [map](command-map.md) shows a sensor report. Moving contacts, fleet reservation and battle creation remain separate work.
 - [Schema 6](../src/persistence/README.md#schema-and-migration-log) reconstructs motion from these rules. Review the content version before changing placement, speed or encounter geometry.

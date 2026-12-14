@@ -25,7 +25,7 @@ print(result.neighbour)
 
 To install the fixture in the application, trusted code can call
 `App.session.start_fixture("test_campaign")`. This replaces the active world
-only on success. The menu never calls it. Full galaxy data and the neighbouring
+only on success. The [New voyage](command-map.md) action uses `hearth_voyage`. Full galaxy data and the neighbouring
 market diagnostic are for tests and simulation, outside the observer UI.
 
 ## Geography and opening

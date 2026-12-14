@@ -76,9 +76,8 @@ text = "Veyrspan"
 horizontal_alignment = 1
 uppercase = true
 
-[node name="ExitButton" type="Button" parent="."]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 48)
+
+[node name="Actions" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchor_left = 0.5
 anchor_top = 0.79
@@ -86,11 +85,70 @@ anchor_right = 0.5
 anchor_bottom = 0.79
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="ResumeButton" type="Button" parent="Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(174, 48)
+layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(0.862745, 0.901961, 0.945098, 1)
-theme_override_colors/font_focus_color = Color(0.862745, 0.901961, 0.945098, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_focus_color = Color(0.431, 0.922, 0.831, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
+text = "Resume"
+
+[node name="NewButton" type="Button" parent="Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(174, 48)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.862745, 0.901961, 0.945098, 1)
+theme_override_colors/font_focus_color = Color(0.431, 0.922, 0.831, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
+text = "New voyage"
+
+[node name="LoadButton" type="Button" parent="Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(174, 48)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.862745, 0.901961, 0.945098, 1)
+theme_override_colors/font_focus_color = Color(0.431, 0.922, 0.831, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
+text = "Load voyage"
+
+[node name="ExitButton" type="Button" parent="Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(174, 48)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.862745, 0.901961, 0.945098, 1)
+theme_override_colors/font_focus_color = Color(0.431, 0.922, 0.831, 1)
+theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxFlat_button")
 theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_focus")
 text = "Exit"
+
+[node name="Message" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.89
+anchor_right = 0.5
+anchor_bottom = 0.89
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.79, 0.52, 1)
+text = "HEARTH     /     10 SYSTEMS     /     INDEPENDENT MERCENARY"
+theme_override_font_sizes/font_size = 13

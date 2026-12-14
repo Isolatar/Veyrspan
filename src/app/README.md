@@ -4,8 +4,9 @@
 
 [App](app.gd) is the sole autoload. Godot creates it beside the current scene
 and keeps it for the life of the process. Its [CampaignSession](campaign_session.gd)
-is a plain GDScript object. Opening, replacing or freeing a scene never starts,
-ticks, loads or ends a campaign. Exit still quits the process.
+is a plain GDScript object. The title starts empty. **New voyage** explicitly starts
+the fixture and pauses it. Only the [command map](../../docs/command-map.md)
+requests elapsed minutes during play. Returning to the menu retains the session.
 
 ## Trusted calls
 
@@ -32,8 +33,9 @@ ticks, loads or ends a campaign. Exit still quits the process.
   `unexpected_campaign` reports its identity and source while preserving the
   active campaign. Explicitly select that identity to recover it. A failed
   load or a swap during event dispatch leaves the current world in place.
-- `campaign_hash()` is for trusted diagnostics. Future views should receive
-  observer-scoped projections. Keep world records, command authority and
+- `campaign_hash()` is for trusted diagnostics. Use `player_map()` for an immutable player view,
+  `player_preview(points)` to forecast and `player_order` to commit. The
+  session supplies the actor, fleet and same storm bulletin for both calls. Keep world records, command authority and
   storage decisions out of the menu.
 
 Trusted tests can call `start_fixture(id)` to activate the

@@ -1,6 +1,6 @@
 # Development status
 
-**M02 is in progress. M02.05 awaits human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M02.06 and the M02 playable gate await human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-04) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -12,8 +12,15 @@
 | M02.02 | [Merged in PR #9](https://github.com/Isolatar/Veyrspan/pull/9) | [Seeded systems and bodies](docs/galaxy-generation.md), authored factions and validated starting conditions. |
 | M02.03 | [Merged in PR #10](https://github.com/Isolatar/Veyrspan/pull/10) | [Free-coordinate travel](docs/hyperspace.md), storm estimates, arrival, cancellation and save continuation. |
 | M02.04 | [Merged in PR #11](https://github.com/Isolatar/Veyrspan/pull/11) | [Fleet logistics](docs/fleet-logistics.md), low reserves, stranding and resupply. |
-| M02.05 | In review | [Local movement](docs/local-navigation.md), docking, station access and spatial encounter detection. |
-| M02.06 | Next after approval | Sensor observations, observer projections, route preview, time controls and outliner. |
+| M02.05 | [Merged in PR #12](https://github.com/Isolatar/Veyrspan/pull/12) | [Local movement](docs/local-navigation.md), docking, station access and spatial encounter detection. |
+| M02.06 | In review | [Command map](docs/command-map.md), sensor observations, route preview, time controls and outliner. |
+
+## M02.06 verification · 2026-12-14
+
+- Base `89d7391`, branch `feat/M02-06-command-map`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,219 checks. The full suite passed 1,261. All five original checksums matched. The Windows cross-export succeeded.
+- [Observation tests](tests/sim/test_observations.gd) cover free previews, Rivet storm costs, hidden information, survey persistence, contact ageing and [schema 7](tests/fixtures/saves/v7.json). Bypassing local sensor range in a disposable checkout failed three checks and exited 1.
+- [Input tests](tests/ui/test_command_map.gd) cover keyboard and mouse orders, cancellation, docking and resume. With the exported data pack on Linux, F9 and Load voyage restored the same paused flight at minute 30 with 58.50 fuel. The Kestrel docked at Orchard Port at minute 307.
+- Reviewed rendered title, galaxy, system and contact screens with Mesa software OpenGL. The [guide](docs/command-map.md) records provisional tuning and limits. Human review of the first trip and M02 gate remains open. Only after acceptance, start M03.01 encounter reservation and participant snapshots.
 
 ## M02.05 verification · 2026-12-14
 

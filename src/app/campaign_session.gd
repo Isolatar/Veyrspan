@@ -6,9 +6,14 @@ const World := preload("res://src/core/world_state.gd")
 const Generator := preload("res://src/sim/galaxy_generator.gd")
 const Starter := preload("res://src/sim/starter_scenario.gd")
 const Saves := preload("res://src/persistence/save_repository.gd")
+const QUICK_SLOT := "navigation"
+const VOYAGE := "hearth_voyage"
+# Public navigation bulletin in the playable ten-system opening.
+const CHARTED_STORMS := [Vector2i(-3, -2)]
 
 var _world: World
 var _campaign_id := ""
+var _recovery_error := ""
 
 
 func campaign_id() -> String:
@@ -27,11 +32,12 @@ func activate(id: String, candidate: World) -> String:
 	if candidate == null or not candidate.can_save() or (_world != null and not _world.can_save()):
 		return "not_at_boundary"
 	_campaign_id = id
+	_recovery_error = ""
 	_world = candidate
 	return ""
 
 
-## Explicit trusted test start. The title screen never calls this automatically.
+## Explicit scenario start. The title screen never calls this automatically.
 func start_fixture(id: String) -> Dictionary:
 	var result := Starter.load_fixture()
 	if not result.error_code.is_empty():
@@ -65,7 +71,15 @@ func load_slot(slot: String, expected_id: String) -> Dictionary:
 		result.error_code = "unexpected_campaign"
 		return result
 	result.error_code = activate(expected_id, candidate)
+	if result.error_code.is_empty() and result.source == "backup":
+		_recovery_error = result.primary_error
 	return result
+
+
+func take_recovery_error() -> String:
+	var issue := _recovery_error
+	_recovery_error = ""
+	return issue
 
 
 ## Only a trusted caller can supply the actor independently of the command.
@@ -117,3 +131,34 @@ func advance_time(minutes: int) -> Dictionary:
 	if _world == null:
 		return {"error": ERR_UNCONFIGURED, "events": [], "backlog": false}
 	return _world.advance_time(minutes)
+
+
+## The current single-player opening has one trusted identity. Never accept
+## the observer, a stock ledger or hidden chart data from the map.
+func _bulletin() -> Array:
+	return CHARTED_STORMS if _campaign_id == VOYAGE else []
+
+
+func player_map() -> Dictionary:
+	return _world.chart("player", _bulletin()) if _world != null else {"error_code": "no_campaign"}
+
+
+func player_preview(points: Array) -> Dictionary:
+	return preview_route("player", "player_fleet", points, _bulletin())
+
+
+func player_order(kind: String, fields: Dictionary, revision: int, minute: int) -> Dictionary:
+	var payload := {"fleet_id": "player_fleet", "expected_min": minute}
+	payload.merge(fields)
+	return submit("player", {"id": "helm_%d" % revision, "actor_id": "player",
+			"type": kind, "expected_revision": revision, "payload": payload}, _bulletin())
+
+
+func pause_campaign(value: bool) -> void:
+	if _world != null:
+		_world.set_paused(value)
+
+
+func has_quicksave() -> bool:
+	var path := Saves.DIRECTORY.path_join("slot_" + QUICK_SLOT + ".json")
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
