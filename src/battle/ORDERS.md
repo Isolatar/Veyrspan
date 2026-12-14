@@ -44,7 +44,7 @@ Authenticate the acting controller independently. Supply a fresh ID per accepted
 | `move`, `withdraw` | `point_m` | Translate the formation centroid to the point while preserving offsets. Reject the entire request if any final disc would leave the arena. Withdrawal is movement only. |
 | `hold`, `clear` | None | Hold position or release this order layer. |
 | `engage` | None | Select an observed opponent by doctrine and approach the preferred range. |
-| `attack`, `focus_fire` | `target_id` | Approach a designated opponent. Group focus keeps the same target across the group. No firing or damage is performed. |
+| `attack`, `focus_fire` | `target_id` | Approach a designated opponent. Group focus keeps the same target across the group. The [combat driver](COMBAT.md) handles effects and damage. |
 | `escort`, `screen` | `target_id` | Follow behind an ally or occupy a slot between it and the nearest observed opponent. Without an opponent, screen ahead of the ally. |
 | `flank`, `intercept` | `target_id` | Approach a side slot relative to target heading or lead a moving target by up to two seconds. |
 | `maintain_range` | `target_id`, `range_m` | Use the explicit positive separation instead of the fleet preference. |

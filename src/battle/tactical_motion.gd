@@ -140,3 +140,8 @@ func snapshot() -> Dictionary:
 	var frame := {"encounter_id": _encounter_id, "tick": _tick, "ships": ships}
 	frame.make_read_only()
 	return frame
+
+
+## The trusted battle driver retires a disabled body between physics ticks.
+func retire(id: String) -> void:
+	_bodies.erase(id)
