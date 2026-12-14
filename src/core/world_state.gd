@@ -689,7 +689,16 @@ func set_paused(value: bool) -> void:
 
 
 func is_paused() -> bool:
-	return _clock.is_paused()
+	return _clock.is_paused() or _battle_active()
+
+
+## Independent of the map pause preference. Preserve queued events and the
+## requested campaign horizon until a result service leaves the active phase.
+func _battle_active() -> bool:
+	for id in _encounters:
+		if _encounters[id].phase == Encounter.ACTIVE:
+			return true
+	return false
 
 
 func schedule_event(tick: int, priority: int, event_type: String) -> Error:
@@ -704,7 +713,7 @@ func schedule_event(tick: int, priority: int, event_type: String) -> Error:
 
 func advance_time(minutes: int, budget: int = Clock.DEFAULT_BUDGET,
 		dispatch: Callable = Callable()) -> Dictionary:
-	return _clock.advance(minutes, budget, dispatch, _progress)
+	return _clock.advance(minutes, budget, dispatch, _progress, _battle_active())
 
 
 func draw_random(stream_name: String) -> int:

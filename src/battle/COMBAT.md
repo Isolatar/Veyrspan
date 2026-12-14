@@ -51,4 +51,4 @@ At 60 Hz the driver processes each accepted tick in order.
 
 A pool that absorbed damage waits until its last hit tick plus `delay_ticks` before recovery. Each eligible tick restores `recharge` up to capacity. Charge limits, sector rules, friendly pass-through and integer rounding are test assumptions for review. The additional shield types exercise the data contract without unlocking equipment in the playable voyage.
 
-Zero hull ends participation locally. Retreat, reinforcement, victory, campaign outcomes, permanent faults, production fittings and tactical UI remain separate tasks. The save schema and encounter locks are unchanged.
+Zero hull ends participation locally. [Battle flow](FLOW.md) coordinates retreats, reinforcements and local outcomes. Campaign outcomes, permanent faults, production fittings and tactical UI remain separate tasks. The save schema and encounter locks are unchanged.

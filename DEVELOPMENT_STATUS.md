@@ -1,6 +1,6 @@
 # Development status
 
-**M03.04 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M03.05 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-05) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -11,8 +11,17 @@
 | M03.01 | [Merged in PR #14](https://github.com/Isolatar/Veyrspan/pull/14) | [Encounter reservation and deployment](src/battle/README.md), participant snapshots, shared side caps and reserves. |
 | M03.02 | [Merged in PR #15](https://github.com/Isolatar/Veyrspan/pull/15) | [Tactical motion](src/battle/MOTION.md), braking, turning, speed limits and avoidance. |
 | M03.03 | [Merged in PR #16](https://github.com/Isolatar/Veyrspan/pull/16) | [Order precedence](src/battle/ORDERS.md), controller-scoped targeting and autonomous movement. |
-| M03.04 | In review | [Tactical damage](src/battle/COMBAT.md), hardpoints, arcs, range, beams, pulses and layered ship condition. |
-| M03.05 | Next after approval | Retreat, reinforcement, victory and defeat conditions, and combat time controls. |
+| M03.04 | [Merged in PR #17](https://github.com/Isolatar/Veyrspan/pull/17) | [Tactical damage](src/battle/COMBAT.md), hardpoints, arcs, range, beams, pulses and layered ship condition. |
+| M03.05 | In review | [Battle flow](src/battle/FLOW.md), withdrawal, reinforcement, tactical outcomes and separate clocks. |
+| M03.06 | Next after approval | BattleResult commit, bounded campaign time, after-action UI and basic auto-resolution. |
+
+## M03.05 verification · 2026-12-14
+
+- Base `75c4767`, branch `feat/M03-05-battle-flow`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,629 checks. The full suite passed 1,671. All five design originals matched their checksums. Windows x86-64 cross-export succeeded.
+- The [73 battle flow checks](tests/battle/test_battle_flow.gd) include competing allies, reserve-only controllers, contested entry, group withdrawal, simultaneous losses, three sides, fixed-step speed changes and frozen campaign backlog.
+- In a two-side replay on Linux, source and exported pack matched byte for byte. At tick 211 a reserve filled the withdrawing ship’s slot. The other side withdrew at tick 422. Campaign time stayed at minute zero.
+- In disposable copies, allowing an extra active ship failed three checks, testing the centre alone for exit failed one and bypassing the clock freeze failed two. Each run exited 1.
+- The [fixture policies](src/battle/FLOW.md#provisional-choices-for-review) require explicit reserve decisions. Local conclusions retain campaign locks. Save files, base content and the playable voyage are unchanged.
 
 ## M03.04 verification · 2026-12-14
 

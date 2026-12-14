@@ -41,7 +41,7 @@ Authenticate the acting controller independently. Supply a fresh ID per accepted
 
 | Kind | Other fields | Movement |
 | --- | --- | --- |
-| `move`, `withdraw` | `point_m` | Translate the formation centroid to the point while preserving offsets. Reject the entire request if any final disc would leave the arena. Withdrawal is movement only. |
+| `move`, `withdraw` | `point_m` | Translate the formation centroid to the point while preserving offsets. Reject the entire request if any final disc would leave the arena. The [battle driver](FLOW.md) validates withdrawal regions and retires ships on arrival. |
 | `hold`, `clear` | None | Hold position or release this order layer. |
 | `engage` | None | Select an observed opponent by doctrine and approach the preferred range. |
 | `attack`, `focus_fire` | `target_id` | Approach a designated opponent. Group focus keeps the same target across the group. The [combat driver](COMBAT.md) handles effects and damage. |
@@ -55,4 +55,4 @@ Only trusted simulation code calls `set_contacts(actor, expected_tick, ids)`. Su
 
 The [movement planner](movement_ai.gd) normally replans each ship every sixth tick (10 Hz), staggered in stable ID order. New intent, changed contacts and safety release invalidate plans. Guidance recalculates braking and velocity matching every tick. A controller's preferred target is the nearest or slowest visible opponent, with stable ship ID breaking ties.
 
-Provisional fleet settings are `stance` (default `hold` or optional `engage`), `priority` (default `nearest` or optional `slowest`), `range_m` (80 m) and `tolerance_m` (1 m). The fixture uses three times the fleet's largest radius for spacing between target-relative slots. These values are test assumptions. Tactical sensor integration, live group editing, retreat outcomes, fighter control and the command interface remain future work. No campaign save format changes.
+Provisional fleet settings are `stance` (default `hold` or optional `engage`), `priority` (default `nearest` or optional `slowest`), `range_m` (80 m) and `tolerance_m` (1 m). The fixture uses three times the fleet's largest radius for spacing between target-relative slots. These values are test assumptions. Tactical sensor integration, live group editing, fighter control and the command interface remain future work. No campaign save format changes.

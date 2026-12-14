@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M03.05 · Battle flow and time controls
+
+- Added [reserve entry and withdrawal](src/battle/FLOW.md) to headless battles. Allies share a deployment cap. Blocked entrants wait, and a retreat completes only when the whole ship reaches its own exit region.
+- Added pause and fixed-step speed controls, local victory, defeat and draws. Active battles freeze the campaign clock and preserve queued events.
+- Added 73 checks. Campaign result commits and the playable battle interface remain future work.
+
 ### M03.04 · Tactical damage
 
 - Added [order-driven combat](src/battle/COMBAT.md) to headless encounters. Ships check slot arcs, range, cooldown, ammo and power before emitting a beam or pulse.
