@@ -1,5 +1,5 @@
 extends RefCounted
-## Shared world records for schema 1 and the schema 2 galaxy extension. Only primitive values cross this boundary.
+## Shared world records for foundation, fixture and generated campaigns. Only primitive values cross this boundary.
 
 const Galaxy := preload("res://src/core/galaxy.gd")
 const World := preload("res://src/core/world_state.gd")
@@ -123,7 +123,7 @@ static func _read_entities(world: World, records: Array) -> bool:
 static func unpack(data: Dictionary) -> Dictionary:
 	var state: Variant = data.world
 	var fields := ["next_id", "revision", "committed_ids", "entities"]
-	if data.schema_version == 2:
+	if data.schema_version >= 2:
 		fields.append("galaxy")
 	if not _shape(data.history, []) or not _shape(state, fields):
 		return {"error_code": "invalid_world"}
@@ -143,8 +143,8 @@ static func unpack(data: Dictionary) -> Dictionary:
 	if not _read_entities(candidate, state.entities):
 		return {"error_code": "invalid_entities"}
 	var components := {}
-	if data.schema_version == 2:
-		var issue := Galaxy.parse(state.galaxy, true)
+	if data.schema_version >= 2:
+		var issue := Galaxy.parse(state.galaxy, true, data.schema_version == 3)
 		if issue.is_empty():
 			issue = Galaxy.validate(candidate, state.galaxy)
 		if not issue.is_empty():

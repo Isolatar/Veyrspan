@@ -44,12 +44,20 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 | --- | --- |
 | `source == "backup"` | Report `primary_error` and the possible loss of recent progress. Keep both originals and save recovered progress to a new slot. |
 | `not_found`, checksum, parse or validation error | Inspect `backup_error` if present. Keep the running campaign and preserve damaged files for diagnosis. |
-| `unsupported_schema`, `incompatible_build`, `missing_content`, `too_large` | Use a compatible build with the required content and capacity. Loading stops before fallback to avoid silently reverting progress. |
+| `unsupported_schema`, `unsupported_preset`, `incompatible_build`, `missing_content`, `too_large` | Use a compatible build with the required content and capacity. Loading stops before fallback to avoid silently reverting progress. |
 | `existing_save_invalid` | Inspect `primary_error`. Use a fresh slot. |
 | `not_at_boundary` | Wait for setup or dispatch to finish. |
 | Directory, staging, write, verification, backup or replacement failure | Keep the running world. Check space and permissions, then retry or use a new slot. |
 
 ## Schema and migration log
+
+**Version 3 · M02.02** adds `world.galaxy.preset_id` and a `star_class`
+on each system. The manifest is `["base:starter@1", "base:generation@1"]`.
+Load the saved coordinates and bodies directly. Validate the profile, count,
+radius, spacing, classes and references. An unknown preset blocks automatic
+backup fallback. See the [reference save](../../tests/fixtures/saves/v3.json)
+for 30 systems with seed 42. Schema 1 and 2 saves retain their existing
+encodings and require no conversion or generated content.
 
 **Version 2 · M02.01** adds `world.galaxy` for the [starter scenario](../../docs/starter-scenario.md).
 The manifest must equal `["base:starter@1"]`. Restore saved coordinates, bodies,
@@ -81,7 +89,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 3.
+Reject unknown versions, including 0 and 4.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

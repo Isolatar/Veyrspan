@@ -5,7 +5,7 @@ extends RefCounted
 const Codec := preload("res://src/persistence/save_codec.gd")
 const World := preload("res://src/core/world_state.gd")
 const DIRECTORY := "user://saves"
-const INCOMPATIBLE := ["unsupported_schema", "incompatible_build", "missing_content", "too_large"]
+const INCOMPATIBLE := ["unsupported_schema", "unsupported_preset", "incompatible_build", "missing_content", "too_large"]
 
 
 static func _path(slot: String) -> String:

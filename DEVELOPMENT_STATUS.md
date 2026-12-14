@@ -1,6 +1,6 @@
 # Development status
 
-**M02 is in progress. M02.01 awaits human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M02 is in progress. M02.02 awaits human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-04) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -8,9 +8,17 @@
 
 | Task | State | Scope |
 | --- | --- | --- |
-| M02.01 | In review | Load and validate the [ten-system fixture](docs/starter-scenario.md) and preserve the campaign on disk. |
-| M02.02 | Next after approval | Seeded star and body generation. Validate 100 seeds per supported preset. |
-| M02.03–06 | Pending | Route planning, operating costs, local movement, observer projections and map controls. |
+| M02.01 | [Merged in PR #8](https://github.com/Isolatar/Veyrspan/pull/8) | Load and validate the [ten-system fixture](docs/starter-scenario.md) and preserve the campaign on disk. |
+| M02.02 | In review | [Seeded systems and bodies](docs/galaxy-generation.md), authored factions and validated starting conditions. |
+| M02.03 | Next after approval | Free-coordinate route planning, hazard estimates, arrival and cancellation. |
+| M02.04–06 | Pending | Operating costs, local movement, observer projections and map controls. |
+
+## M02.02 verification · 2026-12-13
+
+- Base `97ab1bb`, branch `feat/M02-02-seeded-galaxy`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core-only passed 912 checks and the full suite passed 937. Five design originals matched their checksums.
+- [Generation tests](tests/sim/test_galaxy_generation.gd) validated 100 seeds for each of 30, 75, 150, 300 and 500 systems. All 500 starts passed. Reducing minimum spacing to 3 LY in a disposable checkout caused all 500 seed checks to fail and exit 1.
+- The Windows cross-export succeeded. Running seed 42 from its data pack with the Linux editor reproduced the same world hashes at all five sizes. The first two save fixtures are unchanged.
+- [Benchmark results](docs/galaxy-generation.md#verification-and-measurements) cover headless startup only. These are internal presets. No travel, UI controls or shipping performance claims are included.
 
 ## M02.01 verification · 2026-12-13
 
