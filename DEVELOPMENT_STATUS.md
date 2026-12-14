@@ -1,6 +1,6 @@
 # Development status
 
-**M03.06 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M03.07 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-05) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -13,8 +13,15 @@
 | M03.03 | [Merged in PR #16](https://github.com/Isolatar/Veyrspan/pull/16) | [Order precedence](src/battle/ORDERS.md), controller-scoped targeting and autonomous movement. |
 | M03.04 | [Merged in PR #17](https://github.com/Isolatar/Veyrspan/pull/17) | [Tactical damage](src/battle/COMBAT.md), hardpoints, arcs, range, beams, pulses and layered ship condition. |
 | M03.05 | [Merged in PR #18](https://github.com/Isolatar/Veyrspan/pull/18) | [Battle flow](src/battle/FLOW.md), withdrawal, reinforcement, tactical outcomes and separate clocks. |
-| M03.06 | In review | [Committed results](src/battle/RESULTS.md), bounded campaign time, after-action UI, save schema 8 and basic delegation. |
-| M03.07 | Next after approval | Tactical selection, contextual orders, pause, visible feedback and a 20-ship-per-side stress harness. |
+| M03.06 | [Merged in PR #19](https://github.com/Isolatar/Veyrspan/pull/19) | [Committed results](src/battle/RESULTS.md), bounded campaign time, after-action UI, save schema 8 and basic delegation. |
+| M03.07 | In review | [Fleet drill](docs/tactical-command.md), selection, contextual orders, pause, feedback and 20 ships per side. |
+
+## M03.07 verification · 2026-12-14
+
+- Base `a18b204`, branch `feat/M03-07-tactical-command`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,758 checks. The full suite passed 1,835. All five design originals matched. Windows x86-64 cross-export succeeded.
+- [31 drill checks](tests/battle/test_fleet_drill.gd) cover atomic selection, contact privacy, order priority, confirmation and matching 1× and 4× reports after settlement and reload. [23 UI checks](tests/ui/test_tactical_command.gd) exercise viewport input, withdrawal and return to an unchanged voyage.
+- [Frame times and AI observations](docs/tactical-command.md#reference-run--2026-12-14) cover 1,097 ticks through the report. At full strength the software renderer recorded a 22.017 ms median and a 29.224 ms 95th percentile. Hardware GPU performance remains unverified.
+- Await human review of the drill and the M03 gate, including the [controlled tactical and delegated tests](tests/battle/test_battle_results.gd). M04.01 remains pending milestone acceptance.
 
 ## M03.06 verification · 2026-12-14
 

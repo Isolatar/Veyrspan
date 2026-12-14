@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M03.07 · Tactical command
+
+- Added [Fleet drill](docs/tactical-command.md) to the main menu. Command 20 ships against 20, pause to issue orders and inspect the after-action report without changing your voyage.
+- Added box selection, control groups, contextual orders, withdrawal confirmation and feedback for movement, condition, overrides and safety interruptions.
+- Added a [frame-time benchmark](tests/benchmark_battle.gd) and 54 checks covering order batches, visibility, input, retirement, result reload and voyage isolation. Save schema 8 is unchanged.
+
 ### M03.06 · Battle results and after-action reports
 
 - Added a [shared result](src/battle/RESULTS.md) for completed tactical and delegated battles. The campaign records damage, ammunition, ship XP and wreck IDs once and processes due events over a bounded duration.
