@@ -84,6 +84,10 @@ and calculates effective reserves. Navigation and route previews expose
 [range, supply coverage, warnings and stranding](../../docs/fleet-logistics.md).
 The resupply hook requires a separate trusted inventory and a stopped fleet.
 
+[Local navigation](local_navigation.gd) handles movement in kilometres, first
+contact along a segment and port access. The world reserves either one local
+deadline or one hyperspace deadline. See the [order contract](../../docs/local-navigation.md).
+
 ## Campaign time and scheduled work
 
 `WorldState.new(seed)` starts at minute zero on 1 January 2180, 00:00,
@@ -96,7 +100,8 @@ Advancing the clock alone does not increment the command revision.
   an absolute campaign minute. Earlier ticks run first. At the same tick,
   lower priority numbers run first, then earlier insertion sequence.
   Past deadlines and blank event types return `ERR_INVALID_PARAMETER`.
-  Navigation reserves `hyperspace_arrived` and the minimum signed priority
+  Navigation reserves `hyperspace_arrived`, `local_arrived`, `local_encounter`
+  and the minimum signed priority
   at its arrival tick. Movement and fuel update before dispatch.
 - `advance_time(minutes, budget, dispatch)` returns `error`, the ordered
   read-only event records in `events`, and a `backlog` flag. The default limit

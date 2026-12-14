@@ -1,6 +1,11 @@
 extends RefCounted
 ## Value-only command boundary. No state lookups, callbacks or mutation.
 
+const MOVE_LOCAL := "move_local"
+const APPROACH := "approach_station"
+const CANCEL_LOCAL := "cancel_local"
+const DOCK := "dock"
+const UNDOCK := "undock"
 const RESUPPLY := "resupply"
 const SET_COURSE := "set_course"
 const CANCEL_COURSE := "cancel_course"
@@ -17,6 +22,17 @@ static func validate_envelope(request: Variant) -> String:
 	if not request.expected_revision is int or request.expected_revision < 0:
 		return "invalid_command"
 	if not request.payload is Dictionary:
+		return "invalid_payload"
+	return ""
+
+
+static func validate_local(kind: String, payload: Dictionary) -> String:
+	var station_order := kind in [APPROACH, DOCK]
+	var move := kind == MOVE_LOCAL
+	if (not payload.get("fleet_id") is String or not payload.get("expected_min") is int
+			or payload.size() != (3 if station_order or move else 2)
+			or (station_order and not _identifier(payload.get("station_id")))
+			or (move and not payload.get("target_km") is Vector2i)):
 		return "invalid_payload"
 	return ""
 

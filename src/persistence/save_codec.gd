@@ -8,6 +8,7 @@ const Galaxy := preload("res://src/core/galaxy.gd")
 const MANIFESTS := {1: [], 2: Galaxy.MANIFEST, 3: Galaxy.GENERATED_MANIFEST}
 const TRAVEL_CONTENT := "base:navigation@1"
 const LOGISTICS_CONTENT := "base:logistics@1"
+const LOCAL_CONTENT := "base:local_navigation@1"
 const MAX_BYTES := 16 * 1024 * 1024
 const FIELDS := ["format", "schema_version", "build_id", "content_manifest",
 		"campaign_id", "world", "rng", "scheduler", "history", "checksum"]
@@ -39,6 +40,9 @@ static func encode(world: World, campaign_id: String) -> Dictionary:
 	if data.world.has("supply_debt_min"):
 		version = 5
 		manifest.append(LOGISTICS_CONTENT)
+	if data.world.has("local"):
+		version = 6
+		manifest.append(LOCAL_CONTENT)
 	data.merge({
 		"format": "veyrspan", "schema_version": version, "build_id": _build_id(),
 		"campaign_id": campaign_id, "content_manifest": manifest,
@@ -59,7 +63,7 @@ static func decode(text: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not data.get("format") is String or data.format != "veyrspan":
 		return {"error_code": "invalid_format"}
-	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0]:
+	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]:
 		return {"error_code": "unsupported_schema"}
 	if data.size() != FIELDS.size() or not data.has_all(FIELDS) or not data.checksum is String:
 		return {"error_code": "invalid_envelope"}
@@ -78,10 +82,12 @@ static func decode(text: String) -> Dictionary:
 			return {"error_code": "invalid_world"}
 		var generated: bool = data.world.get("galaxy") is Dictionary and data.world.galaxy.has("preset_id")
 		expected = (Galaxy.GENERATED_MANIFEST if generated else Galaxy.MANIFEST).duplicate()
-		if data.schema_version == 4 or data.world.has("navigation"):
+		if data.schema_version in [4, 6] or data.world.has("navigation"):
 			expected.append(TRAVEL_CONTENT)
-		if data.schema_version == 5:
+		if data.schema_version >= 5:
 			expected.append(LOGISTICS_CONTENT)
+		if data.schema_version == 6:
+			expected.append(LOCAL_CONTENT)
 	else:
 		expected = MANIFESTS[data.schema_version]
 	if not data.content_manifest is Array or data.content_manifest != expected:

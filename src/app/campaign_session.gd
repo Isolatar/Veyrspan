@@ -94,6 +94,25 @@ func navigation(actor_id: String, fleet_id: String) -> Dictionary:
 	return _world.navigation(actor_id, fleet_id)
 
 
+## Simulation-only policy input. Never derive this from a player command.
+func set_docking_hostility(controller_id: String, hostile: bool) -> Dictionary:
+	if _world == null:
+		return {"error_code": "no_campaign"}
+	return _world.set_docking_hostility(controller_id, hostile)
+
+
+func local_status(actor_id: String, fleet_id: String) -> Dictionary:
+	if _world == null:
+		return {"error_code": "no_campaign"}
+	return _world.local_status(actor_id, fleet_id)
+
+
+func station_access(actor_id: String, fleet_id: String, station_id: String) -> Dictionary:
+	if _world == null:
+		return {"error_code": "no_campaign"}
+	return _world.station_access(actor_id, fleet_id, station_id)
+
+
 func advance_time(minutes: int) -> Dictionary:
 	if _world == null:
 		return {"error": ERR_UNCONFIGURED, "events": [], "backlog": false}

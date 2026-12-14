@@ -7,9 +7,11 @@ enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 const Clock := preload("res://src/core/campaign_clock.gd")
 const RandomStreams := preload("res://src/core/random_streams.gd")
 const Travel := preload("res://src/core/hyperspace.gd")
+const Local := preload("res://src/core/local_navigation.gd")
 const Logistics := preload("res://src/core/fleet_logistics.gd")
 const Command := preload("res://src/core/command.gd")
 
+var _local: Local
 var _logistics: Logistics
 var _travel: Travel
 var _clock := Clock.new()
@@ -172,7 +174,14 @@ func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dic
 			event = {"type": "fleet_resupplied", "entity_ids": [request.payload.fleet_id],
 					"payload": {"command_id": request.id, "source_id": request.payload.source_id,
 							"fuel": request.payload.fuel, "supplies": request.payload.supplies}}
+		Command.MOVE_LOCAL, Command.APPROACH, Command.CANCEL_LOCAL, Command.DOCK, Command.UNDOCK:
+			var result := _local_command(actor_id, request)
+			if result.has("error_code"):
+				return Command.rejected(_revision, result.error_code)
+			event = result
 		Command.SET_COURSE, Command.CANCEL_COURSE:
+			if _local != null and _local.active():
+				return Command.rejected(_revision, "in_transit")
 			var result := _course_command(actor_id, request, known_storms)
 			if result.has("error_code"):
 				return Command.rejected(_revision, result.error_code)
@@ -213,6 +222,140 @@ func _navigator() -> Travel:
 	return null
 
 
+func _system_id() -> String:
+	if _travel == null:
+		return _entities[_galaxy.player.station_id].territory_id
+	if _travel.active():
+		return ""
+	return Local.system_at(_galaxy.systems, _travel.position_at(now_min()))
+
+
+func _local_state() -> Local:
+	if _local != null:
+		return _local
+	var berth: String = _galaxy.player.station_id
+	return Local.new(Vector2i.ZERO if berth.is_empty() else Local.port_position(berth))
+
+
+func _install_local(state: Local) -> void:
+	if _travel == null:
+		_travel = _navigator()
+	if _logistics == null:
+		_logistics = Logistics.new()
+	_local = state
+
+
+func local_status(actor_id: String, fleet_id: String) -> Dictionary:
+	var error := _route_access(actor_id, fleet_id)
+	if not error.is_empty():
+		return {"error_code": error}
+	var system_id := _system_id()
+	if system_id.is_empty():
+		return {"error_code": "outside_system"}
+	var local := _local_state()
+	return {"error_code": "", "system_id": system_id, "position_km": local.position_at(now_min()),
+			"station_id": _galaxy.player.station_id, "arrival_min": local.eta,
+			"approach_id": local.approach_id, "target_km": local.target,
+			"now_min": now_min(), "revision": _revision}
+
+
+func station_access(actor_id: String, fleet_id: String, station_id: String) -> Dictionary:
+	var status := local_status(actor_id, fleet_id)
+	if not status.error_code.is_empty():
+		return status
+	if not _is_kind(station_id, Kind.HOLDING) or _entities[station_id].territory_id != status.system_id:
+		return {"error_code": "invalid_station"}
+	return _local_state().port_info(station_id, _entities[station_id].controller_id,
+			status.station_id, now_min())
+
+
+func _stop_local() -> void:
+	_clock.cancel_type(_local.event_type)
+	_local.reset(_local.position_at(now_min()))
+
+
+## Trusted simulation input for port access. A change of access never changes
+## ownership or sovereignty. Undocking remains possible if access is revoked.
+func set_docking_hostility(controller_id: String, hostile: bool) -> Dictionary:
+	if _galaxy.is_empty() or not _galaxy.factions.any(func(f: Dictionary) -> bool: return f.id == controller_id):
+		return {"error_code": "invalid_controller"}
+	var local := _local_state()
+	var interrupted := false
+	if hostile != (controller_id in local.hostile_controllers):
+		_install_local(local)
+		if hostile:
+			local.hostile_controllers.append(controller_id)
+			local.hostile_controllers.sort()
+			if not local.approach_id.is_empty() and _entities[local.approach_id].controller_id == controller_id:
+				_stop_local()
+				interrupted = true
+		else:
+			local.hostile_controllers.erase(controller_id)
+	return {"error_code": "", "interrupted": interrupted, "reason": "hostile_port" if interrupted else ""}
+
+
+func _local_command(actor_id: String, request: Dictionary) -> Dictionary:
+	var p: Dictionary = request.payload
+	var kind: String = request.type
+	var validation := Command.validate_local(kind, p)
+	if not validation.is_empty():
+		return {"error_code": validation}
+	var status := local_status(actor_id, p.fleet_id)
+	if not status.error_code.is_empty():
+		return status
+	if p.expected_min != now_min():
+		return {"error_code": "stale_time"}
+	var local := _local_state()
+	var berth: String = status.station_id
+	var ids := [p.fleet_id]
+	var event_type: String
+	if kind == Command.CANCEL_LOCAL:
+		if not local.active():
+			return {"error_code": "no_local_course"}
+		_stop_local()
+		event_type = "local_cancelled"
+	elif kind == Command.UNDOCK:
+		if berth.is_empty():
+			return {"error_code": "not_docked"}
+		_install_local(local)
+		_galaxy.player.station_id = ""
+		ids.append(berth)
+		event_type = "undocked"
+	else:
+		if not berth.is_empty():
+			return {"error_code": "already_docked"}
+		if local.active():
+			return {"error_code": "in_transit"}
+		var port: Dictionary
+		if kind in [Command.APPROACH, Command.DOCK]:
+			port = station_access(actor_id, p.fleet_id, p.station_id)
+			if not port.error_code.is_empty():
+				return port
+			if port.hostile:
+				return {"error_code": "hostile_port"}
+			ids.append(p.station_id)
+		if kind == Command.DOCK:
+			if not port.can_dock:
+				return {"error_code": "out_of_range"}
+			local.reset(port.position_km)
+			_install_local(local)
+			_galaxy.player.station_id = p.station_id
+			event_type = "docked"
+		else:
+			var candidate := Local.new(status.position_km)
+			candidate.hostile_controllers = local.hostile_controllers.duplicate()
+			var error := candidate.plan(p.target_km if port.is_empty() else port.position_km,
+					p.get("station_id", ""), now_min(), status.system_id == _galaxy.hostile.system_id)
+			if not error.is_empty():
+				return {"error_code": error}
+			if (_clock.occupied(candidate.deadline, Travel.PRIORITY, candidate.event_type)
+					or _clock.schedule(candidate.deadline, Travel.PRIORITY, candidate.event_type) != OK):
+				return {"error_code": "schedule_failed"}
+			_install_local(candidate)
+			event_type = "local_departed"
+	return {"type": event_type, "entity_ids": ids, "payload": {"command_id": request.id}}
+
+
 func _supply_minutes() -> int:
 	return Logistics.supply_minutes(_galaxy.player, _logistics.debt_min if _logistics != null else 0)
 
@@ -225,8 +368,14 @@ func _resupply(actor_id: String, payload: Dictionary, stock: Dictionary) -> Stri
 		return error
 	if payload.expected_min != now_min():
 		return "stale_time"
-	if _travel != null and _travel.active():
+	if (_travel != null and _travel.active()) or (_local != null and _local.active()):
 		return "in_transit"
+	if stock.get("id") is String and _is_kind(stock.id, Kind.HOLDING):
+		var port := station_access(actor_id, payload.fleet_id, stock.id)
+		if not port.error_code.is_empty() or not port.docked:
+			return "not_docked"
+		if "resupply" not in port.services:
+			return "hostile_port"
 	error = Logistics.transfer(_galaxy.player, stock, payload)
 	if error.is_empty() and _logistics == null:
 		_logistics = Logistics.new()
@@ -249,6 +398,8 @@ func preview_route(actor_id: String, fleet_id: String, points: Variant, known_st
 	var error := _route_access(actor_id, fleet_id)
 	if not error.is_empty():
 		return {"error_code": error}
+	if _local != null and _local.active():
+		return {"error_code": "in_transit"}
 	var plan := _navigator().plan(points, known_storms, now_min(), _galaxy.player.fuel)
 	if plan.has("arrival_min"):
 		plan.supply_cost_min = plan.arrival_min - now_min()
@@ -286,6 +437,8 @@ func _course_command(actor_id: String, request: Dictionary, known_storms: Array)
 			return {"error_code": "schedule_failed"}
 		nav.start(now_min(), plan.legs)
 		_travel = nav
+		if _local != null:
+			_local.reset(Vector2i.ZERO)
 		_galaxy.player.station_id = ""
 	return {"type": "course_cancelled" if cancel else "course_set", "entity_ids": [payload.fleet_id],
 			"payload": {"command_id": request.id, "arrival_min": nav.eta()}}
@@ -297,6 +450,8 @@ func _progress(from_min: int, to_min: int) -> void:
 	if _logistics == null:
 		_logistics = Logistics.new()
 	_logistics.advance(_galaxy.player, to_min - from_min)
+	if _local != null and _local.active() and to_min == _local.deadline:
+		_local.reset(_local.position_at(to_min))
 	if _travel == null or not _travel.active():
 		return
 	_galaxy.player.fuel -= _travel.units_spent(to_min) - _travel.units_spent(from_min)
@@ -356,6 +511,9 @@ func is_paused() -> bool:
 
 
 func schedule_event(tick: int, priority: int, event_type: String) -> Error:
+	if event_type in [Local.ARRIVAL, Local.ENCOUNTER] or (_local != null and _local.active()
+			and priority == Travel.PRIORITY and tick == _local.deadline):
+		return ERR_INVALID_PARAMETER
 	if event_type == Travel.ARRIVAL or (_travel != null and _travel.active()
 			and priority == Travel.PRIORITY and tick == _travel.eta()):
 		return ERR_INVALID_PARAMETER
@@ -390,6 +548,8 @@ func _canonical_state() -> Dictionary:
 		state.galaxy = _galaxy
 	if _logistics != null:
 		state.supply_debt_min = _logistics.debt_min
+	if _local != null:
+		state.local = _local.snapshot()
 	if _travel != null:
 		state.navigation = _travel.snapshot()
 	return state
@@ -402,7 +562,8 @@ func campaign_hash() -> String:
 
 ## Close a freshly reconstructed world only after validating its continuation state.
 func finish_restoration(next_id: int, commands: Array, clock: Dictionary, streams: Dictionary,
-		components: Dictionary = {}, travel: Travel = null, logistics: Logistics = null) -> bool:
+		components: Dictionary = {}, travel: Travel = null, logistics: Logistics = null,
+		local_data: Dictionary = {}) -> bool:
 	if _setup_complete or _clock.is_advancing() or next_id < 1 or next_id > _entities.size() + 1:
 		return false
 	for i in range(1, next_id):
@@ -413,21 +574,38 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 		if not id is String or id.is_empty() or id != id.strip_edges() or committed.has(id):
 			return false
 		committed[id] = true
+	var local: Local
+	if not local_data.is_empty():
+		if travel == null or logistics == null or (travel.active() and not components.player.station_id.is_empty()):
+			return false
+		var system_id := "" if travel.active() else Local.system_at(components.systems, travel.position_at(clock.now_min))
+		local = Local.restore(local_data, clock.now_min, components, _entities, system_id)
+		if local == null:
+			return false
+	var deadline := -1
+	var expected := ""
+	if travel != null and travel.active():
+		deadline = travel.eta()
+		expected = Travel.ARRIVAL
+	elif local != null and local.active():
+		deadline = local.deadline
+		expected = local.event_type
 	var arrivals := 0
 	for event in clock.queue:
-		if event.type == Travel.ARRIVAL:
-			if travel == null or not travel.active() or travel.eta() != event.tick or event.priority != Travel.PRIORITY:
+		if event.type in [Travel.ARRIVAL, Local.ARRIVAL, Local.ENCOUNTER]:
+			if event.type != expected or deadline != event.tick or event.priority != Travel.PRIORITY:
 				return false
 			arrivals += 1
-		elif travel != null and travel.active() and event.tick == travel.eta() and event.priority == Travel.PRIORITY:
+		elif event.tick == deadline and event.priority == Travel.PRIORITY:
 			return false
-	if arrivals != (1 if travel != null and travel.active() else 0):
+	if arrivals != (0 if expected.is_empty() else 1):
 		return false
 	var restored_clock := Clock.new()
 	if not restored_clock.restore(clock) or not _random.restore_states(streams):
 		return false
 	_clock = restored_clock
 	_travel = travel
+	_local = local
 	_logistics = logistics
 	_next_id = next_id
 	_committed_ids = committed

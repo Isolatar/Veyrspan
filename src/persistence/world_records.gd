@@ -3,6 +3,7 @@ extends RefCounted
 
 const Galaxy := preload("res://src/core/galaxy.gd")
 const World := preload("res://src/core/world_state.gd")
+const LOCAL_COORDS := ["x_km", "y_km", "target_x_km", "target_y_km"]
 const NAV_COUNTERS := ["x_mly", "y_mly", "debt_micro", "depart_min"]
 const NAV_LISTS := ["waypoints_mly", "storm_cells"]
 const CLOCK_COUNTERS := ["now_min", "target_min", "sequence"]
@@ -40,6 +41,10 @@ static func pack(world: World) -> Dictionary:
 		payload.galaxy = Galaxy.for_save(state.galaxy)
 	if state.has("supply_debt_min"):
 		payload.supply_debt_min = str(state.supply_debt_min)
+	if state.has("local"):
+		payload.local = state.local
+		for key in LOCAL_COORDS + ["depart_min"]:
+			payload.local[key] = str(state.local[key])
 	if state.has("navigation"):
 		var nav: Dictionary = state.navigation
 		for key in NAV_COUNTERS:
@@ -76,6 +81,18 @@ static func _convert(data: Dictionary, fields: Array) -> bool:
 		if not _integer(data.get(key)):
 			return false
 		data[key] = data[key].to_int()
+	return true
+
+
+static func _read_local(data: Variant) -> bool:
+	if (not _shape(data, LOCAL_COORDS + ["depart_min", "approach_id", "hostile_controllers"])
+			or not _convert(data, LOCAL_COORDS + ["depart_min"])
+			or not data.approach_id is String or not data.hostile_controllers is Array
+			or data.hostile_controllers.size() > Galaxy.FACTIONS.size()):
+		return false
+	for key in LOCAL_COORDS:
+		if data[key] < -World.Local.LIMIT_KM or data[key] > World.Local.LIMIT_KM:
+			return false
 	return true
 
 
@@ -161,11 +178,13 @@ static func unpack(data: Dictionary) -> Dictionary:
 	var fields := ["next_id", "revision", "committed_ids", "entities"]
 	if data.schema_version >= 2:
 		fields.append("galaxy")
-	var in_space: bool = data.schema_version == 4 or (data.schema_version == 5 and state.has("navigation"))
-	if in_space:
+	var has_navigation: bool = data.schema_version in [4, 6] or (data.schema_version == 5 and state.has("navigation"))
+	if has_navigation:
 		fields.append("navigation")
-	if data.schema_version == 5:
+	if data.schema_version >= 5:
 		fields.append("supply_debt_min")
+	if data.schema_version == 6:
+		fields.append("local")
 	if not _shape(data.history, []) or not _shape(state, fields):
 		return {"error_code": "invalid_world"}
 	if not state.entities is Array or not state.committed_ids is Array:
@@ -191,11 +210,12 @@ static func unpack(data: Dictionary) -> Dictionary:
 				and state.galaxy is Dictionary and state.galaxy.has("preset_id"))
 		var issue := Galaxy.parse(state.galaxy, true, generated)
 		if issue.is_empty():
-			issue = Galaxy.validate(candidate, state.galaxy, in_space)
+			var undocked: bool = has_navigation and (data.schema_version < 6 or state.galaxy.player.station_id.is_empty())
+			issue = Galaxy.validate(candidate, state.galaxy, undocked)
 		if not issue.is_empty():
 			return issue
 		components = state.galaxy
-	if data.schema_version == 5:
+	if data.schema_version >= 5:
 		if (not _convert(state, ["supply_debt_min"]) or state.supply_debt_min < 0
 				or state.supply_debt_min >= World.Logistics.MIN_PER_SUPPLY
 				or state.supply_debt_min > data.scheduler.now_min
@@ -203,11 +223,13 @@ static func unpack(data: Dictionary) -> Dictionary:
 			return {"error_code": "invalid_logistics"}
 		logistics = World.Logistics.new()
 		logistics.debt_min = state.supply_debt_min
-	if in_space:
+	if has_navigation:
 		travel = _read_travel(state.navigation, data.scheduler.now_min, components.player.fuel)
 		if travel == null:
 			return {"error_code": "invalid_navigation"}
+	if data.schema_version == 6 and not _read_local(state.local):
+		return {"error_code": "invalid_local"}
 	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler,
-			rng.states, components, travel, logistics):
+			rng.states, components, travel, logistics, state.get("local", {})):
 		return {"error_code": "invalid_continuation"}
 	return {"error_code": "", "world": candidate, "campaign_id": data.campaign_id}
