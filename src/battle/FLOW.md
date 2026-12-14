@@ -51,7 +51,7 @@ The session calls `advance(expected_tick)` once per 1/60-second driver interval.
 3. Consider queued entrants in the campaign's interleaved allied order. Never exceed the shared side cap. Wait while an opposing disc touches the region or the berth lacks physical clearance. A blocked ship consumes no slot. A new entrant follows doctrine until a new order includes it. Prior formation orders retain their original members.
 4. Count sides with active, queued or uncommitted ships. Wait for effects in flight. With one remaining side, it wins and all others lose. With none, the battle is a draw. No further commands or steps are accepted.
 
-Any active encounter freezes [campaign time](../core/world_state.gd), including the requested horizon and due events. Unpausing the map cannot bypass this freeze. The underlying map pause preference remains separate. The local conclusion leaves the campaign active and locked until the M03.06 result service exists. No rewards, save migration, campaign duration adjustment or formal campaign victory are introduced.
+Any active encounter freezes [campaign time](../core/world_state.gd), including the requested horizon and due events. Unpausing the map cannot bypass this freeze. The underlying map pause preference remains separate. The local conclusion holds locks until a trusted [result commit](RESULTS.md) closes the encounter. Tactical victory never ends the campaign.
 
 ## Provisional choices for review
 

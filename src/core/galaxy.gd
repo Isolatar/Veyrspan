@@ -115,11 +115,11 @@ static func for_save(galaxy: Dictionary) -> Dictionary:
 
 
 ## Check component references against the candidate's authority records before sealing it.
-static func validate(world: World, data: Dictionary, in_space: bool = false) -> Dictionary:
+static func validate(world: World, data: Dictionary, in_space: bool = false, extra_records: int = 0) -> Dictionary:
 	# Each registered record must have a matching component. The other four
 	# records are the minor organisation, player, fleet and ship.
 	var expected: int = data.factions.size() + data.systems.size() + data.stations.size() + 4
-	if world.entity_count() != expected:
+	if world.entity_count() != expected + extra_records:
 		return error("unmatched_entities", "world.entities")
 	var factions := {}
 	var definitions := {}

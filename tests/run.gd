@@ -17,7 +17,9 @@ const MotionTests := preload("res://tests/battle/test_tactical_motion.gd")
 const OrderTests := preload("res://tests/battle/test_fleet_orders.gd")
 const CombatTests := preload("res://tests/battle/test_tactical_combat.gd")
 const FlowTests := preload("res://tests/battle/test_battle_flow.gd")
+const ResultTests := preload("res://tests/battle/test_battle_results.gd")
 const MapTests := preload("res://tests/ui/test_command_map.gd")
+const ReportTests := preload("res://tests/ui/test_after_action.gd")
 const AppRoot := preload("res://src/app/app.gd")
 
 var failures := 0
@@ -47,9 +49,11 @@ func _run() -> void:
 	OrderTests.run(_check)
 	CombatTests.run(_check)
 	FlowTests.run(_check)
+	ResultTests.run(_check)
 	if not OS.get_cmdline_user_args().has("--core-only"):
 		await _check_project()
 		await MapTests.run(self, _check)
+		await ReportTests.run(self, _check)
 
 	if failures > 0:
 		printerr("FAILED: %d of %d checks" % [failures, checks])

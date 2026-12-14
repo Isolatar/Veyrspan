@@ -2,6 +2,8 @@ class_name CampaignSession
 extends RefCounted
 ## Trusted application boundary. An empty session owns no campaign.
 
+signal report_ready
+
 const World := preload("res://src/core/world_state.gd")
 const Generator := preload("res://src/sim/galaxy_generator.gd")
 const Starter := preload("res://src/sim/starter_scenario.gd")
@@ -11,6 +13,7 @@ const VOYAGE := "hearth_voyage"
 # Public navigation bulletin in the playable ten-system opening.
 const CHARTED_STORMS := [Vector2i(-3, -2)]
 
+var _reports: Array[Dictionary] = []
 var _world: World
 var _campaign_id := ""
 var _recovery_error := ""
@@ -33,6 +36,7 @@ func activate(id: String, candidate: World) -> String:
 		return "not_at_boundary"
 	_campaign_id = id
 	_recovery_error = ""
+	_reports.clear()
 	_world = candidate
 	return ""
 
@@ -162,3 +166,22 @@ func pause_campaign(value: bool) -> void:
 func has_quicksave() -> bool:
 	var path := Saves.DIRECTORY.path_join("slot_" + QUICK_SLOT + ".json")
 	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
+
+
+## The session owns the player identity. A view receives only committed,
+## controller-scoped reports. Loading a save does not replay notifications.
+func commit_battle(result: World.Result, command_id: String, expected_revision: int) -> Dictionary:
+	if _world == null:
+		return {"error_code": "no_campaign"}
+	var receipt := _world.commit_battle(result, command_id, expected_revision)
+	if receipt.error_code.is_empty():
+		var view := World.Result.report(result.record(), "player")
+		if not view.is_empty():
+			_world.set_paused(true)
+			_reports.append(view)
+			report_ready.emit()
+	return receipt
+
+
+func take_report() -> Dictionary:
+	return {} if _reports.is_empty() else _reports.pop_front()

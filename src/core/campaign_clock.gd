@@ -149,3 +149,16 @@ func restore(data: Dictionary) -> bool:
 	_sequence = data.sequence
 	_queue = pending
 	return true
+
+
+## Commit exactly the battle delta, even on a paused map. Keep unfinished
+## campaign work outside this interval and leave the pause preference intact.
+func apply_battle_minutes(minutes: int, progress: Callable) -> Array:
+	var previous_target := _target_min
+	var previous_pause := _paused
+	_target_min = _now_min
+	_paused = false
+	var result := advance(minutes, maxi(1, _queue.size()), Callable(), progress)
+	_target_min = maxi(previous_target, _target_min)
+	_paused = previous_pause
+	return result.events

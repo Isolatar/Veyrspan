@@ -57,9 +57,15 @@ static func pack(world: World) -> Dictionary:
 				pair[0] = str(pair[0])
 				pair[1] = str(pair[1])
 		payload.navigation = nav
+	var history := {}
+	if state.has("battles") or (state.has("galaxy") and _extra_fleet_records(records, state.galaxy) != 0):
+		var entries: Array = state.get("battles", [])
+		for entry in entries:
+			_write_battle(entry.result)
+		history.battles = entries
 	return {
 		"world": payload,
-		"scheduler": state.clock, "rng": state.random, "history": {},
+		"scheduler": state.clock, "rng": state.random, "history": history,
 	}
 
 
@@ -176,7 +182,7 @@ static func _read_entities(world: World, records: Array) -> bool:
 
 
 ## Consume a freshly parsed document. The caller never passes an active world.
-static func unpack(data: Dictionary) -> Dictionary:
+static func unpack(data: Dictionary, battle_schema: bool = false) -> Dictionary:
 	var state: Variant = data.world
 	var fields := ["next_id", "revision", "committed_ids", "entities"]
 	if data.schema_version >= 2:
@@ -191,7 +197,7 @@ static func unpack(data: Dictionary) -> Dictionary:
 		fields.append("local")
 	if data.schema_version == 7:
 		fields.append("observations")
-	if not _shape(data.history, []) or not _shape(state, fields):
+	if (not battle_schema and not _shape(data.history, [])) or not _shape(state, fields):
 		return {"error_code": "invalid_world"}
 	if not state.entities is Array or not state.committed_ids is Array:
 		return {"error_code": "invalid_world"}
@@ -208,6 +214,11 @@ static func unpack(data: Dictionary) -> Dictionary:
 	var candidate := World.new(rng.seed.to_int())
 	if not _read_entities(candidate, state.entities):
 		return {"error_code": "invalid_entities"}
+	var entries: Array = data.history.battles if battle_schema else []
+	for entry in entries:
+		if not entry is Dictionary or not _read_battle(entry.get("result")):
+			return {"error_code": "invalid_history"}
+	var extras := 0
 	var components := {}
 	var travel: World.Travel
 	var logistics: World.Logistics
@@ -217,7 +228,11 @@ static func unpack(data: Dictionary) -> Dictionary:
 		var issue := Galaxy.parse(state.galaxy, true, generated)
 		if issue.is_empty():
 			var undocked: bool = has_navigation and (not has_local or state.galaxy.player.station_id.is_empty())
-			issue = Galaxy.validate(candidate, state.galaxy, undocked)
+			if battle_schema:
+				extras = _extra_fleet_records(state.entities, state.galaxy)
+				if extras < 0:
+					return {"error_code": "invalid_fleet_records"}
+			issue = Galaxy.validate(candidate, state.galaxy, undocked, extras)
 		if not issue.is_empty():
 			return issue
 		components = state.galaxy
@@ -242,7 +257,53 @@ static func unpack(data: Dictionary) -> Dictionary:
 				or not obs.discovered is Array or obs.discovered.size() > components.systems.size()
 				or (obs.seen_min >= 0 and not has_local)):
 			return {"error_code": "invalid_observations"}
+	if battle_schema and entries.is_empty() and extras == 0:
+		return {"error_code": "invalid_history"}
 	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler,
-			rng.states, components, travel, logistics, state.get("local", {}), state.get("observations", {})):
+			rng.states, components, travel, logistics, state.get("local", {}), state.get("observations", {}), entries):
 		return {"error_code": "invalid_continuation"}
 	return {"error_code": "", "world": candidate, "campaign_id": data.campaign_id}
+
+
+## The starter galaxy can have additional registered patrols in schema 8.
+## Count only linked non-player fleets and their ships, never stray entities.
+static func _extra_fleet_records(records: Array, galaxy: Dictionary) -> int:
+	var fleets := {}
+	var total := 0
+	for row in records:
+		if row.kind == "fleet" and row.id != galaxy.player.fleet_id:
+			if row.controller_id == galaxy.player.id:
+				return -1
+			fleets[row.id] = false
+			total += 1
+	for row in records:
+		if row.kind == "ship" and row.id != galaxy.player.ship_id:
+			if not fleets.has(row.fleet_id):
+				return -1
+			fleets[row.fleet_id] = true
+			total += 1
+	return -1 if false in fleets.values() else total
+
+
+static func _write_battle(result: Dictionary) -> void:
+	for field in ["minutes", "ticks"]:
+		result[field] = str(result[field])
+	for ship in result.ships.values():
+		for field in World.Result.COUNTERS:
+			ship[field] = str(ship[field])
+		for pool in [ship.ammo, ship.initial_ammo]:
+			for slot in pool:
+				pool[slot] = str(pool[slot])
+
+
+static func _read_battle(result: Variant) -> bool:
+	if (not result is Dictionary or not _convert(result, ["minutes", "ticks"])
+			or not result.get("ships") is Dictionary):
+		return false
+	for ship in result.ships.values():
+		if not ship is Dictionary or not _convert(ship, World.Result.COUNTERS):
+			return false
+		for name in ["initial_ammo", "ammo"]:
+			if not ship.get(name) is Dictionary or not _convert(ship[name], ship[name].keys()):
+				return false
+	return true

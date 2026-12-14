@@ -13,6 +13,8 @@ requests elapsed minutes during play. Returning to the menu retains the session.
 - Start empty. A trusted setup service calls `activate(id, candidate)` after
   completing world setup. A successful call returns an empty string and
   transfers ownership. Do not retain a mutable world reference in a view.
+- [Commit a battle](../battle/RESULTS.md) through the session to queue a one-time,
+  controller-scoped after-action report. Notifications never enter saved history.
 - Use `submit(actor_id, request)` from a trusted caller. Obtain actor identity
   independently from the request. The world validates and commits commands.
 - [Preview or replace a course](../../docs/hyperspace.md) using a trusted
