@@ -23,7 +23,7 @@ static func _vector(value: Variant) -> bool:
 	return value is Vector2 and value.is_finite() and is_finite(value.length_squared())
 
 
-static func _valid_body(body: Variant, arena: Rect2) -> bool:
+static func valid_body(body: Variant, arena: Rect2) -> bool:
 	if not body is Dictionary or body.size() != POSITIVE.size() + 3:
 		return false
 	for key in POSITIVE:
@@ -65,13 +65,9 @@ func start(encounter: Dictionary, spawns: Dictionary, arena: Rect2) -> String:
 			var ship: Variant = encounter.ships.get(id)
 			if not id is String or pending.has(id) or not ship is Dictionary or ship.get("side") != side:
 				return "invalid_encounter"
-			if not _valid_body(spawns.get(id), arena):
+			if not valid_body(spawns.get(id), arena):
 				return "invalid_spawn"
-			var body: Dictionary = spawns[id].duplicate(true)
-			body.accel = acceleration_limit(body)
-			body.heading_rad = wrapf(body.heading_rad, -PI, PI)
-			body.intervention = ""
-			pending[id] = body
+			pending[id] = _prepare(spawns[id])
 	if pending.size() != spawns.size():
 		return "unexpected_spawn"
 	pending.sort()
@@ -145,3 +141,24 @@ func snapshot() -> Dictionary:
 ## The trusted battle driver retires a disabled body between physics ticks.
 func retire(id: String) -> void:
 	_bodies.erase(id)
+
+
+static func _prepare(spawn: Dictionary) -> Dictionary:
+	var body := spawn.duplicate(true)
+	body.accel = acceleration_limit(body)
+	body.heading_rad = wrapf(body.heading_rad, -PI, PI)
+	body.intervention = ""
+	return body
+
+
+## Trusted reserve entry between ticks. Never displace an existing ship.
+func try_enter(id: String, spawn: Dictionary) -> bool:
+	if _bodies.has(id) or not valid_body(spawn, _arena):
+		return false
+	for other in _bodies.values():
+		var gap: float = spawn.position_m.distance_to(other.position_m)
+		if gap < (spawn.radius_m + other.radius_m) * Separation.CLEARANCE:
+			return false
+	_bodies[id] = _prepare(spawn)
+	_bodies.sort()
+	return true

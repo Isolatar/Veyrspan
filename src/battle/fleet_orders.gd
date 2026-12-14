@@ -11,6 +11,7 @@ var _motion: Motion
 var _frame := {}
 var _arena: Rect2
 var _ships := {}
+var _reserves := {}
 var _members := {"fleet": {}, "group": {}, "ship": {}}
 var _orders := {"fleet": {}, "group": {}, "ship": {}}
 var _controllers := {}
@@ -19,7 +20,7 @@ var _interruptions := {}
 
 
 func start(encounter: Dictionary, spawns: Dictionary, arena: Rect2, groups: Dictionary = {},
-		doctrines: Dictionary = {}) -> String:
+		doctrines: Dictionary = {}, reserves: Dictionary = {}) -> String:
 	if not _frame.is_empty():
 		return "already_started"
 	var simulation := Motion.new()
@@ -42,36 +43,67 @@ func start(encounter: Dictionary, spawns: Dictionary, arena: Rect2, groups: Dict
 			fleet = parent_fleet
 			assigned[id] = group
 	var spacing := {}
-	for id in frame.ships:
+	var participants := spawns.duplicate()
+	for id in reserves:
+		if (not encounter.ships.has(id) or participants.has(id)
+				or not Motion.valid_body(reserves[id], arena)):
+			return "invalid_reserve"
+		participants[id] = reserves[id]
+	participants.sort()
+	for id in participants:
 		var fleet: String = encounter.ships[id].fleet_id
-		spacing[fleet] = maxf(spacing.get(fleet, 0.0), 3.0 * spawns[id].radius_m)
+		spacing[fleet] = maxf(spacing.get(fleet, 0.0), 3.0 * participants[id].radius_m)
 	for fleet in doctrines:
 		if not fleet is String or not spacing.has(fleet) or not AI.valid_doctrine(doctrines[fleet]):
 			return "invalid_doctrine"
 	_motion = simulation
 	_frame = frame
 	_arena = arena
-	for id in frame.ships:
+	for id in participants:
 		var ship: Dictionary = encounter.ships[id]
 		var fleet: String = ship.fleet_id
 		var group: String = assigned.get(id, "")
 		var actor: String = ship.controller_id
 		var policy := AI.DEFAULTS.duplicate()
 		policy.merge(doctrines.get(fleet, {}), true)
-		var body: Dictionary = spawns[id]
+		var body: Dictionary = participants[id]
 		var profile := {"mass_kg": body.mass_kg, "radius_m": body.radius_m, "speed_cap_mps": body.speed_cap_mps,
 				"accel": Motion.acceleration_limit(body), "spacing_m": spacing[fleet]}
-		var controller: Dictionary = _controllers.get_or_add(actor,
+		_controllers.get_or_add(actor,
 				{"revision": 0, "accepted": {}, "ships": [], "contacts": [], "side": ship.side})
-		_ships[id] = {"ship": id, "fleet": fleet, "group": group, "actor": actor, "side": ship.side,
-				"policy": policy, "profile": profile, "stagger": controller.ships.size() % AI.PERIOD,
+		var record := {"ship": id, "fleet": fleet, "group": group, "actor": actor, "side": ship.side,
+				"policy": policy, "profile": profile,
 				"default": {"kind": policy.stance, "point_m": body.position_m, "source": "doctrine", "id": ""}}
-		_members.ship[id] = [id]
-		_members.fleet.get_or_add(fleet, []).append(id)
-		if group != "":
-			_members.group.get_or_add(group, []).append(id)
-		controller.ships.append(id)
+		if reserves.has(id):
+			_reserves[id] = {"record": record, "spawn": body.duplicate(true)}
+		else:
+			_join(id, record)
 	return ""
+
+
+func _join(id: String, record: Dictionary) -> void:
+	var controller: Dictionary = _controllers[record.actor]
+	record.stagger = controller.ships.size() % AI.PERIOD
+	_ships[id] = record
+	_members.ship[id] = [id]
+	_members.fleet.get_or_add(record.fleet, []).append(id)
+	if record.group != "":
+		_members.group.get_or_add(record.group, []).append(id)
+	controller.ships.append(id)
+
+
+func reinforce(id: String) -> bool:
+	if not _reserves.has(id) or not _motion.try_enter(id, _reserves[id].spawn):
+		return false
+	_join(id, _reserves[id].record)
+	_reserves.erase(id)
+	_ships.sort()
+	_frame = _motion.snapshot()
+	return true
+
+
+func withdrawing(id: String) -> bool:
+	return _effective(id).kind == "withdraw"
 
 
 ## Replace the complete set of live, shared observations at this boundary.
@@ -121,7 +153,7 @@ func _validate_order(actor: String, members: Array, order: Dictionary) -> String
 
 ## Only named orders enter here. The envelope cannot carry engine inputs,
 ## contact lists, authority, position changes or arbitrary steering data.
-func submit(actor: String, request: Variant) -> String:
+func validate_envelope(actor: String, request: Variant) -> String:
 	if not _controllers.has(actor):
 		return "invalid_controller"
 	if (not request is Dictionary or request.size() != FIELDS.size() or not request.has_all(FIELDS)
@@ -137,6 +169,19 @@ func submit(actor: String, request: Variant) -> String:
 		return "stale_revision"
 	if request.expected_tick != _frame.tick:
 		return "stale_tick"
+	return ""
+
+
+func accept(actor: String, id: String) -> void:
+	var controller: Dictionary = _controllers[actor]
+	controller.accepted[id] = true
+	controller.revision += 1
+
+
+func submit(actor: String, request: Variant, exit_region: Rect2 = Rect2()) -> String:
+	var invalid := validate_envelope(actor, request)
+	if not invalid.is_empty():
+		return invalid
 	var scope: String = request.scope
 	var subject: String = request.subject_id
 	var members: Array = _members[scope].get(subject, [])
@@ -165,6 +210,11 @@ func submit(actor: String, request: Variant) -> String:
 			var area := _arena.grow(-_ships[id].profile.radius_m)
 			if goal != goal.clamp(area.position, area.end):
 				return "invalid_destination"
+			if order.kind == "withdraw" and exit_region.has_area():
+				var margin: float = _ships[id].profile.radius_m + _ships[id].policy.tolerance_m
+				var inside := exit_region.grow(-margin)
+				if not inside.has_area() or goal != goal.clamp(inside.position, inside.end):
+					return "invalid_exit"
 			entry.point_m = goal
 		elif order.kind == "hold":
 			entry.point_m = position
@@ -175,8 +225,7 @@ func submit(actor: String, request: Variant) -> String:
 		_orders[scope][subject] = batch
 	for id in members:
 		_plans.erase(id)
-	controller.accepted[request.id] = true
-	controller.revision += 1
+	accept(actor, request.id)
 	return ""
 
 
@@ -184,7 +233,7 @@ func _effective(id: String) -> Dictionary:
 	var ship: Dictionary = _ships[id]
 	for scope in ["ship", "group", "fleet"]:
 		var subject: String = ship[scope]
-		if _orders[scope].has(subject):
+		if _orders[scope].has(subject) and _orders[scope][subject].has(id):
 			return _orders[scope][subject][id]
 	return ship.default
 

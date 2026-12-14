@@ -17,23 +17,27 @@ var _sequence := 0
 
 
 func start(encounter: Dictionary, spawns: Dictionary, arena: Rect2, catalogue: Dictionary,
-		fits: Dictionary, groups: Dictionary = {}, doctrines: Dictionary = {}) -> String:
+		fits: Dictionary, groups: Dictionary = {}, doctrines: Dictionary = {},
+		reserves: Dictionary = {}) -> String:
 	if _orders != null:
 		return "already_started"
 	if not Profiles.valid_catalogue(catalogue):
 		return "invalid_catalogue"
 	var orders := Orders.new()
-	var error := orders.start(encounter, spawns, arena, groups, doctrines)
+	var error := orders.start(encounter, spawns, arena, groups, doctrines, reserves)
 	if not error.is_empty():
 		return error
 	var roster := {}
-	if fits.size() != spawns.size():
+	var bodies := spawns.duplicate()
+	bodies.merge(reserves)
+	bodies.sort()
+	if fits.size() != bodies.size():
 		return "invalid_fit"
-	for id in orders.motion_frame().ships:
-		if not Profiles.valid_ship(fits.get(id), catalogue.effects, spawns[id].radius_m):
+	for id in bodies:
+		if not Profiles.valid_ship(fits.get(id), catalogue.effects, bodies[id].radius_m):
 			return "invalid_fit"
 		var ship: Dictionary = encounter.ships[id]
-		roster[id] = {"actor": ship.controller_id, "side": ship.side, "radius_m": spawns[id].radius_m,
+		roster[id] = {"actor": ship.controller_id, "side": ship.side, "radius_m": bodies[id].radius_m,
 				"condition": Condition.new(fits[id])}
 	_ships = roster
 	for id in _ships:
@@ -41,6 +45,11 @@ func start(encounter: Dictionary, spawns: Dictionary, arena: Rect2, catalogue: D
 	_data = catalogue.duplicate(true)
 	_orders = orders
 	return ""
+
+
+## The trusted battle driver coordinates entry and exit between ticks.
+func order_book() -> Orders:
+	return _orders
 
 
 func set_contacts(actor: String, tick: int, ids: Array) -> String:
@@ -62,6 +71,10 @@ func observe(actor: String) -> Dictionary:
 	view.conditions = conditions
 	view.make_read_only()
 	return view
+
+
+func has_pending_effects() -> bool:
+	return not _pulses.is_empty()
 
 
 ## Detached, private diagnostics. Never send opposing IDs or paths to a view.

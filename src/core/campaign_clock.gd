@@ -90,7 +90,8 @@ func _move_to(tick: int, progress: Callable) -> void:
 
 ## Minutes add to the requested horizon. Drain remaining work with advance(0).
 ## Optional trusted dispatch runs at the exact event tick and may enqueue follow-ups.
-func advance(minutes: int, budget: int, dispatch: Callable, progress: Callable = Callable()) -> Dictionary:
+func advance(minutes: int, budget: int, dispatch: Callable, progress: Callable = Callable(),
+		frozen: bool = false) -> Dictionary:
 	var events: Array[Dictionary] = []
 	if _advancing:
 		return {"error": ERR_BUSY, "events": events, "backlog": _backlog()}
@@ -98,7 +99,7 @@ func advance(minutes: int, budget: int, dispatch: Callable, progress: Callable =
 		return {"error": ERR_INVALID_PARAMETER, "events": events, "backlog": _backlog()}
 	if not dispatch.is_null() and (not dispatch.is_valid() or dispatch.get_argument_count() != 1):
 		return {"error": ERR_INVALID_PARAMETER, "events": events, "backlog": _backlog()}
-	if _paused:
+	if _paused or frozen:
 		return {"error": OK, "events": events, "backlog": _backlog()}
 
 	_advancing = true
