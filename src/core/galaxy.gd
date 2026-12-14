@@ -8,7 +8,7 @@ const MANIFEST := ["base:starter@1"]
 const HULL := "base:frigate_patrol"
 const CARGO_CAPACITY := 40
 const FUEL_CAPACITY := 60
-const FUEL_PER_LY := 3
+const FUEL_PER_LY := World.Travel.FUEL_PER_LY
 const GROUPS := {
 	"factions": ["id", "definition_id", "name"],
 	"systems": ["id", "name", "x_ly", "y_ly", "role"],
@@ -58,7 +58,8 @@ static func _validate_row(row: Variant, fields: Array, path: String, saved: bool
 		elif key == "safe_market":
 			if not value is bool:
 				return error("invalid_flag", path + "." + key)
-		elif not value is String or value.strip_edges() != value or (value.is_empty() and key != "sovereign_id"):
+		elif not value is String or value.strip_edges() != value or (value.is_empty()
+				and key != "sovereign_id" and not (saved and key == "station_id")):
 			return error("invalid_text", path + "." + key)
 		elif key in ["id", "fleet_id", "ship_id"] and not value.is_valid_ascii_identifier():
 			return error("invalid_id", path + "." + key)
@@ -114,7 +115,7 @@ static func for_save(galaxy: Dictionary) -> Dictionary:
 
 
 ## Check component references against the candidate's authority records before sealing it.
-static func validate(world: World, data: Dictionary) -> Dictionary:
+static func validate(world: World, data: Dictionary, in_space: bool = false) -> Dictionary:
 	# Each registered record must have a matching component. The other four
 	# records are the minor organisation, player, fleet and ship.
 	var expected: int = data.factions.size() + data.systems.size() + data.stations.size() + 4
@@ -181,7 +182,8 @@ static func validate(world: World, data: Dictionary) -> Dictionary:
 	var p: Dictionary = data.player
 	var fleet := world.entity(p.fleet_id)
 	var ship := world.entity(p.ship_id)
-	if (world.entity(p.id).get("kind") != World.Kind.CHARACTER or not ports.has(p.station_id)
+	var valid_location: bool = p.station_id.is_empty() if in_space else ports.has(p.station_id)
+	if (world.entity(p.id).get("kind") != World.Kind.CHARACTER or not valid_location
 			or fleet.get("kind") != World.Kind.FLEET or fleet.controller_id != p.id or fleet.legal_owner_id != p.id
 			or ship.get("kind") != World.Kind.SHIP or ship.legal_owner_id != p.id or ship.fleet_id != fleet.id
 			or p.hull_id != HULL or p.fuel > FUEL_CAPACITY or p.supplies > CARGO_CAPACITY):

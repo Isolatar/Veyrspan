@@ -107,7 +107,7 @@ static func _test_rejections(check: Callable) -> void:
 	_reject(check, "{}", "invalid_format", "Missing format")
 	_reject(check, original.replace("order-1", "order-9"), "checksum_mismatch", "Tampered command")
 	var data: Dictionary = JSON.parse_string(original)
-	for version in [0, 4]:
+	for version in [0, 5]:
 		data.schema_version = version
 		_reject(check, _signed(data), "unsupported_schema", "Schema %d" % version)
 	for case in [
@@ -192,7 +192,7 @@ static func _test_slots(check: Callable) -> void:
 				and FileAccess.get_file_as_string(backup) == first, "Failed save preserves both copies")
 
 	var newer: Dictionary = JSON.parse_string(second)
-	newer.schema_version = 4
+	newer.schema_version = 5
 	var future := _signed(newer)
 	_write(path, future)
 	check.call(Repository.load_slot(slot).error_code == "unsupported_schema",

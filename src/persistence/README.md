@@ -51,6 +51,19 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**Version 4 · M02.03** starts on the first accepted [course](../../docs/hyperspace.md).
+Append `base:navigation@1` to the fixed or generated manifest. An undocked
+player has an empty station ID. Store the departure coordinates, fractional
+fuel owed at departure, start minute, waypoint pairs and intersected known
+storm cells in `world.navigation`. The tank already reflects whole units
+spent. Rebuild the legs, check capacity, effective balance and the one
+matching arrival deadline before adoption. The [mid-flight fixture](../../tests/fixtures/saves/v4.json)
+shows a turn still ahead. After cancellation or arrival the anchor becomes
+the current position, the start minute is −1 and both lists are empty.
+The remainder persists. Schemas 1–3 keep their prior encodings until first
+departure. Older builds cannot read schema 4. Keep a pre-flight slot if
+you need to return to them.
+
 **Version 3 · M02.02** adds `world.galaxy.preset_id` and a `star_class`
 on each system. The manifest is `["base:starter@1", "base:generation@1"]`.
 Load the saved coordinates and bodies directly. Validate the profile, count,
@@ -89,7 +102,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 4.
+Reject unknown versions, including 0 and 5.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

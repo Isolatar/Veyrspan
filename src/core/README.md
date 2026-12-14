@@ -74,6 +74,11 @@ var result := world.submit(captain_id, {
 
 See [envelope validation](command.gd) and [command tests](../../tests/core/test_commands.gd).
 
+The [hyperspace planner](hyperspace.gd) computes free-coordinate routes.
+`set_course` and `cancel_course` require both revision and minute guards.
+Only the controller may preview or change the course. See the
+[units, example and provisional assumptions](../../docs/hyperspace.md).
+
 ## Campaign time and scheduled work
 
 `WorldState.new(seed)` starts at minute zero on 1 January 2180, 00:00,
@@ -86,6 +91,8 @@ Advancing the clock alone does not increment the command revision.
   an absolute campaign minute. Earlier ticks run first. At the same tick,
   lower priority numbers run first, then earlier insertion sequence.
   Past deadlines and blank event types return `ERR_INVALID_PARAMETER`.
+  Navigation reserves `hyperspace_arrived` and the minimum signed priority
+  at its arrival tick. Movement and fuel update before dispatch.
 - `advance_time(minutes, budget, dispatch)` returns `error`, the ordered
   read-only event records in `events`, and a `backlog` flag. The default limit
   is 256 events per call. Use `advance_time(0)` with the same handler to

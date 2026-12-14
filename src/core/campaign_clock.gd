@@ -36,11 +36,26 @@ func is_paused() -> bool:
 	return _paused
 
 
-func schedule(tick: int, priority: int, event_type: String) -> Error:
+func occupied(tick: int, priority: int, except_type: String) -> bool:
+	for event in _queue:
+		if event.tick == tick and event.priority == priority and event.type != except_type:
+			return true
+	return false
+
+
+func cancel_type(event_type: String) -> void:
+	for i in range(_queue.size() - 1, -1, -1):
+		if _queue[i].type == event_type:
+			_queue.remove_at(i)
+
+
+func schedule(tick: int, priority: int, event_type: String, replace: bool = false) -> Error:
 	if tick < _now_min or event_type.is_empty() or event_type.strip_edges() != event_type:
 		return ERR_INVALID_PARAMETER
 	if _sequence == MAX_MINUTE:
 		return ERR_PARAMETER_RANGE_ERROR
+	if replace:
+		cancel_type(event_type)
 	var event := _record(tick, priority, _sequence, event_type)
 	_sequence += 1
 	_queue.insert(_queue.bsearch_custom(event, _later), event)
@@ -67,9 +82,15 @@ func _backlog() -> bool:
 	return _now_min < _target_min or _due()
 
 
+func _move_to(tick: int, progress: Callable) -> void:
+	if tick != _now_min and not progress.is_null():
+		progress.call(_now_min, tick)
+	_now_min = tick
+
+
 ## Minutes add to the requested horizon. Drain remaining work with advance(0).
 ## Optional trusted dispatch runs at the exact event tick and may enqueue follow-ups.
-func advance(minutes: int, budget: int, dispatch: Callable) -> Dictionary:
+func advance(minutes: int, budget: int, dispatch: Callable, progress: Callable = Callable()) -> Dictionary:
 	var events: Array[Dictionary] = []
 	if _advancing:
 		return {"error": ERR_BUSY, "events": events, "backlog": _backlog()}
@@ -84,13 +105,13 @@ func advance(minutes: int, budget: int, dispatch: Callable) -> Dictionary:
 	_target_min += minutes
 	while not _paused and events.size() < budget and _due():
 		var event: Dictionary = _queue.pop_back()
-		_now_min = event.tick
+		_move_to(event.tick, progress)
 		event.make_read_only()
 		events.append(event)
 		if not dispatch.is_null():
 			dispatch.call(event)
 	if not _paused and not _due():
-		_now_min = _target_min
+		_move_to(_target_min, progress)
 	_advancing = false
 	return {"error": OK, "events": events, "backlog": _backlog()}
 

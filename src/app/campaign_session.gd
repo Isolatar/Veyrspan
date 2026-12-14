@@ -69,7 +69,25 @@ func load_slot(slot: String, expected_id: String) -> Dictionary:
 
 
 ## Only a trusted caller can supply the actor independently of the command.
-func submit(actor_id: String, request: Variant) -> Dictionary:
+func submit(actor_id: String, request: Variant, known_storms: Array = []) -> Dictionary:
 	if _world == null:
 		return World.Command.rejected(0, "no_campaign")
-	return _world.submit(actor_id, request)
+	return _world.submit(actor_id, request, known_storms)
+
+
+func preview_route(actor_id: String, fleet_id: String, points: Variant, known_storms: Array = []) -> Dictionary:
+	if _world == null:
+		return {"error_code": "no_campaign"}
+	return _world.preview_route(actor_id, fleet_id, points, known_storms)
+
+
+func navigation(actor_id: String, fleet_id: String) -> Dictionary:
+	if _world == null:
+		return {"error_code": "no_campaign"}
+	return _world.navigation(actor_id, fleet_id)
+
+
+func advance_time(minutes: int) -> Dictionary:
+	if _world == null:
+		return {"error": ERR_UNCONFIGURED, "events": [], "backlog": false}
+	return _world.advance_time(minutes)

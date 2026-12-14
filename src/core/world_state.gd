@@ -6,8 +6,10 @@ enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
 const Clock := preload("res://src/core/campaign_clock.gd")
 const RandomStreams := preload("res://src/core/random_streams.gd")
+const Travel := preload("res://src/core/hyperspace.gd")
 const Command := preload("res://src/core/command.gd")
 
+var _travel: Travel
 var _clock := Clock.new()
 var _random: RandomStreams
 var _setup_complete := false
@@ -132,7 +134,7 @@ func revision() -> int:
 
 
 ## The trusted caller supplies actor_id independently of the submitted envelope.
-func submit(actor_id: String, request: Variant) -> Dictionary:
+func submit(actor_id: String, request: Variant, known_storms: Array = []) -> Dictionary:
 	if not _setup_complete:
 		return Command.rejected(_revision, "setup_incomplete")
 	var error := Command.validate_envelope(request)
@@ -148,6 +150,11 @@ func submit(actor_id: String, request: Variant) -> Dictionary:
 	# Validate the entire batch. Nothing may yield or call out during commit.
 	var event: Dictionary
 	match request.type:
+		Command.SET_COURSE, Command.CANCEL_COURSE:
+			var result := _course_command(actor_id, request, known_storms)
+			if result.has("error_code"):
+				return Command.rejected(_revision, result.error_code)
+			event = result
 		Command.ASSIGN_SHIPS:
 			error = _validate_assignment(actor_id, request.payload)
 			if not error.is_empty():
@@ -161,6 +168,88 @@ func submit(actor_id: String, request: Variant) -> Dictionary:
 	event.id = "event_%d" % _revision
 	event.tick = _clock.now_min()
 	return Command.accepted(_revision, event)
+
+
+## Only the current single-ship player fleet has a defined cruise profile.
+func _route_access(actor_id: String, fleet_id: String) -> String:
+	if _galaxy.is_empty() or fleet_id != _galaxy.player.fleet_id:
+		return "invalid_fleet"
+	if _entities[fleet_id].controller_id != actor_id:
+		return "not_controller"
+	if fleet_members(fleet_id) != [_galaxy.player.ship_id]:
+		return "unsupported_fleet"
+	return ""
+
+
+func _navigator() -> Travel:
+	if _travel != null:
+		return _travel
+	var system_id: String = _entities[_galaxy.player.station_id].territory_id
+	for system in _galaxy.systems:
+		if system.id == system_id:
+			return Travel.new(Vector2i(system.x_ly, system.y_ly) * Travel.MLY_PER_LY)
+	return null
+
+
+func navigation(actor_id: String, fleet_id: String) -> Dictionary:
+	var error := _route_access(actor_id, fleet_id)
+	if not error.is_empty():
+		return {"error_code": error}
+	var nav := _navigator()
+	return {"error_code": "", "position_mly": nav.position_at(now_min()),
+			"arrival_min": nav.eta(), "revision": _revision, "now_min": now_min(),
+			"fuel_micro": _galaxy.player.fuel * Travel.UNIT - nav.debt_at(now_min())}
+
+
+func preview_route(actor_id: String, fleet_id: String, points: Variant, known_storms: Array = []) -> Dictionary:
+	var error := _route_access(actor_id, fleet_id)
+	if not error.is_empty():
+		return {"error_code": error}
+	var plan := _navigator().plan(points, known_storms, now_min(), _galaxy.player.fuel)
+	plan.expected_min = now_min()
+	plan.expected_revision = _revision
+	return plan
+
+
+func _course_command(actor_id: String, request: Dictionary, known_storms: Array) -> Dictionary:
+	var payload: Dictionary = request.payload
+	var cancel: bool = request.type == Command.CANCEL_COURSE
+	if (not payload.get("fleet_id") is String or not payload.get("expected_min") is int
+			or payload.size() != (2 if cancel else 3) or (not cancel and not payload.has("waypoints_mly"))):
+		return {"error_code": "invalid_payload"}
+	var error := _route_access(actor_id, payload.fleet_id)
+	if not error.is_empty():
+		return {"error_code": error}
+	if payload.expected_min != now_min():
+		return {"error_code": "stale_time"}
+	var nav := _navigator()
+	if cancel:
+		if not nav.active():
+			return {"error_code": "no_course"}
+		_clock.cancel_type(Travel.ARRIVAL)
+		nav.stop(now_min())
+	else:
+		var plan := nav.plan(payload.waypoints_mly, known_storms, now_min(), _galaxy.player.fuel)
+		if not plan.error_code.is_empty():
+			return {"error_code": plan.error_code}
+		# Reserve first dispatch at arrival without invalidating older unrelated deadlines.
+		if _clock.occupied(plan.arrival_min, Travel.PRIORITY, Travel.ARRIVAL):
+			return {"error_code": "schedule_failed"}
+		if _clock.schedule(plan.arrival_min, Travel.PRIORITY, Travel.ARRIVAL, true) != OK:
+			return {"error_code": "schedule_failed"}
+		nav.start(now_min(), plan.legs)
+		_travel = nav
+		_galaxy.player.station_id = ""
+	return {"type": "course_cancelled" if cancel else "course_set", "entity_ids": [payload.fleet_id],
+			"payload": {"command_id": request.id, "arrival_min": nav.eta()}}
+
+
+func _progress(from_min: int, to_min: int) -> void:
+	if _travel == null or not _travel.active():
+		return
+	_galaxy.player.fuel -= _travel.units_spent(to_min) - _travel.units_spent(from_min)
+	if to_min == _travel.eta():
+		_travel.stop(to_min)
 
 
 func _validate_assignment(actor_id: String, payload: Dictionary) -> String:
@@ -215,12 +304,15 @@ func is_paused() -> bool:
 
 
 func schedule_event(tick: int, priority: int, event_type: String) -> Error:
+	if event_type == Travel.ARRIVAL or (_travel != null and _travel.active()
+			and priority == Travel.PRIORITY and tick == _travel.eta()):
+		return ERR_INVALID_PARAMETER
 	return _clock.schedule(tick, priority, event_type)
 
 
 func advance_time(minutes: int, budget: int = Clock.DEFAULT_BUDGET,
 		dispatch: Callable = Callable()) -> Dictionary:
-	return _clock.advance(minutes, budget, dispatch)
+	return _clock.advance(minutes, budget, dispatch, _progress)
 
 
 func draw_random(stream_name: String) -> int:
@@ -244,6 +336,8 @@ func _canonical_state() -> Dictionary:
 	}
 	if not _galaxy.is_empty():
 		state.galaxy = _galaxy
+	if _travel != null:
+		state.navigation = _travel.snapshot()
 	return state
 
 
@@ -254,7 +348,7 @@ func campaign_hash() -> String:
 
 ## Close a freshly reconstructed world only after validating its continuation state.
 func finish_restoration(next_id: int, commands: Array, clock: Dictionary, streams: Dictionary,
-		components: Dictionary = {}) -> bool:
+		components: Dictionary = {}, travel: Travel = null) -> bool:
 	if _setup_complete or _clock.is_advancing() or next_id < 1 or next_id > _entities.size() + 1:
 		return false
 	for i in range(1, next_id):
@@ -265,10 +359,21 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 		if not id is String or id.is_empty() or id != id.strip_edges() or committed.has(id):
 			return false
 		committed[id] = true
+	var arrivals := 0
+	for event in clock.queue:
+		if event.type == Travel.ARRIVAL:
+			if travel == null or not travel.active() or travel.eta() != event.tick or event.priority != Travel.PRIORITY:
+				return false
+			arrivals += 1
+		elif travel != null and travel.active() and event.tick == travel.eta() and event.priority == Travel.PRIORITY:
+			return false
+	if arrivals != (1 if travel != null and travel.active() else 0):
+		return false
 	var restored_clock := Clock.new()
 	if not restored_clock.restore(clock) or not _random.restore_states(streams):
 		return false
 	_clock = restored_clock
+	_travel = travel
 	_next_id = next_id
 	_committed_ids = committed
 	_revision = committed.size()
