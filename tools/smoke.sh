@@ -36,6 +36,8 @@ run_headless --import
 run_headless --quit-after 3
 run_headless --script res://tests/validate_content.gd --quit-after 120 -- res://tests/fixtures/content/valid.json
 grep -q '^Validated ' <<< "$output"
+run_headless --script res://tests/validate_content.gd --quit-after 120 -- res://content/base/ships.json
+grep -q '^Validated 23 definitions ' <<< "$output"
 run_headless --script res://tests/run.gd --quit-after 120
 grep -Eq '^PASS: [1-9][0-9]* checks$' <<< "${output//$'\r'/}"
 

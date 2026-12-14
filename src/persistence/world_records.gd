@@ -220,6 +220,7 @@ static func unpack(data: Dictionary, battle_schema: bool = false) -> Dictionary:
 			return {"error_code": "invalid_history"}
 	var extras := 0
 	var components := {}
+	var catalogue: Galaxy.Registry
 	var travel: World.Travel
 	var logistics: World.Logistics
 	if data.schema_version >= 2:
@@ -235,6 +236,10 @@ static func unpack(data: Dictionary, battle_schema: bool = false) -> Dictionary:
 			issue = Galaxy.validate(candidate, state.galaxy, undocked, extras)
 		if not issue.is_empty():
 			return issue
+		var source := Galaxy.starting_catalogue()
+		if not source.error_code.is_empty():
+			return source
+		catalogue = source.registry
 		components = state.galaxy
 	if data.schema_version >= 5:
 		if (not _convert(state, ["supply_debt_min"]) or state.supply_debt_min < 0
@@ -260,7 +265,7 @@ static func unpack(data: Dictionary, battle_schema: bool = false) -> Dictionary:
 	if battle_schema and entries.is_empty() and extras == 0:
 		return {"error_code": "invalid_history"}
 	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler,
-			rng.states, components, travel, logistics, state.get("local", {}), state.get("observations", {}), entries):
+			rng.states, components, travel, logistics, state.get("local", {}), state.get("observations", {}), entries, catalogue):
 		return {"error_code": "invalid_continuation"}
 	return {"error_code": "", "world": candidate, "campaign_id": data.campaign_id}
 

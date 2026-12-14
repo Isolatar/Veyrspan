@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Registry := preload("res://src/content/content_registry.gd")
 const Result := preload("res://src/battle/battle_result.gd")
 const Encounter := preload("res://src/battle/encounter.gd")
 const Clock := preload("res://src/core/campaign_clock.gd")
@@ -28,6 +29,8 @@ var _clock := Clock.new()
 var _random: RandomStreams
 var _setup_complete := false
 var _galaxy := {}
+# Derived from the starter hull. No mutable refits exist in schemas 1–8.
+var _ship_fits := {}
 var _revision := 0
 var _committed_ids: Dictionary[String, bool] = {}
 var _entities: Dictionary[String, Dictionary] = {}
@@ -132,11 +135,24 @@ func fleet_members(fleet_id: String) -> Array[String]:
 
 
 ## Close trusted construction permanently. The initial snapshot has revision zero.
-func finish_setup(components: Dictionary = {}) -> void:
+func finish_setup(components: Dictionary = {}, catalogue: Registry = null) -> bool:
 	if _setup_complete:
-		return
+		return false
+	if not components.is_empty():
+		if catalogue == null:
+			return false
+		var fit := catalogue.default_fit(components.player.hull_id)
+		if not fit.error_code.is_empty():
+			return false
+		_ship_fits[components.player.ship_id] = fit.installed
 	_galaxy = components.duplicate(true)
 	_setup_complete = true
+	return true
+
+
+## Trusted query. Return slot IDs mapped to authored definitions only.
+func ship_fit(ship_id: String) -> Dictionary:
+	return _ship_fits.get(ship_id, {}).duplicate()
 
 
 func galaxy() -> Dictionary:
@@ -210,6 +226,7 @@ func _capture_fleets(record: Dictionary) -> String:
 		if not record.ships.has(player.ship_id):
 			return "fleet_unavailable"
 		record.ships[player.ship_id].hull_id = player.hull_id
+		record.ships[player.ship_id].installed = ship_fit(player.ship_id)
 	return ""
 
 
@@ -781,7 +798,7 @@ func campaign_hash() -> String:
 ## Close a freshly reconstructed world only after validating its continuation state.
 func finish_restoration(next_id: int, commands: Array, clock: Dictionary, streams: Dictionary,
 		components: Dictionary = {}, travel: Travel = null, logistics: Logistics = null,
-		local_data: Dictionary = {}, observations: Dictionary = {}, battles: Array = []) -> bool:
+		local_data: Dictionary = {}, observations: Dictionary = {}, battles: Array = [], catalogue: Registry = null) -> bool:
 	if _setup_complete or _clock.is_advancing() or next_id < 1 or next_id > _entities.size() + 1:
 		return false
 	for i in range(1, next_id):
@@ -852,8 +869,7 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 	_next_id = next_id
 	_committed_ids = committed
 	_revision = committed.size()
-	finish_setup(components)
-	return true
+	return finish_setup(components, catalogue)
 
 
 func _is_kind(id: String, kind: Kind) -> bool:

@@ -1,6 +1,6 @@
 # Base content
 
-Reserve the `base:` namespace for immutable authored definitions. Keep IDs stable across display name changes. The [schema 1 registry](../../docs/content-schema.md) validates [test fixtures](../../tests/fixtures/content/) independently of the menu. The Content Bible contains proposals only. This directory has no production catalogue or mod loader.
+Reserve the `base:` namespace for immutable authored definitions. Keep IDs stable across display name changes. The [schema 1 registry](../../docs/content-schema.md) validates [test fixtures](../../tests/fixtures/content/) independently of the menu. [ships.json](ships.json) holds the [M04.01 prototype hulls, equipment and fitting budgets](../../docs/ship-catalogue.md). The smoke export includes this catalogue. Values are provisional.
 
 [starter.json](starter.json) is the M02.01 test scenario. It uses the [scenario loader](../../docs/starter-scenario.md) and ships as data in the smoke export.
 
