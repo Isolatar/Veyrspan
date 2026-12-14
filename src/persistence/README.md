@@ -53,6 +53,23 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**Version 8 · M03.06** appends `base:battles@1` to the existing manifest when
+a galaxy includes registered patrols or a world has committed [battle results](../battle/RESULTS.md).
+The [reference fixture](../../tests/fixtures/saves/v8.json) resumes at Cinder at minute 890.
+`history.base_schema` is the decimal string for the underlying schema (1–7).
+Decode that layout using the existing world rules. Additional galaxy records
+must be non-player fleets with member ships. A pre-battle patrol save has an
+empty `history.battles` array.
+
+Each battle entry links an accepted `command_id` to the result and its
+original encounter ID. Integer fields, including per-slot ammo counts, use
+canonical decimal strings. Recheck ownership, status, resources, duration,
+IDs and continuity against preceding results before adopting a world.
+Rebuild the latest ship conditions and replay protection from the ordered
+history, without reapplying XP, clock changes or notifications. Earlier
+saves without these additions retain their existing schema and manifest.
+Keep a separate pre-battle slot for rollback to older builds.
+
 **Version 7 · M02.06** appends `base:sensors@1` after navigation,
 logistics and any local record when a frontier discovery or contact exists.
 `world.observations` contains sorted unique frontier IDs in `discovered`,
@@ -125,7 +142,7 @@ remains byte-compatible. No automatic migration adds a starter galaxy to
 an existing campaign. A manifest mismatch returns `missing_content`.
 
 [SaveCodec](save_codec.gd) checks `format` (`veyrspan`), numeric schema, exact
-Godot build ID, campaign ID and checksum. The reserved history object is empty.
+Godot build ID, campaign ID and checksum. For versions 1–7 the history object is empty.
 
 [World records](world_records.gd) maps primitive values and stable IDs to a new world.
 Entities use kind names and sort by ID. The loader resolves references in
@@ -143,7 +160,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 8.
+Reject unknown versions, including 0 and 9.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

@@ -2,11 +2,14 @@ extends RefCounted
 ## Trusted driver for a single active encounter. The campaign still owns the
 ## reservation. Local conclusions cannot release locks or commit a result.
 
+const Result := preload("res://src/battle/battle_result.gd")
 const Combat := preload("res://src/battle/tactical_combat.gd")
 const Orders := Combat.Orders
 const Motion := Combat.Motion
 const SPEEDS := [0, 1, 2, 4]
 
+var _encounter: Dictionary
+var _starts := {}
 var _combat: Combat
 var _orders: Orders
 var _regions := {}
@@ -91,6 +94,13 @@ func start(encounter: Dictionary, placements: Dictionary, arena: Rect2, regions:
 	var error := sim.start(encounter, deployed, arena, catalogue, fits, groups, doctrines, reserves)
 	if not error.is_empty():
 		return error
+	var starts := {}
+	for id in roster:
+		starts[id] = Result.initial(encounter.ships[id], fits[id])
+		if starts[id].is_empty():
+			return "condition_mismatch"
+	_encounter = encounter
+	_starts = starts
 	_combat = sim
 	_orders = sim.order_book()
 	_cap = encounter.cap
@@ -254,3 +264,22 @@ func _check_outcome() -> void:
 	_finished = true
 	_winner = "" if remaining.is_empty() else remaining.keys()[0]
 	_speed = 0
+
+
+## Trusted campaign handoff only. Never expose a cross-controller record to UI.
+func result() -> Result:
+	if not _finished:
+		return null
+	var ends := {}
+	for actor in _sides:
+		var conditions: Dictionary = _combat.observe(actor).conditions
+		for id in conditions:
+			var last: Dictionary = conditions[id]
+			var status: String = _ships[id].state
+			if status == "active":
+				status = "survived"
+			elif status in ["reserve", "queued", "stood_down"]:
+				status = "reserve"
+			ends[id] = {"status": status, "hull": last.hull, "armour": last.armour,
+					"ammo": Result.ammo(last.mounts)}
+	return Result.new(_encounter, "tactical", _orders.motion_frame().tick, _winner, _starts, ends)

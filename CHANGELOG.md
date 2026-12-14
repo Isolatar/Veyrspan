@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M03.06 · Battle results and after-action reports
+
+- Added a [shared result](src/battle/RESULTS.md) for completed tactical and delegated battles. The campaign records damage, ammunition, ship XP and wreck IDs once and processes due events over a bounded duration.
+- Added a player-only report on the command map with keyboard and mouse dismissal. The [review scenario](tests/ui/review_after_action.gd) supplies a test patrol at Cinder.
+- Added [save schema 8](src/persistence/README.md#schema-and-migration-log) and 110 checks. Earlier saves keep their original encoding until they need battle data.
+
 ### M03.05 · Battle flow and time controls
 
 - Added [reserve entry and withdrawal](src/battle/FLOW.md) to headless battles. Allies share a deployment cap. Blocked entrants wait, and a retreat completes only when the whole ship reaches its own exit region.

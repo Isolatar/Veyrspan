@@ -10,6 +10,7 @@ const TRAVEL_CONTENT := "base:navigation@1"
 const LOGISTICS_CONTENT := "base:logistics@1"
 const LOCAL_CONTENT := "base:local_navigation@1"
 const SENSOR_CONTENT := "base:sensors@1"
+const BATTLE_CONTENT := "base:battles@1"
 const MAX_BYTES := 16 * 1024 * 1024
 const FIELDS := ["format", "schema_version", "build_id", "content_manifest",
 		"campaign_id", "world", "rng", "scheduler", "history", "checksum"]
@@ -47,6 +48,10 @@ static func encode(world: World, campaign_id: String) -> Dictionary:
 	if data.world.has("observations"):
 		version = 7
 		manifest.append(SENSOR_CONTENT)
+	if not data.history.is_empty():
+		data.history.base_schema = str(version)
+		version = 8
+		manifest.append(BATTLE_CONTENT)
 	data.merge({
 		"format": "veyrspan", "schema_version": version, "build_id": _build_id(),
 		"campaign_id": campaign_id, "content_manifest": manifest,
@@ -67,7 +72,7 @@ static func decode(text: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not data.get("format") is String or data.format != "veyrspan":
 		return {"error_code": "invalid_format"}
-	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]:
+	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]:
 		return {"error_code": "unsupported_schema"}
 	if data.size() != FIELDS.size() or not data.has_all(FIELDS) or not data.checksum is String:
 		return {"error_code": "invalid_envelope"}
@@ -80,6 +85,13 @@ static func decode(text: String) -> Dictionary:
 		return {"error_code": "checksum_mismatch"}
 	if not data.build_id is String or data.build_id != _build_id():
 		return {"error_code": "incompatible_build"}
+	var battles: bool = data.schema_version == 8
+	if battles:
+		var history: Variant = data.history
+		if (not history is Dictionary or history.size() != 2 or not history.get("battles") is Array
+				or history.get("base_schema") not in ["1", "2", "3", "4", "5", "6", "7"]):
+			return {"error_code": "invalid_history"}
+		data.schema_version = history.base_schema.to_int()
 	var expected: Array
 	if data.schema_version >= 4:
 		if not data.world is Dictionary:
@@ -95,9 +107,11 @@ static func decode(text: String) -> Dictionary:
 		if data.schema_version == 7:
 			expected.append(SENSOR_CONTENT)
 	else:
-		expected = MANIFESTS[data.schema_version]
+		expected = MANIFESTS[data.schema_version].duplicate()
+	if battles:
+		expected.append(BATTLE_CONTENT)
 	if not data.content_manifest is Array or data.content_manifest != expected:
 		return {"error_code": "missing_content"}
 	if not valid_campaign_id(data.campaign_id):
 		return {"error_code": "invalid_campaign_id"}
-	return Records.unpack(data)
+	return Records.unpack(data, battles)

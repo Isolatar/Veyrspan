@@ -1,0 +1,506 @@
+{
+	"build_id": "4.7.2.stable.official.ed1daf0bf",
+	"campaign_id": "contact",
+	"checksum": "38ec214cf4848738586ede92ed5621a614ed25bbf1e0fd9f02df095d00b85005",
+	"content_manifest": [
+		"base:starter@1",
+		"base:navigation@1",
+		"base:logistics@1",
+		"base:local_navigation@1",
+		"base:sensors@1",
+		"base:battles@1"
+	],
+	"format": "veyrspan",
+	"history": {
+		"base_schema": "7",
+		"battles": [
+			{
+				"command_id": "commit",
+				"result": {
+					"encounter_id": "contact_1",
+					"minutes": "1",
+					"mode": "delegated",
+					"result_id": "result_9dcade751dfc4c6ebfd6cd10fac70ea214b441be5cc57561a84695b2307c08e8",
+					"ships": {
+						"starter_ship": {
+							"ammo": {
+								"front": "0"
+							},
+							"armour": "0",
+							"controller_id": "player",
+							"fleet_id": "player_fleet",
+							"hull": "90",
+							"initial_ammo": {
+								"front": "3"
+							},
+							"initial_armour": "20",
+							"initial_hull": "100",
+							"legal_owner_id": "player",
+							"side": "blue",
+							"status": "survived",
+							"wreck_id": "",
+							"xp": "1"
+						},
+						"test_patrol_000": {
+							"ammo": {
+								"front": "2"
+							},
+							"armour": "0",
+							"controller_id": "raiders",
+							"fleet_id": "test_patrol",
+							"hull": "0",
+							"initial_ammo": {
+								"front": "3"
+							},
+							"initial_armour": "0",
+							"initial_hull": "10",
+							"legal_owner_id": "raiders",
+							"side": "red",
+							"status": "disabled",
+							"wreck_id": "wreck_0e5b957eb9701fa6ac78205a9d62469dbf452817cf60b3287cbac131a01ca0ce",
+							"xp": "1"
+						},
+						"test_patrol_001": {
+							"ammo": {
+								"front": "2"
+							},
+							"armour": "0",
+							"controller_id": "raiders",
+							"fleet_id": "test_patrol",
+							"hull": "0",
+							"initial_ammo": {
+								"front": "3"
+							},
+							"initial_armour": "0",
+							"initial_hull": "10",
+							"legal_owner_id": "raiders",
+							"side": "red",
+							"status": "disabled",
+							"wreck_id": "wreck_81852a01690cd4c8da8fdcd36abc89b2dc5b63bf11d55b1d3869de52b1e6c55c",
+							"xp": "1"
+						},
+						"test_patrol_002": {
+							"ammo": {
+								"front": "2"
+							},
+							"armour": "0",
+							"controller_id": "raiders",
+							"fleet_id": "test_patrol",
+							"hull": "0",
+							"initial_ammo": {
+								"front": "3"
+							},
+							"initial_armour": "0",
+							"initial_hull": "10",
+							"legal_owner_id": "raiders",
+							"side": "red",
+							"status": "disabled",
+							"wreck_id": "wreck_85b66de22be892378ad234693f58a23ef2b466b86a4d58bf7daba6c052750ab2",
+							"xp": "1"
+						}
+					},
+					"system_id": "vs_08",
+					"ticks": "180",
+					"winner": "blue"
+				}
+			}
+		]
+	},
+	"rng": {
+		"seed": "42",
+		"states": {
+			"ai": "-1602857801854477512",
+			"battles": "7042895236087167665",
+			"economy": "-9046284885624229928",
+			"events": "-1895649710992722626",
+			"generation": "-8939689295751364546"
+		}
+	},
+	"scheduler": {
+		"now_min": "890",
+		"paused": true,
+		"queue": [],
+		"sequence": "2",
+		"target_min": "890"
+	},
+	"schema_version": 8,
+	"world": {
+		"committed_ids": [
+			"commit",
+			"contact_1",
+			"deploy",
+			"helm_0",
+			"helm_1",
+			"start"
+		],
+		"entities": [
+			{
+				"id": "alliance",
+				"kind": "organisation"
+			},
+			{
+				"controller_id": "directorate",
+				"id": "bastion_port",
+				"kind": "holding",
+				"legal_owner_id": "directorate",
+				"territory_id": "vs_05"
+			},
+			{
+				"id": "consortium",
+				"kind": "organisation"
+			},
+			{
+				"id": "directorate",
+				"kind": "organisation"
+			},
+			{
+				"controller_id": "consortium",
+				"id": "ember_port",
+				"kind": "holding",
+				"legal_owner_id": "consortium",
+				"territory_id": "vs_04"
+			},
+			{
+				"controller_id": "alliance",
+				"id": "hearth_port",
+				"kind": "holding",
+				"legal_owner_id": "alliance",
+				"territory_id": "vs_01"
+			},
+			{
+				"controller_id": "consortium",
+				"id": "meridian_port",
+				"kind": "holding",
+				"legal_owner_id": "consortium",
+				"territory_id": "vs_03"
+			},
+			{
+				"controller_id": "alliance",
+				"id": "orchard_port",
+				"kind": "holding",
+				"legal_owner_id": "alliance",
+				"territory_id": "vs_06"
+			},
+			{
+				"id": "player",
+				"kind": "character"
+			},
+			{
+				"controller_id": "player",
+				"id": "player_fleet",
+				"kind": "fleet",
+				"legal_owner_id": "player"
+			},
+			{
+				"id": "raiders",
+				"kind": "organisation"
+			},
+			{
+				"controller_id": "directorate",
+				"id": "rivet_port",
+				"kind": "holding",
+				"legal_owner_id": "directorate",
+				"territory_id": "vs_02"
+			},
+			{
+				"fleet_id": "player_fleet",
+				"id": "starter_ship",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			},
+			{
+				"controller_id": "raiders",
+				"id": "test_patrol",
+				"kind": "fleet",
+				"legal_owner_id": "raiders"
+			},
+			{
+				"fleet_id": "test_patrol",
+				"id": "test_patrol_000",
+				"kind": "ship",
+				"legal_owner_id": "raiders"
+			},
+			{
+				"fleet_id": "test_patrol",
+				"id": "test_patrol_001",
+				"kind": "ship",
+				"legal_owner_id": "raiders"
+			},
+			{
+				"fleet_id": "test_patrol",
+				"id": "test_patrol_002",
+				"kind": "ship",
+				"legal_owner_id": "raiders"
+			},
+			{
+				"id": "vs_01",
+				"kind": "territory",
+				"sovereign_id": "alliance"
+			},
+			{
+				"id": "vs_02",
+				"kind": "territory",
+				"sovereign_id": "directorate"
+			},
+			{
+				"id": "vs_03",
+				"kind": "territory",
+				"sovereign_id": "consortium"
+			},
+			{
+				"id": "vs_04",
+				"kind": "territory",
+				"sovereign_id": "consortium"
+			},
+			{
+				"id": "vs_05",
+				"kind": "territory",
+				"sovereign_id": "directorate"
+			},
+			{
+				"id": "vs_06",
+				"kind": "territory",
+				"sovereign_id": "alliance"
+			},
+			{
+				"id": "vs_07",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "vs_08",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "vs_09",
+				"kind": "territory",
+				"sovereign_id": ""
+			},
+			{
+				"id": "vs_10",
+				"kind": "territory",
+				"sovereign_id": ""
+			}
+		],
+		"galaxy": {
+			"bodies": [
+				{
+					"id": "bastion_prime",
+					"kind": "rocky",
+					"system_id": "vs_05"
+				},
+				{
+					"id": "cinder_prime",
+					"kind": "rocky",
+					"system_id": "vs_08"
+				},
+				{
+					"id": "drift_prime",
+					"kind": "icy",
+					"system_id": "vs_07"
+				},
+				{
+					"id": "ember_prime",
+					"kind": "gas_giant",
+					"system_id": "vs_04"
+				},
+				{
+					"id": "hearth_prime",
+					"kind": "terrestrial",
+					"system_id": "vs_01"
+				},
+				{
+					"id": "lantern_prime",
+					"kind": "rocky",
+					"system_id": "vs_10"
+				},
+				{
+					"id": "meridian_prime",
+					"kind": "terrestrial",
+					"system_id": "vs_03"
+				},
+				{
+					"id": "orchard_prime",
+					"kind": "terrestrial",
+					"system_id": "vs_06"
+				},
+				{
+					"id": "quiet_prime",
+					"kind": "icy",
+					"system_id": "vs_09"
+				},
+				{
+					"id": "rivet_prime",
+					"kind": "rocky",
+					"system_id": "vs_02"
+				}
+			],
+			"factions": [
+				{
+					"definition_id": "base:alliance",
+					"id": "alliance",
+					"name": "Free Systems Alliance"
+				},
+				{
+					"definition_id": "base:consortium",
+					"id": "consortium",
+					"name": "Meridian Consortium"
+				},
+				{
+					"definition_id": "base:directorate",
+					"id": "directorate",
+					"name": "Terran Directorate"
+				}
+			],
+			"hostile": {
+				"credits_cr": "5000",
+				"fuel": "30",
+				"id": "raiders",
+				"supplies": "12",
+				"system_id": "vs_08"
+			},
+			"player": {
+				"background": "independent_mercenary",
+				"credits_cr": "8000",
+				"crew": "40",
+				"fleet_id": "player_fleet",
+				"fuel": "16",
+				"hull_id": "base:frigate_patrol",
+				"id": "player",
+				"ship_id": "starter_ship",
+				"station_id": "",
+				"supplies": "25"
+			},
+			"stations": [
+				{
+					"body_id": "bastion_prime",
+					"id": "bastion_port",
+					"safe_market": false
+				},
+				{
+					"body_id": "ember_prime",
+					"id": "ember_port",
+					"safe_market": false
+				},
+				{
+					"body_id": "hearth_prime",
+					"id": "hearth_port",
+					"safe_market": true
+				},
+				{
+					"body_id": "meridian_prime",
+					"id": "meridian_port",
+					"safe_market": false
+				},
+				{
+					"body_id": "orchard_prime",
+					"id": "orchard_port",
+					"safe_market": true
+				},
+				{
+					"body_id": "rivet_prime",
+					"id": "rivet_port",
+					"safe_market": false
+				}
+			],
+			"systems": [
+				{
+					"id": "vs_01",
+					"name": "Hearth",
+					"role": "market_farm_light_yard",
+					"x_ly": "0",
+					"y_ly": "0"
+				},
+				{
+					"id": "vs_02",
+					"name": "Rivet",
+					"role": "ore_mine_metal_refinery",
+					"x_ly": "-6",
+					"y_ly": "-3"
+				},
+				{
+					"id": "vs_03",
+					"name": "Meridian",
+					"role": "electronics_components",
+					"x_ly": "9",
+					"y_ly": "-2"
+				},
+				{
+					"id": "vs_04",
+					"name": "Ember",
+					"role": "volatiles_fuel_refinery",
+					"x_ly": "14",
+					"y_ly": "3"
+				},
+				{
+					"id": "vs_05",
+					"name": "Bastion Gate",
+					"role": "patrol_base_supply_factory",
+					"x_ly": "-10",
+					"y_ly": "4"
+				},
+				{
+					"id": "vs_06",
+					"name": "Pale Orchard",
+					"role": "food_exports",
+					"x_ly": "3",
+					"y_ly": "4"
+				},
+				{
+					"id": "vs_07",
+					"name": "Drift",
+					"role": "freighter_wreck",
+					"x_ly": "-3",
+					"y_ly": "10"
+				},
+				{
+					"id": "vs_08",
+					"name": "Cinder",
+					"role": "pirate_activity",
+					"x_ly": "7",
+					"y_ly": "13"
+				},
+				{
+					"id": "vs_09",
+					"name": "Quiet Reach",
+					"role": "silent_relay",
+					"x_ly": "-12",
+					"y_ly": "-10"
+				},
+				{
+					"id": "vs_10",
+					"name": "Far Lantern",
+					"role": "resource_deposit",
+					"x_ly": "15",
+					"y_ly": "-9"
+				}
+			]
+		},
+		"local": {
+			"approach_id": "",
+			"depart_min": "-1",
+			"hostile_controllers": [],
+			"target_x_km": "2400",
+			"target_y_km": "0",
+			"x_km": "2400",
+			"y_km": "0"
+		},
+		"navigation": {
+			"debt_micro": "294472",
+			"depart_min": "-1",
+			"storm_cells": [],
+			"waypoints_mly": [],
+			"x_mly": "7000",
+			"y_mly": "13000"
+		},
+		"next_id": "1",
+		"observations": {
+			"discovered": [],
+			"seen_min": "890",
+			"signal_system": "vs_08"
+		},
+		"revision": "6",
+		"supply_debt_min": "890"
+	}
+}

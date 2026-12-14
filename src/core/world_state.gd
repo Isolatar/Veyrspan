@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Result := preload("res://src/battle/battle_result.gd")
 const Encounter := preload("res://src/battle/encounter.gd")
 const Clock := preload("res://src/core/campaign_clock.gd")
 const RandomStreams := preload("res://src/core/random_streams.gd")
@@ -13,6 +14,10 @@ const Local := preload("res://src/core/local_navigation.gd")
 const Logistics := preload("res://src/core/fleet_logistics.gd")
 const Command := preload("res://src/core/command.gd")
 
+var _battles := []
+var _resolved := {}
+var _condition := {}
+var _pending_minutes := 0
 var _encounters: Dictionary[String, Dictionary] = {}
 var _reserved: Dictionary[String, String] = {}
 var _sensors := Sensors.new()
@@ -180,7 +185,10 @@ func _capture_fleets(record: Dictionary) -> String:
 				return "split_controller"
 			allegiance[controller] = side
 			fleet.side = side
-			fleet.ship_ids = fleet_members(fleet_id)
+			fleet.ship_ids = []
+			for member in fleet_members(fleet_id):
+				if _condition.get(member, {}).get("hull", 1) > 0:
+					fleet.ship_ids.append(member)
 			if fleet.ship_ids.is_empty():
 				return "empty_fleet"
 			record.fleets[fleet_id] = fleet
@@ -188,6 +196,9 @@ func _capture_fleets(record: Dictionary) -> String:
 				if _reserved.has(ship_id) or record.ships.has(ship_id):
 					return "participant_reserved"
 				var ship: Dictionary = _entities[ship_id].duplicate(true)
+				if _condition.has(ship_id):
+					var prior: Dictionary = _condition[ship_id]
+					ship.condition = {"hull": prior.hull, "armour": prior.armour, "ammo": prior.ammo.duplicate()}
 				ship.side = side
 				ship.controller_id = controller
 				record.ships[ship_id] = ship
@@ -195,6 +206,8 @@ func _capture_fleets(record: Dictionary) -> String:
 		var player: Dictionary = _galaxy.player
 		if (not player.station_id.is_empty() or _system_id() != record.system_id
 				or (_local != null and _local.active()) or _local_state().position_at(now_min()) != record.position_km):
+			return "fleet_unavailable"
+		if not record.ships.has(player.ship_id):
 			return "fleet_unavailable"
 		record.ships[player.ship_id].hull_id = player.hull_id
 	return ""
@@ -295,6 +308,11 @@ func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dic
 	if (target is String and _reserved.has(target) and _entities[target].kind == Kind.FLEET
 			and _entities[target].controller_id == actor_id):
 		return Command.rejected(_revision, "participant_reserved")
+
+	if (not _galaxy.is_empty() and target == _galaxy.player.fleet_id and actor_id == _galaxy.player.id
+			and _condition.get(_galaxy.player.ship_id, {}).get("hull", 1) == 0
+			and request.type not in [Command.RESUPPLY, Command.ASSIGN_SHIPS]):
+		return Command.rejected(_revision, "ship_disabled")
 
 	# Validate the entire batch. Nothing may yield or call out during commit.
 	var event: Dictionary
@@ -735,6 +753,10 @@ func _canonical_state() -> Dictionary:
 		"committed_ids": _committed_ids, "entities": _entities, "next_id": _next_id,
 		"clock": _clock.snapshot(), "random": _random.snapshot(),
 	}
+	if not _battles.is_empty():
+		state.battles = _battles
+	if _pending_minutes > 0:
+		state.pending_battle_minutes = _pending_minutes
 	if not _encounters.is_empty():
 		state.encounters = _encounters
 	if not _galaxy.is_empty():
@@ -759,7 +781,7 @@ func campaign_hash() -> String:
 ## Close a freshly reconstructed world only after validating its continuation state.
 func finish_restoration(next_id: int, commands: Array, clock: Dictionary, streams: Dictionary,
 		components: Dictionary = {}, travel: Travel = null, logistics: Logistics = null,
-		local_data: Dictionary = {}, observations: Dictionary = {}) -> bool:
+		local_data: Dictionary = {}, observations: Dictionary = {}, battles: Array = []) -> bool:
 	if _setup_complete or _clock.is_advancing() or next_id < 1 or next_id > _entities.size() + 1:
 		return false
 	for i in range(1, next_id):
@@ -802,6 +824,26 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 	var restored_clock := Clock.new()
 	if not restored_clock.restore(clock) or not _random.restore_states(streams):
 		return false
+	var used := {}
+	var latest := {}
+	var elapsed := 0
+	for entry in battles:
+		if (not entry is Dictionary or entry.size() != 2 or not entry.get("command_id") is String
+				or not committed.has(entry.command_id) or used.has(entry.command_id)
+				or not Result.valid(entry.get("result"), _entities, latest)):
+			return false
+		var data: Dictionary = entry.result
+		used[entry.command_id] = true
+		if (not committed.has(data.encounter_id) or used.has(data.encounter_id)
+				or not _is_kind(data.system_id, Kind.TERRITORY)):
+			return false
+		used[data.encounter_id] = true
+		elapsed += data.minutes
+		latest.merge(data.ships, true)
+	if elapsed > clock.now_min:
+		return false
+	for entry in battles:
+		_index_battle(entry.command_id, entry.result.duplicate(true))
 	_clock = restored_clock
 	_sensors = sensors
 	_travel = travel
@@ -843,3 +885,59 @@ func _register(kind: Kind, id: String, fields: Dictionary) -> String:
 	fields.kind = kind
 	_entities[id] = fields
 	return id
+
+
+## One authoritative result per encounter. Commands carry no player-supplied
+## loss or reward fields. All guards precede the synchronous state change.
+func commit_battle(result: Result, command_id: String, expected_revision: int) -> Dictionary:
+	if result == null:
+		return {"error_code": "unfinished_battle"}
+	var data := result.record()
+	var id: String = data.encounter_id
+	if _resolved.has(id):
+		return {"error_code": "duplicate_result"}
+	var error := _encounter_guard(command_id, expected_revision)
+	if not error.is_empty():
+		return {"error_code": error}
+	if (not _encounters.has(id) or not result.matches(_encounters[id])
+			or not Result.valid(data, _entities, _condition)):
+		return {"error_code": "invalid_result"}
+	var encounter: Dictionary = _encounters[id]
+	for participant in encounter.fleets.keys() + encounter.ships.keys():
+		if _reserved.get(participant) != id:
+			return {"error_code": "invalid_result"}
+	if Clock.MAX_MINUTE - now_min() - _pending_minutes < data.minutes:
+		return {"error_code": "time_overflow"}
+
+	_index_battle(command_id, data)
+	_committed_ids[command_id] = true
+	_revision += 1
+	for participant in encounter.fleets.keys() + encounter.ships.keys():
+		_reserved.erase(participant)
+	_encounters.erase(id)
+	_pending_minutes += data.minutes
+	var events := []
+	if not _battle_active():
+		events = _clock.apply_battle_minutes(_pending_minutes, _progress)
+		_pending_minutes = 0
+	return {"error_code": "", "result_id": data.result_id, "events": events}
+
+
+func _index_battle(command_id: String, data: Dictionary) -> void:
+	var entry := {"command_id": command_id, "result": data}
+	_freeze(entry)
+	_battles.append(entry)
+	_resolved[data.encounter_id] = true
+	_condition.merge(data.ships, true)
+
+
+## Trusted inspection. A disabled hull retains its ID and title, but cannot
+## deploy again. Award totals derive from the immutable history.
+func battle_state(ship_id: String) -> Dictionary:
+	if not _condition.has(ship_id):
+		return {}
+	var state: Dictionary = _condition[ship_id].duplicate(true)
+	state.xp = 0
+	for entry in _battles:
+		state.xp += entry.result.ships.get(ship_id, {}).get("xp", 0)
+	return state

@@ -32,10 +32,10 @@ error = world.advance_encounter("first", "withdraw", world.revision(), "cancelle
 | Detected | The trusted caller supplies system ID, local coordinates in km and participating fleets by side. Discarding a detection has no effect. The campaign checks the player's actual location and movement. The detector is responsible for NPC proximity until those fleets have travel records. |
 | Reserved | Validate every participant before drawing once from `battles`. Use the reservation ID as the first command ID. Preserve ship ownership, membership, fleet control, allegiance, time, location, seed and cap. Include the player hull definition where available. |
 | Deployment | Choose initial ships for every side. Keep all others in that side's reserve list. Every hull stays locked, including reserves. |
-| Active | Campaign time freezes. The initial plan is fixed. A phase request cannot cancel, fabricate a result or release locks. End active tests by discarding their isolated world. |
+| Active | Campaign time freezes. The initial plan is fixed. A phase request cannot cancel, fabricate a result or release locks. Use a completed resolution to close the reservation. |
 | Cancelled | Before activation, release this encounter's locks and remove its record. Retain the accepted IDs and consumed random draw for deterministic continuation. |
 
-The [state graph](encounter.gd) also specifies active → resolved → committed → closed. Only a future validated result service can drive that path. The [motion runtime](MOTION.md) uses the deployed ship IDs from the active snapshot. The [order book](ORDERS.md) directs those ships through fleet, group and individual orders. [Battle flow](FLOW.md) manages reserves, exits, time controls and local outcomes. Campaign results and battle screens remain future work.
+The [state graph](encounter.gd) also specifies active → resolved → committed → closed. Only a validated [battle result](RESULTS.md) can drive that path. The [motion runtime](MOTION.md) uses the deployed ship IDs from the active snapshot. The [order book](ORDERS.md) directs those ships through fleet, group and individual orders. [Battle flow](FLOW.md) manages reserves, exits, time controls and local outcomes. The campaign records a result once and queues the player report. The tactical command screen remains future work.
 
 ## Allocation policy
 

@@ -1,6 +1,7 @@
 extends Control
 ## Campaign shell. The scene owns selection, camera and playback rate only.
 
+const Report := preload("res://src/ui/battle/after_action.gd")
 const Session := preload("res://src/app/campaign_session.gd")
 const Atlas := preload("res://src/ui/campaign/atlas.gd")
 const Ship := preload("res://src/ui/campaign/kestrel.gd")
@@ -14,6 +15,7 @@ const TEAL := Color("6eebd4")
 const GOLD := Color("ffca85")
 const SPEEDS := [1, 2, 4, 8]
 
+var _report: Report
 var session: Session
 var atlas := Atlas.new()
 var _data := {}
@@ -44,6 +46,8 @@ func _ready() -> void:
 				_pick(star.position_mly, star.id, false)
 	if _data.local.get("arrival_min", -1) >= 0:
 		_switch(true)
+	session.report_ready.connect(_show_report)
+	_show_report()
 	var issue := session.take_recovery_error()
 	if not issue.is_empty():
 		_notice = "Loaded backup • %s • Recent progress may be missing" % issue.capitalize()
@@ -460,7 +464,7 @@ func _speed(index: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if _data.get("paused", true) or _confirm.visible:
+	if _report != null or _data.get("paused", true) or _confirm.visible:
 		return
 	_elapsed += delta * SPEEDS[_rate] * (1 if _data.local.get("arrival_min", -1) >= 0 else 6)
 	if _elapsed < 1.0:
@@ -501,7 +505,7 @@ func _menu() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo or _confirm.visible:
+	if _report != null or not event is InputEventKey or not event.pressed or event.echo or _confirm.visible:
 		return
 	match event.keycode:
 		KEY_SPACE: _toggle_pause()
@@ -518,3 +522,26 @@ func _input(event: InputEvent) -> void:
 				_menu()
 		_: return
 	get_viewport().set_input_as_handled()
+
+
+func _show_report() -> void:
+	if _report != null:
+		return
+	var data := session.take_report()
+	if data.is_empty():
+		return
+	_elapsed = 0
+	_refresh()
+	_report = Report.new()
+	_report.name = "AfterAction"
+	add_child(_report)
+	_report.present(data)
+	_report.closed.connect(_close_report, CONNECT_ONE_SHOT)
+
+
+func _close_report() -> void:
+	_report.hide()
+	_report.queue_free()
+	_report = null
+	_buttons.Pause.grab_focus()
+	_show_report()

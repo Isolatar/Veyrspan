@@ -1,6 +1,6 @@
 # Development status
 
-**M03.05 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M03.06 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-05) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -12,8 +12,17 @@
 | M03.02 | [Merged in PR #15](https://github.com/Isolatar/Veyrspan/pull/15) | [Tactical motion](src/battle/MOTION.md), braking, turning, speed limits and avoidance. |
 | M03.03 | [Merged in PR #16](https://github.com/Isolatar/Veyrspan/pull/16) | [Order precedence](src/battle/ORDERS.md), controller-scoped targeting and autonomous movement. |
 | M03.04 | [Merged in PR #17](https://github.com/Isolatar/Veyrspan/pull/17) | [Tactical damage](src/battle/COMBAT.md), hardpoints, arcs, range, beams, pulses and layered ship condition. |
-| M03.05 | In review | [Battle flow](src/battle/FLOW.md), withdrawal, reinforcement, tactical outcomes and separate clocks. |
-| M03.06 | Next after approval | BattleResult commit, bounded campaign time, after-action UI and basic auto-resolution. |
+| M03.05 | [Merged in PR #18](https://github.com/Isolatar/Veyrspan/pull/18) | [Battle flow](src/battle/FLOW.md), withdrawal, reinforcement, tactical outcomes and separate clocks. |
+| M03.06 | In review | [Committed results](src/battle/RESULTS.md), bounded campaign time, after-action UI, save schema 8 and basic delegation. |
+| M03.07 | Next after approval | Tactical selection, contextual orders, pause, visible feedback and a 20-ship-per-side stress harness. |
+
+## M03.06 verification · 2026-12-14
+
+- Base `98a8d54`, branch `feat/M03-06-battle-results`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,727 checks. The full suite passed 1,781. All five design checksums matched. Windows x86-64 cross-export succeeded.
+- [98 result checks](tests/battle/test_battle_results.gd) include tactical and delegated outcomes, ownership, duplicate rejection across reload, defeat, simultaneous losses, ordered events and seven legacy save formats. [12 UI checks](tests/ui/test_after_action.gd) cover focus, shortcuts, dismissal and duplicate delivery.
+- Source and exported pack on Linux restored Cinder at minute 890 with identical schema 8 bytes. The graphical review ran on Mesa llvmpipe with a virtual display. Enter and mouse dismissal succeeded. The virtual driver reported unsupported V-Sync.
+- In disposable copies, removing the duplicate guard failed nine checks, omitting legal ownership validation failed one and bypassing time adjustment failed 22. All three runs exited 1.
+- [Review assumptions](src/battle/RESULTS.md#provisional-rules-for-review) include provisional ship XP, duration bounds and delegated balance. The patrol is test-only. Production recovery, crew and salvage are still pending.
 
 ## M03.05 verification · 2026-12-14
 
