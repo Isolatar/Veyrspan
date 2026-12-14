@@ -146,9 +146,9 @@ func submit(actor: String, request: Variant, confirmed: bool = false) -> String:
 	if not kind is String:
 		return "invalid_order"
 	if kind in ["reinforce", "stand_down"]:
-		var id: String = request.subject_id
 		if request.scope != "ship" or request.order.size() != 1:
 			return "invalid_order"
+		var id: String = request.subject_id
 		if not _ships.has(id) or _ships[id].actor != actor:
 			return "not_controller"
 		var state: String = _ships[id].state
@@ -159,8 +159,9 @@ func submit(actor: String, request: Variant, confirmed: bool = false) -> String:
 		_ships[id].state = "queued" if kind == "reinforce" else "stood_down"
 		_orders.accept(actor, request.id)
 		return ""
-	if kind == "withdraw" and request.scope == "fleet" and not confirmed:
-		return "confirmation_required"
+	if kind == "withdraw" and not confirmed:
+		if request.scope == "fleet" or (request.scope == "selection" and _orders.covers_fleet(actor, request.subject_id)):
+			return "confirmation_required"
 	return _orders.submit(actor, request, _regions[_sides[actor]])
 
 
@@ -184,6 +185,8 @@ func observe(actor: String) -> Dictionary:
 		states[id] = _ships[id].state
 	states.make_read_only()
 	view.participation = states
+	view.contacts = _orders.contacts(actor)
+	view.pulses = _combat.visible_pulses(actor, view.contacts)
 	view.region_m = _regions[side]
 	view.active_count = _active_counts()[side]
 	view.cap = _cap

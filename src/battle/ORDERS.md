@@ -30,6 +30,8 @@ if error.is_empty() and sim.step(0).is_empty():
 
 Authenticate the acting controller independently. Supply a fresh ID per accepted order and use the revision and tick from `observe(actor)`. Revision and replay history belong to that controller in this encounter. A rejected request leaves the previous order intact and consumes no ID. Only deployed ships participate. Each optional group has a stable ID and contains distinct members of one fleet. Membership is fixed at setup and groups cannot overlap.
 
+For `scope = "selection"`, `subject_id` is a nonempty array of distinct deployed ship IDs. The order book checks every member and destination, sorts the IDs and writes one batch of ship overrides with a shared command ID and revision. Clearing the selection removes only those overrides. The [drill](../../docs/tactical-command.md) remembers control groups as local lists of IDs and ignores retired members when recalling them.
+
 ## How precedence works
 
 1. A ship override takes priority over its group, then its fleet, then its fleet's doctrine. Updating a broader order preserves narrower instructions.
@@ -55,4 +57,4 @@ Only trusted simulation code calls `set_contacts(actor, expected_tick, ids)`. Su
 
 The [movement planner](movement_ai.gd) normally replans each ship every sixth tick (10 Hz), staggered in stable ID order. New intent, changed contacts and safety release invalidate plans. Guidance recalculates braking and velocity matching every tick. A controller's preferred target is the nearest or slowest visible opponent, with stable ship ID breaking ties.
 
-Provisional fleet settings are `stance` (default `hold` or optional `engage`), `priority` (default `nearest` or optional `slowest`), `range_m` (80 m) and `tolerance_m` (1 m). The fixture uses three times the fleet's largest radius for spacing between target-relative slots. These values are test assumptions. Tactical sensor integration, live group editing, fighter control and the command interface remain future work. No campaign save format changes.
+Provisional fleet settings are `stance` (default `hold` or optional `engage`), `priority` (default `nearest` or optional `slowest`), `range_m` (80 m) and `tolerance_m` (1 m). The fixture uses three times the fleet's largest radius for spacing between target-relative slots. These values are test assumptions. Tactical sensor integration, persistent group editing and fighter control remain future work. No campaign save format changes.

@@ -48,7 +48,7 @@ func _row(list: VBoxContainer, id: String, ship: Dictionary) -> void:
 	_box(row, Rect2(0, 51, 918, 1), LINE)
 
 
-func present(report: Dictionary) -> void:
+func present(report: Dictionary, drill: bool = false) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_box(self, Rect2(0, 0, 1280, 720), Color("040b15dd"))
 	_box(self, Rect2(130, 56, 1020, 608), LINE)
@@ -58,8 +58,11 @@ func present(report: Dictionary) -> void:
 	_text(self, Vector2(174, 86), "VEYRSPAN    /    AFTER-ACTION REPORT", 490, 16, MUTED)
 	_text(self, Vector2(174, 116), report.outcome.capitalize(), 500, 46, accent).name = "Outcome"
 	var mode := "Tactical" if report.mode == "tactical" else "Delegated"
-	_text(self, Vector2(176, 181), "%s battle     •     %.1f s elapsed     •     +%d campaign min" % [
-			mode, report.ticks / 60.0, report.minutes], 720, 18)
+	var duration := "%s battle     •     %.1f s elapsed     •     +%d campaign min" % [
+			mode, report.ticks / 60.0, report.minutes]
+	if drill:
+		duration = "Fleet drill     •     %.1f s elapsed     •     Practice XP only" % (report.ticks / 60.0)
+	_text(self, Vector2(176, 181), duration, 720, 18)
 	var icon := Ship.new()
 	icon.position = Vector2(941, 99)
 	icon.scale = Vector2(1.85, 1.85)
@@ -86,10 +89,11 @@ func present(report: Dictionary) -> void:
 		_row(list, id, report.ships[id])
 	_box(self, Rect2(174, 528, 932, 1), LINE)
 	_text(self, Vector2(175, 555), "Crew losses unassessed     •     No recovery awards", 650, 17, MUTED)
-	_text(self, Vector2(175, 591), "Result recorded     •     Campaign paused", 616, 17, MINT)
+	var status := "Drill complete     •     Voyage unchanged" if drill else "Result recorded     •     Campaign paused"
+	_text(self, Vector2(175, 591), status, 616, 17, MINT)
 	var button := Button.new()
 	button.name = "Continue"
-	button.text = "Return to map"
+	button.text = "End drill" if drill else "Return to map"
 	button.position = Vector2(872, 559)
 	button.size = Vector2(234, 58)
 	button.add_theme_font_size_override("font_size", 19)

@@ -15,6 +15,8 @@ func _ready() -> void:
 	%ResumeButton.pressed.connect(_open_map)
 	%NewButton.pressed.connect(_request.bind(_new_voyage))
 	%LoadButton.pressed.connect(_request.bind(_load_voyage))
+	%DrillButton.tooltip_text = "Practise fleet command with 20 ships per side. Your voyage stays in memory."
+	%DrillButton.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://src/ui/battle/tactical_command.tscn"))
 	%LoadButton.disabled = not _session.has_quicksave()
 	%LoadButton.tooltip_text = "No navigation quicksave yet" if %LoadButton.disabled else "Load the navigation quicksave"
 	if live:

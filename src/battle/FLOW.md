@@ -40,6 +40,8 @@ Use the [existing order envelope](ORDERS.md) with the current tick, controller r
 | `stand_down` on a reserve or queued ship | With separate confirmation, remove the ship from consideration for this battle. It never entered combat. |
 | `withdraw` with `point_m` | Move the ship, group or fleet under ordinary AI guidance. Fleet withdrawal requires separate confirmation. Each formation destination must fit inside the side region with radius and arrival tolerance to spare. |
 
+For a `withdraw` order without a point, the battle driver supplies the home region. Each deployed ship aims at the nearest point inside the region after allowing for its radius and arrival tolerance. An empty interior rejects the entire batch. A free selection covering a deployed fleet requires the same confirmation as the fleet button.
+
 The session passes `confirmed = true` to `submit` after confirmation. Existing ship overrides still outrank group and fleet orders. Fleet withdrawal applies to deployed members. A controller can explicitly stand down remaining reserves.
 
 ## Timing and resolution

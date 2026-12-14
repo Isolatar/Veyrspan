@@ -159,8 +159,12 @@ func validate_envelope(actor: String, request: Variant) -> String:
 	if (not request is Dictionary or request.size() != FIELDS.size() or not request.has_all(FIELDS)
 			or not request.id is String or request.id.is_empty() or request.id.strip_edges() != request.id
 			or not request.expected_tick is int or not request.expected_revision is int
-			or not request.scope is String or not _members.has(request.scope)
-			or not request.subject_id is String or not request.order is Dictionary):
+			or not request.scope is String or not request.order is Dictionary):
+		return "invalid_request"
+	if request.scope == "selection":
+		if not request.subject_id is Array or request.subject_id.is_empty():
+			return "invalid_request"
+	elif not _members.has(request.scope) or not request.subject_id is String:
 		return "invalid_request"
 	var controller: Dictionary = _controllers[actor]
 	if controller.accepted.has(request.id):
@@ -183,12 +187,24 @@ func submit(actor: String, request: Variant, exit_region: Rect2 = Rect2()) -> St
 	if not invalid.is_empty():
 		return invalid
 	var scope: String = request.scope
-	var subject: String = request.subject_id
-	var members: Array = _members[scope].get(subject, [])
-	if members.is_empty() or _ships[members[0]].actor != actor:
-		return "not_controller"
+	var members: Array
+	if scope == "selection":
+		var seen := {}
+		for id in request.subject_id:
+			if not id is String or seen.has(id):
+				return "invalid_request"
+			if not _ships.has(id) or _ships[id].actor != actor:
+				return "not_controller"
+			seen[id] = true
+		members = seen.keys()
+		members.sort()
+	else:
+		members = _members[scope].get(request.subject_id, [])
+		if members.is_empty() or _ships[members[0]].actor != actor:
+			return "not_controller"
 	var order: Dictionary = request.order
-	var error := _validate_order(actor, members, order)
+	var exit_auto := exit_region.has_area() and order == {"kind": "withdraw"}
+	var error := "" if exit_auto else _validate_order(actor, members, order)
 	if not error.is_empty():
 		return error
 	var centre := Vector2.ZERO
@@ -200,12 +216,18 @@ func submit(actor: String, request: Variant, exit_region: Rect2 = Rect2()) -> St
 		var id: String = members[index]
 		var entry := {}
 		entry.merge(order)
-		entry.source = scope
+		entry.source = "ship" if scope == "selection" else scope
 		entry.id = request.id
 		entry.slot = index - (members.size() - 1) * 0.5
 		entry.anchor_m = centre
 		var position: Vector2 = _frame.ships[id].position_m
-		if order.kind in POINT:
+		if exit_auto:
+			var margin: float = _ships[id].profile.radius_m + _ships[id].policy.tolerance_m
+			var inside := exit_region.grow(-margin)
+			if not inside.has_area():
+				return "invalid_exit"
+			entry.point_m = position.clamp(inside.position, inside.end)
+		elif order.kind in POINT:
 			var goal: Vector2 = order.point_m + (position - centre)
 			var area := _arena.grow(-_ships[id].profile.radius_m)
 			if goal != goal.clamp(area.position, area.end):
@@ -219,10 +241,18 @@ func submit(actor: String, request: Variant, exit_region: Rect2 = Rect2()) -> St
 		elif order.kind == "hold":
 			entry.point_m = position
 		batch[id] = entry
-	if order.kind == "clear":
-		_orders[scope].erase(subject)
+	# A free selection is one atomic batch of individual overrides. Fixed
+	# groups and fleet orders retain their existing precedence.
+	if scope == "selection":
+		for id in members:
+			if order.kind == "clear":
+				_orders.ship.erase(id)
+			else:
+				_orders.ship[id] = {id: batch[id]}
+	elif order.kind == "clear":
+		_orders[scope].erase(request.subject_id)
 	else:
-		_orders[scope][subject] = batch
+		_orders[scope][request.subject_id] = batch
 	for id in members:
 		_plans.erase(id)
 	accept(actor, request.id)
@@ -311,6 +341,23 @@ func observe(actor: String) -> Dictionary:
 	return view
 
 
+## Only current contacts, with no private plan, condition or order data.
+func contacts(actor: String) -> Dictionary:
+	var visible := {}
+	if _controllers.has(actor):
+		var controller: Dictionary = _controllers[actor]
+		for id in controller.contacts:
+			if controller.ships.has(id):
+				continue
+			var body: Dictionary = _frame.ships[id]
+			var contact := {"position_m": body.position_m, "heading_rad": body.heading_rad,
+					"friendly": _ships[id].side == controller.side}
+			contact.make_read_only()
+			visible[id] = contact
+	visible.make_read_only()
+	return visible
+
+
 ## Trusted battle services only. Use observe() for controller feedback.
 func motion_frame() -> Dictionary:
 	return _frame
@@ -336,3 +383,12 @@ func retire(id: String) -> void:
 	_plans.clear()
 	_motion.retire(id)
 	_frame = _motion.snapshot()
+
+
+func covers_fleet(actor: String, selection: Array) -> bool:
+	for id in selection:
+		if id is String and _ships.has(id) and _ships[id].actor == actor:
+			var fleet: Array = _members.fleet[_ships[id].fleet]
+			if fleet.all(func(member: String) -> bool: return member in selection):
+				return true
+	return false

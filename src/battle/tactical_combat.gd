@@ -77,6 +77,19 @@ func has_pending_effects() -> bool:
 	return not _pulses.is_empty()
 
 
+## Only the positions and allegiance of emissions from known ships.
+func visible_pulses(actor: String, contacts: Dictionary) -> Array:
+	var points := []
+	for pulse in _pulses:
+		var own: bool = _ships[pulse.source].actor == actor
+		if own or contacts.has(pulse.source):
+			var point := {"position_m": pulse.point, "friendly": own or contacts[pulse.source].friendly}
+			point.make_read_only()
+			points.append(point)
+	points.make_read_only()
+	return points
+
+
 ## Detached, private diagnostics. Never send opposing IDs or paths to a view.
 func trace() -> Dictionary:
 	return {"events": _events.duplicate(true), "pulses": _pulses.duplicate(true)}

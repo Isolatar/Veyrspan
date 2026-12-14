@@ -6,7 +6,7 @@ A trusted detector proposes an encounter after campaign event dispatch. [WorldSt
 
 The Cinder signal in the playable voyage has no confirmed opposing fleet. The headless contact test adds a registered test fleet and requests a reservation at the real movement stop at minute 889. No ship is created from an observation.
 
-The isolated battle driver combines [motion](MOTION.md), [orders](ORDERS.md) and [tactical damage](COMBAT.md) for active participants.
+The isolated battle driver combines [motion](MOTION.md), [orders](ORDERS.md) and [tactical damage](COMBAT.md) for active participants. The [Fleet drill](../../docs/tactical-command.md) exercises this path through settlement and reload on a separate campaign.
 
 ## Exercise the lifecycle
 
