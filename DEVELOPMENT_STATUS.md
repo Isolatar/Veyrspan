@@ -1,6 +1,6 @@
 # Development status
 
-**M02 is in progress. M02.04 awaits human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M02 is in progress. M02.05 awaits human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-04) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -11,9 +11,16 @@
 | M02.01 | [Merged in PR #8](https://github.com/Isolatar/Veyrspan/pull/8) | Load and validate the [ten-system fixture](docs/starter-scenario.md) and preserve the campaign on disk. |
 | M02.02 | [Merged in PR #9](https://github.com/Isolatar/Veyrspan/pull/9) | [Seeded systems and bodies](docs/galaxy-generation.md), authored factions and validated starting conditions. |
 | M02.03 | [Merged in PR #10](https://github.com/Isolatar/Veyrspan/pull/10) | [Free-coordinate travel](docs/hyperspace.md), storm estimates, arrival, cancellation and save continuation. |
-| M02.04 | In review | [Fleet logistics](docs/fleet-logistics.md), low reserves, stranding and resupply. |
-| M02.05 | Next after approval | Local movement, docking and service access, spatial encounter detection. |
-| M02.06 | Pending | Sensor observations, observer projections, route preview and map controls. |
+| M02.04 | [Merged in PR #11](https://github.com/Isolatar/Veyrspan/pull/11) | [Fleet logistics](docs/fleet-logistics.md), low reserves, stranding and resupply. |
+| M02.05 | In review | [Local movement](docs/local-navigation.md), docking, station access and spatial encounter detection. |
+| M02.06 | Next after approval | Sensor observations, observer projections, route preview, time controls and outliner. |
+
+## M02.05 verification · 2026-12-14
+
+- Base `ed44e7d`, branch `feat/M02-05-local-navigation`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,174 checks. The full suite passed 1,199. All five original checksums matched and the Windows cross-export succeeded.
+- The [99 local checks](tests/sim/test_local_navigation.gd) cover fixed and generated systems, hostile access, cancellation, resupply and [schema 6](tests/fixtures/saves/v6.json). The Kestrel reached Pale Orchard at minute 300, reloaded mid-approach and arrived at the berth at minute 307 before an explicit docking order.
+- At Cinder a fast crossing stopped at 2,400 km on minute 889. Requiring the destination to lie inside the region in a disposable checkout failed four checks and exited 1.
+- Distances, speed, docking radius, static encounter geometry and local upkeep assumptions are provisional. The controller policy is a trusted input. No map UI, live diplomacy, market purchase or tactical battle is included.
 
 ## M02.04 verification · 2026-12-14
 

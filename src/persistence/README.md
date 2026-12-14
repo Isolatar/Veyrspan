@@ -51,6 +51,20 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**Version 6 · M02.05** begins on a successful local order or a change to
+docking policy. Append `base:local_navigation@1` after the navigation and
+logistics entries. Retain the galactic anchor and fuel remainder even when
+docked. The [reference save](../../tests/fixtures/saves/v6.json) captures the
+Pale Orchard approach at minute 302.
+
+`world.local` stores the departure and target in integer kilometres, departure
+minute (−1 for idle), optional approach ID and sorted hostile controller IDs.
+Derive the system from the galactic anchor. Validate the berth or approach
+against that system and rebuild the [movement deadline](../../docs/local-navigation.md#encounter-checks).
+Reject simultaneous hyperspace and local travel, invalid references and
+missing, extra or inconsistent deadlines. Older slots remain byte-compatible
+until their state changes. Keep a separate older slot for rollback.
+
 **Version 5 · M02.04** records [supply upkeep](../../docs/fleet-logistics.md)
 after the first positive time advance or successful transfer in a galaxy.
 Append `base:logistics@1` after the starter, optional generation and optional
@@ -117,7 +131,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 6.
+Reject unknown versions, including 0 and 7.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

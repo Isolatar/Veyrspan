@@ -8,7 +8,7 @@ The starter Kestrel uses 3 fuel per light-year and 1 supply per campaign day. It
 
 - Travel charges the distance reached, including observed storm exposure. A millionth of a fuel unit is the smallest accounting unit. Orders, cancellations, reloads and transfers preserve fractional costs. A fleet that cannot afford its requested course stays on its previous course or remains stopped.
 - Upkeep runs while docked, stopped or travelling. One supply covers exactly 1,440 unpaused campaign minutes. The current item leaves inventory when fully used. The clock tracks elapsed minutes on that item across tick boundaries, including time after arrival. At zero stock, consumption stops. Future deliveries are usable in full.
-- Only fuel limits movement in this step. Depleted supplies raise a warning so a fleet with fuel can still reach help. Continuous docked upkeep, the warning thresholds and the effects of shortages are provisional. No penalties for repairs, readiness or combat have been assigned.
+- Fuel limits hyperspace travel. Depleted supplies raise a warning so a fleet with fuel can still reach help. Continuous docked upkeep, the warning thresholds and the effects of shortages are provisional. No penalties for repairs, readiness or combat have been assigned.
 
 ## Reading the reserves
 
@@ -57,4 +57,4 @@ assert(not recovered.stranded and recovered.range_mly == 3000 and recovered.supp
 
 Only a trusted service may pass mutable stock to `resupply`. Resolve the source independently of the order. Never pass a view's inventory or a detached copy of a real source. Ordinary `submit` cannot authorise a delivery. The hook checks controller, fleet, revision, clock, source ID, available stock and capacity. Deliver whole nonnegative quantities with at least one positive item to a stopped fleet. The hook rejects the entire request on failure. Success debits the source, credits the fleet, records the ID and emits one `fleet_resupplied` event.
 
-This hook covers the receiving fleet and a caller-owned inventory. The [save format](../src/persistence/README.md#schema-and-migration-log) persists the fleet and replay guard. The caller owns source persistence. The test source is a fixture. Actual source access, docking, rescuer availability, pricing and market storage remain separate work.
+This hook covers the receiving fleet and a caller-owned inventory. The [save format](../src/persistence/README.md#schema-and-migration-log) persists the fleet and replay guard. The caller owns source persistence. The test source is a fixture. Registered station stock requires [docking and current access](local-navigation.md#orders-and-access). Live rescuer availability, pricing and market storage remain separate work.

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M02.05 · Local movement and docking
+
+- Added [local orders](docs/local-navigation.md) for movement, station approach, cancellation, docking and departure. Station resupply requires a valid berth and current access.
+- Check the entire movement segment for encounters. Stop on first entry even when the fleet would cross the region between ticks.
+- Added schema 6, a mid-approach fixture and 99 regression checks. The menu and the five earlier save fixtures are unchanged.
+
 ### M02.04 · Fleet logistics
 
 - Charge one supply per campaign day, preserving partial use through travel, stops, clock changes and saves.
