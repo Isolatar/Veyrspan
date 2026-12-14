@@ -16,7 +16,7 @@ with an empty `error_code` on success. The caller owns campaign identity.
   of `primary` or `backup`. Check the result and campaign ID before adopting
   it. Loading never changes a running world or writes to the slot.
 
-The menu does not yet own a campaign. There is no autosave policy, tactical
+The [command map](../../docs/command-map.md) uses the navigation quicksave. There is no autosave policy, tactical
 runtime or mod loader in this step.
 
 ## Storage and recovery
@@ -50,6 +50,16 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 | Directory, staging, write, verification, backup or replacement failure | Keep the running world. Check space and permissions, then retry or use a new slot. |
 
 ## Schema and migration log
+
+**Version 7 · M02.06** appends `base:sensors@1` after navigation,
+logistics and any local record when a frontier discovery or contact exists.
+`world.observations` contains sorted unique frontier IDs in `discovered`,
+the last `seen_min` as a decimal string and `signal_system`. A report must
+refer to the activity system and cannot be dated in the future. A survey
+alone uses −1 and an empty system ID. Derive age, confidence and live status
+from the clock and fleet position. The [fixture](../../tests/fixtures/saves/v7.json)
+is paused at Cinder at minute 889. Earlier schemas begin with empty observations.
+Preserve an older slot before advancing if rollback is required.
 
 **Version 6 · M02.05** begins on a successful local order or a change to
 docking policy. Append `base:local_navigation@1` after the navigation and
@@ -131,7 +141,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 7.
+Reject unknown versions, including 0 and 8.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

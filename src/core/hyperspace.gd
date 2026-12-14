@@ -119,6 +119,14 @@ func plan(points: Variant, known_storms: Array, now: int, fuel: int) -> Dictiona
 			"fuel_micro": cost, "reserve_micro": remaining}
 
 
+func remaining(now: int) -> Array:
+	var points := []
+	for leg in _legs:
+		if leg.arrival_min > now:
+			points.append(leg.to_mly)
+	return points
+
+
 func position_at(now: int) -> Vector2i:
 	for leg in _legs:
 		if now < leg.arrival_min:

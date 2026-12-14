@@ -54,7 +54,7 @@ unknown IDs return `invalid_seed` or `unsupported_preset`.
 The radii, spacing, body distribution and settlement probability are
 provisional test parameters. The opening check assumes a hazard-free
 straight line. It neither spends fuel nor creates mandatory lanes.
-Navigation, trade, hazards and player-facing maps remain separate tasks.
+Generated games support navigation and [frontier observations](command-map.md#reading-the-maps) in tests. The menu opens the starter scenario only.
 
 [Schema 3](../src/persistence/README.md#schema-and-migration-log) preserves
 the preset ID, seed, actual stars, bodies, holdings, stores and random states.

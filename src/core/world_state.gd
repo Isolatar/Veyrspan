@@ -7,10 +7,12 @@ enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 const Clock := preload("res://src/core/campaign_clock.gd")
 const RandomStreams := preload("res://src/core/random_streams.gd")
 const Travel := preload("res://src/core/hyperspace.gd")
+const Sensors := preload("res://src/core/sensor_log.gd")
 const Local := preload("res://src/core/local_navigation.gd")
 const Logistics := preload("res://src/core/fleet_logistics.gd")
 const Command := preload("res://src/core/command.gd")
 
+var _sensors := Sensors.new()
 var _local: Local
 var _logistics: Logistics
 var _travel: Travel
@@ -356,6 +358,49 @@ func _local_command(actor_id: String, request: Dictionary) -> Dictionary:
 	return {"type": event_type, "entity_ids": ids, "payload": {"command_id": request.id}}
 
 
+## Whitelist only the controlling observer's readings. No canonical records,
+## encounter deadlines, enemy IDs, shipping manifests or private stock.
+func chart(actor_id: String, known_storms: Array = []) -> Dictionary:
+	if _galaxy.is_empty() or actor_id != _galaxy.player.id:
+		return {"error_code": "invalid_observer"}
+	var fleet: String = _galaxy.player.fleet_id
+	var nav := navigation(actor_id, fleet)
+	if not nav.error_code.is_empty():
+		return nav
+	var local := local_status(actor_id, fleet)
+	var ports := []
+	var bodies := []
+	if local.error_code.is_empty():
+		for station in _galaxy.stations:
+			var holding: Dictionary = _entities[station.id]
+			if holding.territory_id == local.system_id:
+				var access := station_access(actor_id, fleet, station.id)
+				access.owner = holding.legal_owner_id.capitalize()
+				ports.append(access)
+		for body in _galaxy.bodies:
+			if body.system_id == local.system_id:
+				bodies.append({"id": body.id, "kind": body.kind})
+	var chart_data := {"error_code": "", "clock": calendar(), "paused": is_paused(),
+			"credits": _galaxy.player.credits_cr, "fleet_id": fleet, "ships": ["Kestrel"],
+			"nav": nav, "local": local, "stars": _sensors.stars(_galaxy.systems),
+			"ports": ports, "bodies": bodies, "sensor_km": Sensors.RANGE_KM,
+			"contacts": _sensors.contacts(local, now_min()), "storms": known_storms.duplicate(),
+			"route": _travel.remaining(now_min()) if _travel != null else []}
+	_freeze(chart_data)
+	return chart_data
+
+
+static func _freeze(value: Variant) -> void:
+	if value is Dictionary:
+		for key in value:
+			_freeze(value[key])
+		value.make_read_only()
+	elif value is Array:
+		for item in value:
+			_freeze(item)
+		value.make_read_only()
+
+
 func _supply_minutes() -> int:
 	return Logistics.supply_minutes(_galaxy.player, _logistics.debt_min if _logistics != null else 0)
 
@@ -450,6 +495,11 @@ func _progress(from_min: int, to_min: int) -> void:
 	if _logistics == null:
 		_logistics = Logistics.new()
 	_logistics.advance(_galaxy.player, to_min - from_min)
+	if _travel != null and _travel.active():
+		if _galaxy.has("preset_id"):
+			_sensors.scan_route(_galaxy.systems, _travel, from_min, to_min)
+	elif _local != null and _system_id() == _galaxy.hostile.system_id:
+		_sensors.scan_local(_galaxy.hostile.system_id, _local, from_min, to_min)
 	if _local != null and _local.active() and to_min == _local.deadline:
 		_local.reset(_local.position_at(to_min))
 	if _travel == null or not _travel.active():
@@ -548,6 +598,9 @@ func _canonical_state() -> Dictionary:
 		state.galaxy = _galaxy
 	if _logistics != null:
 		state.supply_debt_min = _logistics.debt_min
+	var observations := _sensors.snapshot()
+	if not observations.is_empty():
+		state.observations = observations
 	if _local != null:
 		state.local = _local.snapshot()
 	if _travel != null:
@@ -563,7 +616,7 @@ func campaign_hash() -> String:
 ## Close a freshly reconstructed world only after validating its continuation state.
 func finish_restoration(next_id: int, commands: Array, clock: Dictionary, streams: Dictionary,
 		components: Dictionary = {}, travel: Travel = null, logistics: Logistics = null,
-		local_data: Dictionary = {}) -> bool:
+		local_data: Dictionary = {}, observations: Dictionary = {}) -> bool:
 	if _setup_complete or _clock.is_advancing() or next_id < 1 or next_id > _entities.size() + 1:
 		return false
 	for i in range(1, next_id):
@@ -600,10 +653,14 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 			return false
 	if arrivals != (0 if expected.is_empty() else 1):
 		return false
+	var sensors := Sensors.new()
+	if not sensors.restore(observations, components, clock.now_min):
+		return false
 	var restored_clock := Clock.new()
 	if not restored_clock.restore(clock) or not _random.restore_states(streams):
 		return false
 	_clock = restored_clock
+	_sensors = sensors
 	_travel = travel
 	_local = local
 	_logistics = logistics

@@ -2,7 +2,7 @@
 
 [WorldState](world_state.gd) holds identity and relationships for one campaign.
 It is a plain GDScript `RefCounted` with no dependency on a scene, input, wall time
-or autoload. The menu does not start a campaign.
+or autoload. The session supplies explicit orders and time advances.
 
 A [starter world](../../docs/starter-scenario.md) also contains galaxy
 components. Body IDs share the instance namespace and resolve within the
@@ -136,7 +136,9 @@ inputs with different time steps.
 
 These are internal domain operations on trusted data. Keep the registry away
 from views and AI. Submit commands through the trusted simulation boundary.
-Observer-specific projections will limit what each viewer can see.
+`chart(actor_id)` exposes only the player's read-only navigation, assets,
+local information and [observations](sensor_log.gd). The clock drives sensor
+updates independently of display refresh. See the [map guide](../../docs/command-map.md).
 [Persistence](../persistence/README.md) takes a detached snapshot after
 setup and outside event dispatch. Loading constructs a fresh world, rebuilds
 fleet membership from validated ships and restores the allocator, committed

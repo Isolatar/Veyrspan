@@ -41,6 +41,9 @@ static func pack(world: World) -> Dictionary:
 		payload.galaxy = Galaxy.for_save(state.galaxy)
 	if state.has("supply_debt_min"):
 		payload.supply_debt_min = str(state.supply_debt_min)
+	if state.has("observations"):
+		payload.observations = state.observations
+		payload.observations.seen_min = str(state.observations.seen_min)
 	if state.has("local"):
 		payload.local = state.local
 		for key in LOCAL_COORDS + ["depart_min"]:
@@ -178,13 +181,16 @@ static func unpack(data: Dictionary) -> Dictionary:
 	var fields := ["next_id", "revision", "committed_ids", "entities"]
 	if data.schema_version >= 2:
 		fields.append("galaxy")
-	var has_navigation: bool = data.schema_version in [4, 6] or (data.schema_version == 5 and state.has("navigation"))
+	var has_navigation: bool = data.schema_version in [4, 6, 7] or (data.schema_version == 5 and state.has("navigation"))
 	if has_navigation:
 		fields.append("navigation")
 	if data.schema_version >= 5:
 		fields.append("supply_debt_min")
-	if data.schema_version == 6:
+	var has_local: bool = data.schema_version == 6 or (data.schema_version == 7 and state.has("local"))
+	if has_local:
 		fields.append("local")
+	if data.schema_version == 7:
+		fields.append("observations")
 	if not _shape(data.history, []) or not _shape(state, fields):
 		return {"error_code": "invalid_world"}
 	if not state.entities is Array or not state.committed_ids is Array:
@@ -210,7 +216,7 @@ static func unpack(data: Dictionary) -> Dictionary:
 				and state.galaxy is Dictionary and state.galaxy.has("preset_id"))
 		var issue := Galaxy.parse(state.galaxy, true, generated)
 		if issue.is_empty():
-			var undocked: bool = has_navigation and (data.schema_version < 6 or state.galaxy.player.station_id.is_empty())
+			var undocked: bool = has_navigation and (not has_local or state.galaxy.player.station_id.is_empty())
 			issue = Galaxy.validate(candidate, state.galaxy, undocked)
 		if not issue.is_empty():
 			return issue
@@ -227,9 +233,16 @@ static func unpack(data: Dictionary) -> Dictionary:
 		travel = _read_travel(state.navigation, data.scheduler.now_min, components.player.fuel)
 		if travel == null:
 			return {"error_code": "invalid_navigation"}
-	if data.schema_version == 6 and not _read_local(state.local):
+	if has_local and not _read_local(state.local):
 		return {"error_code": "invalid_local"}
+	if data.schema_version == 7:
+		var obs: Variant = state.observations
+		if (not _shape(obs, ["discovered", "seen_min", "signal_system"])
+				or not _convert(obs, ["seen_min"]) or not obs.signal_system is String
+				or not obs.discovered is Array or obs.discovered.size() > components.systems.size()
+				or (obs.seen_min >= 0 and not has_local)):
+			return {"error_code": "invalid_observations"}
 	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler,
-			rng.states, components, travel, logistics, state.get("local", {})):
+			rng.states, components, travel, logistics, state.get("local", {}), state.get("observations", {})):
 		return {"error_code": "invalid_continuation"}
 	return {"error_code": "", "world": candidate, "campaign_id": data.campaign_id}
