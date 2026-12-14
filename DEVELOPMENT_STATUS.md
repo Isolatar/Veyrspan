@@ -1,8 +1,22 @@
 # Development status
 
-**M02.06 and the M02 playable gate await human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M03.01 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
-[Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-04) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
+[Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-05) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
+
+## Tactical combat foundation
+
+| Task | State | Scope |
+| --- | --- | --- |
+| M03.01 | In review | [Encounter reservation and deployment](src/battle/README.md), participant snapshots, shared side caps and reserves. |
+| M03.02 | Next after approval | Fixed-step movement, braking, turning, speed limits and avoidance. |
+
+## M03.01 verification · 2026-12-14
+
+- Base `07d1d0f`, branch `feat/M03-01-encounter-reservations`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,325 checks and the full suite passed 1,367. The five originals matched their checksums and the Windows cross-export succeeded.
+- The [106 encounter checks](tests/battle/test_encounters.gd) cover conflicting and independent reservations, allied fleets, manual choices, deterministic replay, pre-activation cancellation and save boundaries. In disposable copies, adding an extra slot failed 13 checks and bypassing participant locks failed seven. Both exited 1.
+- A seed 42 experiment with two allied fleets of 13 and 11 against 26 ships deployed 20 on each side, leaving four and six reserves. Source and exported pack produced identical reports. The default cap and automatic rotation are provisional.
+- The Cinder test supplies a registered opponent only in its own world. The live voyage still has an unresolved signal. No tactical scene, movement or outcome service is connected. Existing saves and content are unchanged.
 
 ## Galaxy and navigation
 
@@ -13,14 +27,14 @@
 | M02.03 | [Merged in PR #10](https://github.com/Isolatar/Veyrspan/pull/10) | [Free-coordinate travel](docs/hyperspace.md), storm estimates, arrival, cancellation and save continuation. |
 | M02.04 | [Merged in PR #11](https://github.com/Isolatar/Veyrspan/pull/11) | [Fleet logistics](docs/fleet-logistics.md), low reserves, stranding and resupply. |
 | M02.05 | [Merged in PR #12](https://github.com/Isolatar/Veyrspan/pull/12) | [Local movement](docs/local-navigation.md), docking, station access and spatial encounter detection. |
-| M02.06 | In review | [Command map](docs/command-map.md), sensor observations, route preview, time controls and outliner. |
+| M02.06 | [Merged in PR #13](https://github.com/Isolatar/Veyrspan/pull/13) | [Command map](docs/command-map.md), sensor observations, route preview, time controls and outliner. |
 
 ## M02.06 verification · 2026-12-14
 
 - Base `89d7391`, branch `feat/M02-06-command-map`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,219 checks. The full suite passed 1,261. All five original checksums matched. The Windows cross-export succeeded.
 - [Observation tests](tests/sim/test_observations.gd) cover free previews, Rivet storm costs, hidden information, survey persistence, contact ageing and [schema 7](tests/fixtures/saves/v7.json). Bypassing local sensor range in a disposable checkout failed three checks and exited 1.
 - [Input tests](tests/ui/test_command_map.gd) cover keyboard and mouse orders, cancellation, docking and resume. With the exported data pack on Linux, F9 and Load voyage restored the same paused flight at minute 30 with 58.50 fuel. The Kestrel docked at Orchard Port at minute 307.
-- Reviewed rendered title, galaxy, system and contact screens with Mesa software OpenGL. The [guide](docs/command-map.md) records provisional tuning and limits. Human review of the first trip and M02 gate remains open. Only after acceptance, start M03.01 encounter reservation and participant snapshots.
+- Reviewed rendered title, galaxy, system and contact screens with Mesa software OpenGL. The [guide](docs/command-map.md) records provisional tuning and limits. PR #13 subsequently merged.
 
 ## M02.05 verification · 2026-12-14
 

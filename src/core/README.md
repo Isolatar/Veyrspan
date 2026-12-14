@@ -88,6 +88,11 @@ The resupply hook requires a separate trusted inventory and a stopped fleet.
 contact along a segment and port access. The world reserves either one local
 deadline or one hyperspace deadline. See the [order contract](../../docs/local-navigation.md).
 
+[Encounter reservations](../battle/README.md) lock entire fleets and their ships.
+The detector submits a complete set of sides at a simulation boundary.
+Only trusted simulation code may inspect participant snapshots. Keep those
+records out of observer projections and accept no phase changes from a view.
+
 ## Campaign time and scheduled work
 
 `WorldState.new(seed)` starts at minute zero on 1 January 2180, 00:00,
@@ -140,7 +145,7 @@ from views and AI. Submit commands through the trusted simulation boundary.
 local information and [observations](sensor_log.gd). The clock drives sensor
 updates independently of display refresh. See the [map guide](../../docs/command-map.md).
 [Persistence](../persistence/README.md) takes a detached snapshot after
-setup and outside event dispatch. Loading constructs a fresh world, rebuilds
+setup, outside event dispatch and with no open encounters. Loading constructs a fresh world, rebuilds
 fleet membership from validated ships and restores the allocator, committed
 IDs, revision, clock, queue and random streams before closing setup.
 Keep enum ordinals and internal record layouts out of the save contract.

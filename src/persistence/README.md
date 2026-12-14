@@ -11,7 +11,9 @@ with an empty `error_code` on success. The caller owns campaign identity.
 - `save_slot(slot, world, campaign_id)` accepts an ASCII identifier such as
   `manual_1` and a nonblank campaign ID without surrounding whitespace.
   Save after setup, between commands and outside event dispatch. A paused
-  clock or an unfinished time advance can be saved.
+  clock or an unfinished time advance can be saved. Save before reserving
+  [encounter participants](../battle/README.md). Open encounters block
+  save and session replacement until a valid boundary.
 - `load_slot(slot)` returns a fresh `world`, its `campaign_id` and a `source`
   of `primary` or `backup`. Check the result and campaign ID before adopting
   it. Loading never changes a running world or writes to the slot.
@@ -46,7 +48,7 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 | `not_found`, checksum, parse or validation error | Inspect `backup_error` if present. Keep the running campaign and preserve damaged files for diagnosis. |
 | `unsupported_schema`, `unsupported_preset`, `incompatible_build`, `missing_content`, `too_large` | Use a compatible build with the required content and capacity. Loading stops before fallback to avoid silently reverting progress. |
 | `existing_save_invalid` | Inspect `primary_error`. Use a fresh slot. |
-| `not_at_boundary` | Wait for setup or dispatch to finish. |
+| `not_at_boundary` | Finish setup or dispatch, or return to a boundary with no open encounters. |
 | Directory, staging, write, verification, backup or replacement failure | Keep the running world. Check space and permissions, then retry or use a new slot. |
 
 ## Schema and migration log
