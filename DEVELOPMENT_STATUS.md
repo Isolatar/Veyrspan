@@ -1,6 +1,6 @@
 # Development status
 
-**M03.03 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M03.04 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-05) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -10,8 +10,16 @@
 | --- | --- | --- |
 | M03.01 | [Merged in PR #14](https://github.com/Isolatar/Veyrspan/pull/14) | [Encounter reservation and deployment](src/battle/README.md), participant snapshots, shared side caps and reserves. |
 | M03.02 | [Merged in PR #15](https://github.com/Isolatar/Veyrspan/pull/15) | [Tactical motion](src/battle/MOTION.md), braking, turning, speed limits and avoidance. |
-| M03.03 | In review | [Order precedence](src/battle/ORDERS.md), controller-scoped targeting and autonomous movement. |
-| M03.04 | Next after approval | Hardpoints, firing arcs, range, projectiles and layered damage. |
+| M03.03 | [Merged in PR #16](https://github.com/Isolatar/Veyrspan/pull/16) | [Order precedence](src/battle/ORDERS.md), controller-scoped targeting and autonomous movement. |
+| M03.04 | In review | [Tactical damage](src/battle/COMBAT.md), hardpoints, arcs, range, beams, pulses and layered ship condition. |
+| M03.05 | Next after approval | Retreat, reinforcement, victory and defeat conditions, and combat time controls. |
+
+## M03.04 verification · 2026-12-14
+
+- Base `7979c2d`, branch `feat/M03-04-tactical-damage`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,556 checks. The full suite passed 1,598. All five original checksums matched. Windows x86-64 cross-export succeeded.
+- The [80 combat checks](tests/battle/test_tactical_combat.gd) cover invalid definitions, resource limits, swept contacts, shield behaviour, overkill and controller visibility. Reversing spawn and order submission produced identical replay records. A pulse in flight resolved once after its source was disabled.
+- Source and exported pack on Linux produced byte-identical samples for a six-pulse encounter and four shield modes. In disposable copies, removing ammo consumption failed eight checks, bypassing the slot arc failed one and bypassing the directional shield arc failed one. Each run exited 1.
+- [Provisional rules](src/battle/COMBAT.md#condition-and-review-assumptions) use test-only effects. Zero hull removes a participant locally. The campaign, save schema, base content and playable interface are unchanged.
 
 ## M03.03 verification · 2026-12-14
 

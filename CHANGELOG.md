@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M03.04 · Tactical damage
+
+- Added [order-driven combat](src/battle/COMBAT.md) to headless encounters. Ships check slot arcs, range, cooldown, ammo and power before emitting a beam or pulse.
+- Added directional, full, adaptive and segmented shield fixtures. Damage passes through shield, armour and hull. A disabled ship leaves active orders and motion while existing pulses continue.
+- Added 80 checks covering damage, resource limits, replay and controller privacy. No playable loadouts, campaign losses or save changes.
+
 ### M03.03 · Fleet orders and movement AI
 
 - Added [fleet, group and individual orders](src/battle/ORDERS.md). Clearing an override restores the latest broader instruction. Safety interruptions retain the underlying order and report why it paused and when it resumed.

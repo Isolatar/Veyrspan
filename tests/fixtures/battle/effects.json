@@ -1,0 +1,26 @@
+{
+  "damage": {
+    "test:azure": {"shield": 2, "armour": 1, "hull": 1},
+    "test:amber": {"shield": 1, "armour": 2, "hull": 3}
+  },
+  "effects": {
+    "test:glow": {
+      "style": "beam",
+      "range_m": 200,
+      "speed_mps": 0,
+      "cooldown_ticks": 4,
+      "power": 3,
+      "points": 10,
+      "damage_id": "test:azure"
+    },
+    "test:spark": {
+      "style": "pulse",
+      "range_m": 240,
+      "speed_mps": 600,
+      "cooldown_ticks": 12,
+      "power": 2,
+      "points": 10,
+      "damage_id": "test:amber"
+    }
+  }
+}

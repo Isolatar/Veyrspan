@@ -260,3 +260,30 @@ func observe(actor: String) -> Dictionary:
 	var view := {"tick": _frame.tick, "revision": controller.revision, "ships": rows}
 	view.make_read_only()
 	return view
+
+
+## Trusted battle services only. Use observe() for controller feedback.
+func motion_frame() -> Dictionary:
+	return _frame
+
+
+## Retire a disabled participant locally. The campaign reservation survives.
+func retire(id: String) -> void:
+	if not _ships.has(id):
+		return
+	var ship: Dictionary = _ships[id]
+	for scope in _members:
+		var subject: String = ship[scope]
+		if subject.is_empty():
+			continue
+		_members[scope][subject].erase(id)
+		if _orders[scope].has(subject):
+			_orders[scope][subject].erase(id)
+	_controllers[ship.actor].ships.erase(id)
+	for controller in _controllers.values():
+		controller.contacts.erase(id)
+	_ships.erase(id)
+	_interruptions.erase(id)
+	_plans.clear()
+	_motion.retire(id)
+	_frame = _motion.snapshot()
