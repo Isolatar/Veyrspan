@@ -14,6 +14,7 @@ const LogisticsTests := preload("res://tests/sim/test_fleet_logistics.gd")
 const TravelTests := preload("res://tests/sim/test_hyperspace.gd")
 const EncounterTests := preload("res://tests/battle/test_encounters.gd")
 const MotionTests := preload("res://tests/battle/test_tactical_motion.gd")
+const OrderTests := preload("res://tests/battle/test_fleet_orders.gd")
 const MapTests := preload("res://tests/ui/test_command_map.gd")
 const AppRoot := preload("res://src/app/app.gd")
 
@@ -41,6 +42,7 @@ func _run() -> void:
 	ObservationTests.run(_check)
 	EncounterTests.run(_check)
 	MotionTests.run(_check)
+	OrderTests.run(_check)
 	if not OS.get_cmdline_user_args().has("--core-only"):
 		await _check_project()
 		await MapTests.run(self, _check)

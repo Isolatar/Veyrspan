@@ -38,6 +38,11 @@ static func _valid_body(body: Variant, arena: Rect2) -> bool:
 			and is_finite(Vector2(body.speed_cap_mps, body.max_accel_mps2).length_squared()))
 
 
+## Shared by motion and autonomous braking after profile validation.
+static func acceleration_limit(body: Dictionary) -> float:
+	return minf(body.thrust_n / float(body.mass_kg), body.max_accel_mps2)
+
+
 ## Accept only the deployed set of a trusted active encounter. Never retain a
 ## mutable reference to the deployment, profile or initial placement.
 func start(encounter: Dictionary, spawns: Dictionary, arena: Rect2) -> String:
@@ -63,7 +68,7 @@ func start(encounter: Dictionary, spawns: Dictionary, arena: Rect2) -> String:
 			if not _valid_body(spawns.get(id), arena):
 				return "invalid_spawn"
 			var body: Dictionary = spawns[id].duplicate(true)
-			body.accel = minf(body.thrust_n / float(body.mass_kg), body.max_accel_mps2)
+			body.accel = acceleration_limit(body)
 			body.heading_rad = wrapf(body.heading_rad, -PI, PI)
 			body.intervention = ""
 			pending[id] = body
