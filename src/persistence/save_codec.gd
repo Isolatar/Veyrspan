@@ -5,6 +5,7 @@ extends RefCounted
 const World := preload("res://src/core/world_state.gd")
 const Records := preload("res://src/persistence/world_records.gd")
 const Galaxy := preload("res://src/core/galaxy.gd")
+const YardScenario := preload("res://src/sim/shipyard_scenario.gd")
 const MANIFESTS := {1: [], 2: Galaxy.MANIFEST, 3: Galaxy.GENERATED_MANIFEST}
 const TRAVEL_CONTENT := "base:navigation@1"
 const LOGISTICS_CONTENT := "base:logistics@1"
@@ -48,7 +49,10 @@ static func encode(world: World, campaign_id: String) -> Dictionary:
 	if data.world.has("observations"):
 		version = 7
 		manifest.append(SENSOR_CONTENT)
-	if not data.history.is_empty():
+	if data.history.has("yard"):
+		version = 9
+		manifest.append(YardScenario.MANIFEST)
+	elif not data.history.is_empty():
 		data.history.base_schema = str(version)
 		version = 8
 		manifest.append(BATTLE_CONTENT)
@@ -72,7 +76,7 @@ static func decode(text: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not data.get("format") is String or data.format != "veyrspan":
 		return {"error_code": "invalid_format"}
-	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]:
+	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]:
 		return {"error_code": "unsupported_schema"}
 	if data.size() != FIELDS.size() or not data.has_all(FIELDS) or not data.checksum is String:
 		return {"error_code": "invalid_envelope"}
@@ -85,8 +89,14 @@ static func decode(text: String) -> Dictionary:
 		return {"error_code": "checksum_mismatch"}
 	if not data.build_id is String or data.build_id != _build_id():
 		return {"error_code": "incompatible_build"}
+	var yard: bool = data.schema_version == 9
 	var battles: bool = data.schema_version == 8
-	if battles:
+	if yard:
+		if (not data.history is Dictionary or data.history.size() != 2
+				or not data.history.get("battles") is Array or not data.history.get("yard") is Dictionary):
+			return {"error_code": "invalid_history"}
+		data.schema_version = 1
+	elif battles:
 		var history: Variant = data.history
 		if (not history is Dictionary or history.size() != 2 or not history.get("battles") is Array
 				or history.get("base_schema") not in ["1", "2", "3", "4", "5", "6", "7"]):
@@ -108,10 +118,12 @@ static func decode(text: String) -> Dictionary:
 			expected.append(SENSOR_CONTENT)
 	else:
 		expected = MANIFESTS[data.schema_version].duplicate()
-	if battles:
+	if yard:
+		expected.append(YardScenario.MANIFEST)
+	elif battles:
 		expected.append(BATTLE_CONTENT)
 	if not data.content_manifest is Array or data.content_manifest != expected:
 		return {"error_code": "missing_content"}
 	if not valid_campaign_id(data.campaign_id):
 		return {"error_code": "invalid_campaign_id"}
-	return Records.unpack(data, battles)
+	return Records.unpack(data, battles, yard)

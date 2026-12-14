@@ -1,6 +1,7 @@
 extends RefCounted
 ## Shared world records for foundation, fixture and generated campaigns. Only primitive values cross this boundary.
 
+const YardScenario := preload("res://src/sim/shipyard_scenario.gd")
 const Galaxy := preload("res://src/core/galaxy.gd")
 const World := preload("res://src/core/world_state.gd")
 const LOCAL_COORDS := ["x_km", "y_km", "target_x_km", "target_y_km"]
@@ -58,6 +59,14 @@ static func pack(world: World) -> Dictionary:
 				pair[1] = str(pair[1])
 		payload.navigation = nav
 	var history := {}
+	if state.has("yard"):
+		history.yard = state.yard
+		history.battles = []
+		for id in state.yard.balances:
+			state.yard.balances[id] = str(state.yard.balances[id])
+		for move in state.yard.moves:
+			move.after_battles = str(move.after_battles)
+			move.price_cr = str(move.price_cr)
 	if state.has("battles") or (state.has("galaxy") and _extra_fleet_records(records, state.galaxy) != 0):
 		var entries: Array = state.get("battles", [])
 		for entry in entries:
@@ -182,7 +191,7 @@ static func _read_entities(world: World, records: Array) -> bool:
 
 
 ## Consume a freshly parsed document. The caller never passes an active world.
-static func unpack(data: Dictionary, battle_schema: bool = false) -> Dictionary:
+static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: bool = false) -> Dictionary:
 	var state: Variant = data.world
 	var fields := ["next_id", "revision", "committed_ids", "entities"]
 	if data.schema_version >= 2:
@@ -197,7 +206,7 @@ static func unpack(data: Dictionary, battle_schema: bool = false) -> Dictionary:
 		fields.append("local")
 	if data.schema_version == 7:
 		fields.append("observations")
-	if (not battle_schema and not _shape(data.history, [])) or not _shape(state, fields):
+	if (not battle_schema and not yard_schema and not _shape(data.history, [])) or not _shape(state, fields):
 		return {"error_code": "invalid_world"}
 	if not state.entities is Array or not state.committed_ids is Array:
 		return {"error_code": "invalid_world"}
@@ -212,9 +221,23 @@ static func unpack(data: Dictionary, battle_schema: bool = false) -> Dictionary:
 		return {"error_code": "invalid_scheduler"}
 
 	var candidate := World.new(rng.seed.to_int())
-	if not _read_entities(candidate, state.entities):
+	var moves := []
+	if yard_schema:
+		var yard: Dictionary = data.history.yard
+		if (not _shape(yard, ["balances", "moves"]) or not yard.moves is Array
+				or not _shape(yard.balances, YardScenario.CONFIG.balances.keys())
+				or not _convert(yard.balances, YardScenario.CONFIG.balances.keys())
+				or not YardScenario.populate(candidate)):
+			return {"error_code": "invalid_yard"}
+		moves = yard.moves
+		for move in moves:
+			if (not _shape(move, World.Yard.MOVE_FIELDS) or not move.id is String
+					or not move.type is String or not move.payload is Dictionary
+					or not move.hull_id is String or not _convert(move, ["after_battles", "price_cr"])):
+				return {"error_code": "invalid_move"}
+	elif not _read_entities(candidate, state.entities):
 		return {"error_code": "invalid_entities"}
-	var entries: Array = data.history.battles if battle_schema else []
+	var entries: Array = data.history.battles if battle_schema or yard_schema else []
 	for entry in entries:
 		if not entry is Dictionary or not _read_battle(entry.get("result")):
 			return {"error_code": "invalid_history"}
@@ -265,8 +288,14 @@ static func unpack(data: Dictionary, battle_schema: bool = false) -> Dictionary:
 	if battle_schema and entries.is_empty() and extras == 0:
 		return {"error_code": "invalid_history"}
 	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler,
-			rng.states, components, travel, logistics, state.get("local", {}), state.get("observations", {}), entries, catalogue):
+			rng.states, components, travel, logistics, state.get("local", {}), state.get("observations", {}),
+			entries, catalogue, moves):
 		return {"error_code": "invalid_continuation"}
+	if yard_schema:
+		var rebuilt := pack(candidate)
+		if (rebuilt.world.entities != state.entities
+				or candidate.snapshot().yard != data.history.yard):
+			return {"error_code": "yard_mismatch"}
 	return {"error_code": "", "world": candidate, "campaign_id": data.campaign_id}
 
 

@@ -7,3 +7,5 @@ Reserve the `base:` namespace for immutable authored definitions. Keep IDs stabl
 ## Asset provenance
 
 The temporary menu mark (`src/ui/main_menu/mark.svg`) and procedural backdrop (`horizon.gdshader`) were authored for Veyrspan in M01.01. No external game assets are used. The title and button use Godot's built-in font. Review the [engine and bundled asset notices](https://godotengine.org/license/) and clear branding before distribution. Design wireframes remain documentation only.
+
+The [shipyard portraits](../../src/ui/shipyard/hull_portrait.gd) are original procedural drawings authored for Veyrspan in M04.02. They use the existing project backdrop and mark. No third-party art or attribution requirements were added.

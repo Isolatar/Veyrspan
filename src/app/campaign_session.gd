@@ -5,6 +5,7 @@ extends RefCounted
 signal report_ready
 
 const World := preload("res://src/core/world_state.gd")
+const YardScenario := preload("res://src/sim/shipyard_scenario.gd")
 const Generator := preload("res://src/sim/galaxy_generator.gd")
 const Starter := preload("res://src/sim/starter_scenario.gd")
 const Saves := preload("res://src/persistence/save_repository.gd")
@@ -71,7 +72,8 @@ func load_slot(slot: String, expected_id: String) -> Dictionary:
 		return result
 	var candidate: World = result.world
 	result.erase("world")
-	if result.campaign_id != expected_id:
+	if (result.campaign_id != expected_id
+			or (expected_id == YardScenario.ID and candidate.yard_view("player").is_empty())):
 		result.error_code = "unexpected_campaign"
 		return result
 	result.error_code = activate(expected_id, candidate)
@@ -141,6 +143,17 @@ func advance_time(minutes: int) -> Dictionary:
 ## the observer, a stock ledger or hidden chart data from the map.
 func _bulletin() -> Array:
 	return CHARTED_STORMS if _campaign_id == VOYAGE else []
+
+
+func player_yard() -> Dictionary:
+	return _world.yard_view("player") if _world != null else {}
+
+
+func yard_order(kind: String, payload: Dictionary, revision: int) -> Dictionary:
+	if kind not in World.Yard.ACTIONS:
+		return World.Command.rejected(revision, "unknown_command")
+	return submit("player", {"id": "yard_%d" % revision, "actor_id": "player",
+			"type": kind, "expected_revision": revision, "payload": payload})
 
 
 func player_map() -> Dictionary:

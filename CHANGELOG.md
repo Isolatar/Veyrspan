@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M04.02 · Ship ownership and roster
+
+- Added [Haven Shipyard](docs/shipyard.md) to the main menu. Buy, sell and transfer ships between two fleets in an isolated practice session with its own save slot.
+- Added atomic checks for stock, account balances, capacity, legal title, control and encounter locks. Government assignments remain under their original ownership.
+- Added [schema 9](src/persistence/README.md#schema-and-migration-log) for yard history and 82 regression checks. Existing voyage formats and starting funds are unchanged.
+
 ### M04.01 · Ship catalogue and fitting
 
 - Imported eight prototype hulls, twelve weapons and three core systems from the Content Bible. The [catalogue guide](docs/ship-catalogue.md) lists default costs and compatibility assumptions.
