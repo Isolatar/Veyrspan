@@ -39,7 +39,7 @@ godot --headless --path . --script res://tests/validate_content.gd --quit-after 
 godot --headless --path . --script res://tests/run.gd --quit-after 120
 ```
 
-The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 67 save checks, 25 session checks, 67 starter scenario checks, 552 generation checks, 84 navigation checks, 79 logistics checks, 99 local navigation checks, 45 observation and map checks, 25 project and menu checks and 17 campaign input checks. Expect no engine errors and a final `PASS: 1261 checks` with exit code 0.
+The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 67 save checks, 25 session checks, 67 starter scenario checks, 552 generation checks, 84 navigation checks, 79 logistics checks, 99 local navigation checks, 45 observation and map checks, 106 encounter checks, 25 project and menu checks and 17 campaign input checks. Expect no engine errors and a final `PASS: 1367 checks` with exit code 0.
 
 To exercise the core, content registry, persistence and session without importing assets or loading the menu, run the following command from the project root. Save tests need write access to Godot's `user://saves` directory and use unique test slots.
 
@@ -47,7 +47,7 @@ To exercise the core, content registry, persistence and session without importin
 godot --headless --path . --script res://tests/run.gd --quit-after 120 -- --core-only
 ```
 
-Expect `PASS: 1219 checks`, including 100 seeds for each of five [internal presets](docs/galaxy-generation.md). The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, follow the [first trip](docs/command-map.md#first-trip) in a normal window. Check keyboard focus, mouse selection, docking and Exit.
+Expect `PASS: 1325 checks`, including 100 seeds for each of five [internal presets](docs/galaxy-generation.md). The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, follow the [first trip](docs/command-map.md#first-trip) in a normal window. Check keyboard focus, mouse selection, docking and Exit.
 
 ## Windows smoke export
 
@@ -70,7 +70,7 @@ The script runs the suite, exports an unsigned x86-64 release and checks for a n
 | [src/core](src/core/) | World state, identity, ownership, commands, hyperspace, local travel, docking, fleet logistics, sensor observations, campaign clock, scheduling and random streams |
 | [src/content](src/content/) | [Content catalogue schema and validation](docs/content-schema.md) |
 | [src/sim](src/sim/) | [Starter scenario](docs/starter-scenario.md) and [seeded galaxy generation](docs/galaxy-generation.md) |
-| [src/battle](src/battle/) | Future isolated tactical runtime |
+| [src/battle](src/battle/) | [Encounter lifecycle, deployment and reserves](src/battle/README.md) in headless tests |
 | [src/persistence](src/persistence/) | [Versioned snapshots, verified writes and backup recovery](src/persistence/README.md) |
 | [content/base](content/base/) | Authored definitions and assets |
 | [tests](tests/) and [tools](tools/) | GDScript runner and shell verification |

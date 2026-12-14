@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M03.01 · Encounter reservations
+
+- Added [exclusive reservations](src/battle/README.md) and frozen participant snapshots. Reject conflicting orders and campaign replacement while fleets are locked.
+- Apply one configurable deployment limit per side across allied fleets. Keep every remaining ship in reserve. Allow cancellation before activation.
+- Added 106 headless checks for participation, deployment, replay, save boundaries and the Cinder stop. The playable voyage and save formats are unchanged.
+
 ### M02.06 · Command map and sensors
 
 - Start, resume or load a [voyage](docs/command-map.md). Preview waypoints and fuel, change speed, cancel travel, approach a station and dock from the maps.

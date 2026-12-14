@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Encounter := preload("res://src/battle/encounter.gd")
 const Clock := preload("res://src/core/campaign_clock.gd")
 const RandomStreams := preload("res://src/core/random_streams.gd")
 const Travel := preload("res://src/core/hyperspace.gd")
@@ -12,6 +13,8 @@ const Local := preload("res://src/core/local_navigation.gd")
 const Logistics := preload("res://src/core/fleet_logistics.gd")
 const Command := preload("res://src/core/command.gd")
 
+var _encounters: Dictionary[String, Dictionary] = {}
+var _reserved: Dictionary[String, String] = {}
 var _sensors := Sensors.new()
 var _local: Local
 var _logistics: Logistics
@@ -139,6 +142,130 @@ func revision() -> int:
 	return _revision
 
 
+## Only a trusted detector may supply sides and location. Encounter records
+## contain both sides' private data and must never enter a player projection.
+func encounter(id: String) -> Dictionary:
+	return _encounters.get(id, {})
+
+
+func encounter_for(entity_id: String) -> String:
+	return _reserved.get(entity_id, "")
+
+
+func _encounter_guard(command_id: String, expected_revision: int) -> String:
+	if not _setup_complete:
+		return "setup_incomplete"
+	if _clock.is_advancing():
+		return "not_at_boundary"
+	if command_id.is_empty() or command_id.strip_edges() != command_id:
+		return "invalid_command"
+	if _committed_ids.has(command_id):
+		return "duplicate_command"
+	if expected_revision != _revision:
+		return "stale_revision"
+	return ""
+
+
+func _capture_fleets(record: Dictionary) -> String:
+	var allegiance := {}
+	for side in record.sides:
+		for fleet_id in record.sides[side]:
+			if not _is_kind(fleet_id, Kind.FLEET):
+				return "invalid_fleet"
+			if _reserved.has(fleet_id):
+				return "participant_reserved"
+			var fleet: Dictionary = _entities[fleet_id].duplicate(true)
+			var controller: String = fleet.controller_id
+			if allegiance.get(controller, side) != side:
+				return "split_controller"
+			allegiance[controller] = side
+			fleet.side = side
+			fleet.ship_ids = fleet_members(fleet_id)
+			if fleet.ship_ids.is_empty():
+				return "empty_fleet"
+			record.fleets[fleet_id] = fleet
+			for ship_id in fleet.ship_ids:
+				if _reserved.has(ship_id) or record.ships.has(ship_id):
+					return "participant_reserved"
+				var ship: Dictionary = _entities[ship_id].duplicate(true)
+				ship.side = side
+				ship.controller_id = controller
+				record.ships[ship_id] = ship
+	if not _galaxy.is_empty() and record.fleets.has(_galaxy.player.fleet_id):
+		var player: Dictionary = _galaxy.player
+		if (not player.station_id.is_empty() or _system_id() != record.system_id
+				or (_local != null and _local.active()) or _local_state().position_at(now_min()) != record.position_km):
+			return "fleet_unavailable"
+		record.ships[player.ship_id].hull_id = player.hull_id
+	return ""
+
+
+## Detection is transient. Publish the seed, complete snapshot and all locks
+## together only after every participant and guard has passed.
+func reserve_encounter(id: String, system_id: String, position_km: Vector2i, groups: Dictionary,
+		expected_revision: int, expected_min: int, cap: Variant = Encounter.DEFAULT_CAP) -> String:
+	var error := _encounter_guard(id, expected_revision)
+	if not error.is_empty():
+		return error
+	if expected_min != now_min():
+		return "stale_time"
+	if not _is_kind(system_id, Kind.TERRITORY) or not Local.bounded(position_km):
+		return "invalid_location"
+	if not cap is int or cap < 1:
+		return "invalid_cap"
+	var sides := Encounter.sides_for(groups)
+	if sides.is_empty():
+		return "invalid_sides"
+	var record := {"id": id, "system_id": system_id, "position_km": position_km,
+			"tick": now_min(), "cap": cap, "sides": sides, "fleets": {}, "ships": {},
+			"phase": Encounter.DETECTED, "deployment": {}}
+	error = _capture_fleets(record)
+	if not error.is_empty():
+		return error
+	record.battle_seed = draw_random("battles")
+	for participant in record.fleets.keys() + record.ships.keys():
+		_reserved[participant] = id
+	_commit_encounter(id, record, Encounter.RESERVED)
+	return ""
+
+
+## Resolution and result commits require the later validated result service.
+## They cannot be requested by passing a phase name here.
+func advance_encounter(id: String, command_id: String, expected_revision: int, phase: String,
+		selections: Dictionary = {}) -> String:
+	var error := _encounter_guard(command_id, expected_revision)
+	if not error.is_empty():
+		return error
+	if not _encounters.has(id):
+		return "unknown_encounter"
+	var current: Dictionary = _encounters[id]
+	if (phase not in [Encounter.DEPLOYMENT, Encounter.ACTIVE, Encounter.CANCELLED]
+			or not Encounter.allows(current.phase, phase)):
+		return "invalid_transition"
+	var record := current.duplicate()
+	if phase == Encounter.DEPLOYMENT:
+		record.deployment = Encounter.deployment(current, selections)
+		if record.deployment.is_empty():
+			return "invalid_deployment"
+	elif not selections.is_empty():
+		return "invalid_deployment"
+	_commit_encounter(command_id, record, phase)
+	return ""
+
+
+func _commit_encounter(command_id: String, record: Dictionary, phase: String) -> void:
+	if phase == Encounter.CANCELLED:
+		for participant in record.fleets.keys() + record.ships.keys():
+			_reserved.erase(participant)
+		_encounters.erase(record.id)
+	else:
+		record.phase = phase
+		_freeze(record)
+		_encounters[record.id] = record
+	_committed_ids[command_id] = true
+	_revision += 1
+
+
 ## The trusted caller supplies actor_id independently of the submitted envelope.
 func submit(actor_id: String, request: Variant, known_storms: Array = []) -> Dictionary:
 	return _submit(actor_id, request, known_storms, {})
@@ -163,6 +290,11 @@ func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dic
 		return Command.rejected(_revision, "duplicate_command")
 	if request.expected_revision != _revision:
 		return Command.rejected(_revision, "stale_revision")
+
+	var target: Variant = request.payload.get("fleet_id")
+	if (target is String and _reserved.has(target) and _entities[target].kind == Kind.FLEET
+			and _entities[target].controller_id == actor_id):
+		return Command.rejected(_revision, "participant_reserved")
 
 	# Validate the entire batch. Nothing may yield or call out during commit.
 	var event: Dictionary
@@ -580,7 +712,7 @@ func draw_random(stream_name: String) -> int:
 
 
 func can_save() -> bool:
-	return _setup_complete and not _clock.is_advancing()
+	return _setup_complete and not _clock.is_advancing() and _encounters.is_empty()
 
 
 ## The codec only receives detached data. Never persist indexes or scene objects.
@@ -594,6 +726,8 @@ func _canonical_state() -> Dictionary:
 		"committed_ids": _committed_ids, "entities": _entities, "next_id": _next_id,
 		"clock": _clock.snapshot(), "random": _random.snapshot(),
 	}
+	if not _encounters.is_empty():
+		state.encounters = _encounters
 	if not _galaxy.is_empty():
 		state.galaxy = _galaxy
 	if _logistics != null:
