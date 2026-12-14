@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M03.02 · Tactical motion
+
+- Added [60 Hz movement](src/battle/MOTION.md) for deployed ships. Thrust, mass, speed limits and explicit braking govern drift. Facing turns independently.
+- Added predictive avoidance, boundary braking and swept contact stops for ships that cannot manoeuvre clear.
+- Added 64 checks for motion, initial placement, invalid inputs, determinism and campaign isolation. The playable voyage and saves are unchanged.
+
 ### M03.01 · Encounter reservations
 
 - Added [exclusive reservations](src/battle/README.md) and frozen participant snapshots. Reject conflicting orders and campaign replacement while fleets are locked.

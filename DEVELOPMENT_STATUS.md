@@ -1,6 +1,6 @@
 # Development status
 
-**M03.01 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M03.02 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-05) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -8,8 +8,16 @@
 
 | Task | State | Scope |
 | --- | --- | --- |
-| M03.01 | In review | [Encounter reservation and deployment](src/battle/README.md), participant snapshots, shared side caps and reserves. |
-| M03.02 | Next after approval | Fixed-step movement, braking, turning, speed limits and avoidance. |
+| M03.01 | [Merged in PR #14](https://github.com/Isolatar/Veyrspan/pull/14) | [Encounter reservation and deployment](src/battle/README.md), participant snapshots, shared side caps and reserves. |
+| M03.02 | In review | [Tactical motion](src/battle/MOTION.md), braking, turning, speed limits and avoidance. |
+| M03.03 | Next after approval | Fleet, group and ship orders, doctrine precedence, targeting and movement AI. |
+
+## M03.02 verification · 2026-12-14
+
+- Base `3a8fa09`, branch `feat/M03-02-tactical-motion`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,389 checks and the full suite passed 1,431. The five original checksums matched. Windows cross-export succeeded.
+- The [64 motion checks](tests/battle/test_tactical_motion.gd) exercise deployed ships in an active encounter. Equal thrust stopped 1,000 kg and 2,000 kg fixtures at 89.50 m and 179.50 m respectively. Head-on and crossing passes maintained more than 2 m of hull clearance. An unavoidable high-speed crossing stopped at first contact.
+- Source and exported pack produced identical braking, turning and passing traces on Linux. In disposable copies, ignoring mass when braking failed two checks, instant rotation failed three and disabling avoidance failed six. Each run exited 1.
+- Profiles, prediction distances and contact behaviour are provisional. This headless step leaves navigation, campaign saves and input unchanged. No fleet orders, tactical UI, damage or result service is connected.
 
 ## M03.01 verification · 2026-12-14
 
