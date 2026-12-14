@@ -7,8 +7,10 @@ enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 const Clock := preload("res://src/core/campaign_clock.gd")
 const RandomStreams := preload("res://src/core/random_streams.gd")
 const Travel := preload("res://src/core/hyperspace.gd")
+const Logistics := preload("res://src/core/fleet_logistics.gd")
 const Command := preload("res://src/core/command.gd")
 
+var _logistics: Logistics
 var _travel: Travel
 var _clock := Clock.new()
 var _random: RandomStreams
@@ -135,6 +137,17 @@ func revision() -> int:
 
 ## The trusted caller supplies actor_id independently of the submitted envelope.
 func submit(actor_id: String, request: Variant, known_storms: Array = []) -> Dictionary:
+	return _submit(actor_id, request, known_storms, {})
+
+
+## The service supplies the actual accessible inventory independently of the request.
+func resupply(actor_id: String, request: Variant, stock: Dictionary) -> Dictionary:
+	if not request is Dictionary or not request.get("type") is String or request.type != Command.RESUPPLY:
+		return Command.rejected(_revision, "invalid_command")
+	return _submit(actor_id, request, [], stock)
+
+
+func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dictionary) -> Dictionary:
 	if not _setup_complete:
 		return Command.rejected(_revision, "setup_incomplete")
 	var error := Command.validate_envelope(request)
@@ -150,6 +163,15 @@ func submit(actor_id: String, request: Variant, known_storms: Array = []) -> Dic
 	# Validate the entire batch. Nothing may yield or call out during commit.
 	var event: Dictionary
 	match request.type:
+		Command.RESUPPLY:
+			if stock.is_empty():
+				return Command.rejected(_revision, "source_required")
+			error = _resupply(actor_id, request.payload, stock)
+			if not error.is_empty():
+				return Command.rejected(_revision, error)
+			event = {"type": "fleet_resupplied", "entity_ids": [request.payload.fleet_id],
+					"payload": {"command_id": request.id, "source_id": request.payload.source_id,
+							"fuel": request.payload.fuel, "supplies": request.payload.supplies}}
 		Command.SET_COURSE, Command.CANCEL_COURSE:
 			var result := _course_command(actor_id, request, known_storms)
 			if result.has("error_code"):
@@ -191,14 +213,36 @@ func _navigator() -> Travel:
 	return null
 
 
+func _supply_minutes() -> int:
+	return Logistics.supply_minutes(_galaxy.player, _logistics.debt_min if _logistics != null else 0)
+
+
+func _resupply(actor_id: String, payload: Dictionary, stock: Dictionary) -> String:
+	if not payload.get("fleet_id") is String or not payload.get("expected_min") is int:
+		return "invalid_payload"
+	var error := _route_access(actor_id, payload.fleet_id)
+	if not error.is_empty():
+		return error
+	if payload.expected_min != now_min():
+		return "stale_time"
+	if _travel != null and _travel.active():
+		return "in_transit"
+	error = Logistics.transfer(_galaxy.player, stock, payload)
+	if error.is_empty() and _logistics == null:
+		_logistics = Logistics.new()
+	return error
+
+
 func navigation(actor_id: String, fleet_id: String) -> Dictionary:
 	var error := _route_access(actor_id, fleet_id)
 	if not error.is_empty():
 		return {"error_code": error}
 	var nav := _navigator()
-	return {"error_code": "", "position_mly": nav.position_at(now_min()),
-			"arrival_min": nav.eta(), "revision": _revision, "now_min": now_min(),
-			"fuel_micro": _galaxy.player.fuel * Travel.UNIT - nav.debt_at(now_min())}
+	var fuel: int = _galaxy.player.fuel * Travel.UNIT - nav.debt_at(now_min())
+	var status := Logistics.reserves(fuel, _supply_minutes(), _galaxy.player.station_id.is_empty())
+	status.merge({"error_code": "", "position_mly": nav.position_at(now_min()),
+			"arrival_min": nav.eta(), "revision": _revision, "now_min": now_min(), "fuel_micro": fuel})
+	return status
 
 
 func preview_route(actor_id: String, fleet_id: String, points: Variant, known_storms: Array = []) -> Dictionary:
@@ -206,6 +250,9 @@ func preview_route(actor_id: String, fleet_id: String, points: Variant, known_st
 	if not error.is_empty():
 		return {"error_code": error}
 	var plan := _navigator().plan(points, known_storms, now_min(), _galaxy.player.fuel)
+	if plan.has("arrival_min"):
+		plan.supply_cost_min = plan.arrival_min - now_min()
+		plan.projected = Logistics.reserves(plan.reserve_micro, _supply_minutes() - plan.supply_cost_min, true)
 	plan.expected_min = now_min()
 	plan.expected_revision = _revision
 	return plan
@@ -245,6 +292,11 @@ func _course_command(actor_id: String, request: Dictionary, known_storms: Array)
 
 
 func _progress(from_min: int, to_min: int) -> void:
+	if _galaxy.is_empty():
+		return
+	if _logistics == null:
+		_logistics = Logistics.new()
+	_logistics.advance(_galaxy.player, to_min - from_min)
 	if _travel == null or not _travel.active():
 		return
 	_galaxy.player.fuel -= _travel.units_spent(to_min) - _travel.units_spent(from_min)
@@ -336,6 +388,8 @@ func _canonical_state() -> Dictionary:
 	}
 	if not _galaxy.is_empty():
 		state.galaxy = _galaxy
+	if _logistics != null:
+		state.supply_debt_min = _logistics.debt_min
 	if _travel != null:
 		state.navigation = _travel.snapshot()
 	return state
@@ -348,7 +402,7 @@ func campaign_hash() -> String:
 
 ## Close a freshly reconstructed world only after validating its continuation state.
 func finish_restoration(next_id: int, commands: Array, clock: Dictionary, streams: Dictionary,
-		components: Dictionary = {}, travel: Travel = null) -> bool:
+		components: Dictionary = {}, travel: Travel = null, logistics: Logistics = null) -> bool:
 	if _setup_complete or _clock.is_advancing() or next_id < 1 or next_id > _entities.size() + 1:
 		return false
 	for i in range(1, next_id):
@@ -374,6 +428,7 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 		return false
 	_clock = restored_clock
 	_travel = travel
+	_logistics = logistics
 	_next_id = next_id
 	_committed_ids = committed
 	_revision = committed.size()

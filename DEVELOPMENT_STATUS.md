@@ -1,6 +1,6 @@
 # Development status
 
-**M02 is in progress. M02.03 awaits human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M02 is in progress. M02.04 awaits human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-04) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -10,9 +10,17 @@
 | --- | --- | --- |
 | M02.01 | [Merged in PR #8](https://github.com/Isolatar/Veyrspan/pull/8) | Load and validate the [ten-system fixture](docs/starter-scenario.md) and preserve the campaign on disk. |
 | M02.02 | [Merged in PR #9](https://github.com/Isolatar/Veyrspan/pull/9) | [Seeded systems and bodies](docs/galaxy-generation.md), authored factions and validated starting conditions. |
-| M02.03 | In review | [Free-coordinate travel](docs/hyperspace.md), storm estimates, arrival, cancellation and save continuation. |
-| M02.04 | Next after approval | Fuel and supply accounting, low reserves, stranded state and resupply hook. |
-| M02.05–06 | Pending | Local movement, docking, encounters, observer projections and map controls. |
+| M02.03 | [Merged in PR #10](https://github.com/Isolatar/Veyrspan/pull/10) | [Free-coordinate travel](docs/hyperspace.md), storm estimates, arrival, cancellation and save continuation. |
+| M02.04 | In review | [Fleet logistics](docs/fleet-logistics.md), low reserves, stranding and resupply. |
+| M02.05 | Next after approval | Local movement, docking and service access, spatial encounter detection. |
+| M02.06 | Pending | Sensor observations, observer projections, route preview and map controls. |
+
+## M02.04 verification · 2026-12-14
+
+- Base `8a3eed4`, branch `feat/M02-04-fleet-logistics`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,075 checks. The full suite passed 1,100. All five originals matched their checksums and the Windows cross-export succeeded.
+- The [79 logistics checks](tests/sim/test_fleet_logistics.gd) include 1,000 short routes with a reload. Together they used 3 fuel over 1 LY and 1,000 minutes of upkeep. Discarding supply remainders in a disposable checkout failed 20 checks and exited 1.
+- The 20 LY test exhausted the tank exactly. A transfer of 9 fuel and 2 supplies restored 3 LY of clear-space range. Failed transfers left both balances unchanged. Replaying after reload could not debit stock twice.
+- [Schema 5](src/persistence/README.md#schema-and-migration-log) retains fractional upkeep. Older fixtures are unchanged. The trusted caller supplies and owns the source inventory. Docked upkeep, advisory supply exhaustion and warnings at 2 LY or 2 supply days are provisional. No live rescue service, market or map UI is included.
 
 ## M02.03 verification · 2026-12-14
 

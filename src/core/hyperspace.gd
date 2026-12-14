@@ -2,10 +2,11 @@ extends RefCounted
 ## Single Kestrel course. Coordinates use milli-LY, distances and costs use millionths.
 ## Store the departure anchor and integrate from it, independently of frame or tick size.
 
-const UNIT := 1000000
+const Logistics := preload("res://src/core/fleet_logistics.gd")
+const UNIT := Logistics.FUEL_UNIT
 const MLY_PER_LY := 1000
 const MIN_PER_LY := 60
-const FUEL_PER_LY := 3
+const FUEL_PER_LY := Logistics.FUEL_PER_LY
 const MAX_COORD := 1000000000
 const MAX_POINTS := 32
 const MAX_CELLS := 256

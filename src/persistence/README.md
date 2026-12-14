@@ -51,7 +51,23 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
-**Version 4 · M02.03** starts on the first accepted [course](../../docs/hyperspace.md).
+**Version 5 · M02.04** records [supply upkeep](../../docs/fleet-logistics.md)
+after the first positive time advance or successful transfer in a galaxy.
+Append `base:logistics@1` after the starter, optional generation and optional
+navigation entries. A docked fleet has a valid station ID and no navigation
+record. A fleet in space retains the schema 4 navigation contract.
+`world.supply_debt_min` is a canonical decimal string from 0 through 1,439.
+It cannot exceed the current minute and must be zero for an empty hold.
+The [reference flight](../../tests/fixtures/saves/v5.json) has used 91 minutes
+of its current supply. The command replay guard includes deliveries.
+
+Loading schemas 2–4 starts upkeep with zero elapsed minutes on the current
+item. Do not bill historical time. Opening or immediately re-saving an
+old slot leaves its encoding unchanged. Use a new slot after advancing if
+an older build must still be able to read the original. Schema 1 contains
+no galaxy and receives no upkeep.
+
+**Version 4 · M02.03** stores the first [course](../../docs/hyperspace.md) if upkeep has yet to start.
 Append `base:navigation@1` to the fixed or generated manifest. An undocked
 player has an empty station ID. Store the departure coordinates, fractional
 fuel owed at departure, start minute, waypoint pairs and intersected known
@@ -60,8 +76,7 @@ spent. Rebuild the legs, check capacity, effective balance and the one
 matching arrival deadline before adoption. The [mid-flight fixture](../../tests/fixtures/saves/v4.json)
 shows a turn still ahead. After cancellation or arrival the anchor becomes
 the current position, the start minute is −1 and both lists are empty.
-The remainder persists. Schemas 1–3 keep their prior encodings until first
-departure. Older builds cannot read schema 4. Keep a pre-flight slot if
+The remainder persists. Older builds cannot read schema 4. Keep a pre-flight slot if
 you need to return to them.
 
 **Version 3 · M02.02** adds `world.galaxy.preset_id` and a `star_class`
@@ -102,7 +117,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 5.
+Reject unknown versions, including 0 and 6.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

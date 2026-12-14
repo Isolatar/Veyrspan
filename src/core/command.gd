@@ -1,6 +1,7 @@
 extends RefCounted
 ## Value-only command boundary. No state lookups, callbacks or mutation.
 
+const RESUPPLY := "resupply"
 const SET_COURSE := "set_course"
 const CANCEL_COURSE := "cancel_course"
 const ASSIGN_SHIPS := "assign_ships"

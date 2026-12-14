@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M02.04 · Fleet logistics
+
+- Charge one supply per campaign day, preserving partial use through travel, stops, clock changes and saves.
+- Added [current and projected reserves](docs/fleet-logistics.md), low fuel and supply warnings, a stranded state and a trusted transfer from finite stock.
+- Added schema 5 and 79 logistics checks. Existing galaxy saves begin upkeep on their next advance without retroactive consumption.
+
 ### M02.03 · Hyperspace routes
 
 - Preview and commit [direct courses or manual waypoints](docs/hyperspace.md) for the starter Kestrel. Known storm crossings affect estimated fuel.

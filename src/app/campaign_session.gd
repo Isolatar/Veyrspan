@@ -75,6 +75,13 @@ func submit(actor_id: String, request: Variant, known_storms: Array = []) -> Dic
 	return _world.submit(actor_id, request, known_storms)
 
 
+## Service-only transfer. Views cannot supply the inventory.
+func resupply(actor_id: String, request: Variant, stock: Dictionary) -> Dictionary:
+	if _world == null:
+		return World.Command.rejected(0, "no_campaign")
+	return _world.resupply(actor_id, request, stock)
+
+
 func preview_route(actor_id: String, fleet_id: String, points: Variant, known_storms: Array = []) -> Dictionary:
 	if _world == null:
 		return {"error_code": "no_campaign"}

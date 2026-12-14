@@ -79,6 +79,11 @@ The [hyperspace planner](hyperspace.gd) computes free-coordinate routes.
 Only the controller may preview or change the course. See the
 [units, example and provisional assumptions](../../docs/hyperspace.md).
 
+[Fleet logistics](fleet_logistics.gd) charges upkeep at clock boundaries
+and calculates effective reserves. Navigation and route previews expose
+[range, supply coverage, warnings and stranding](../../docs/fleet-logistics.md).
+The resupply hook requires a separate trusted inventory and a stopped fleet.
+
 ## Campaign time and scheduled work
 
 `WorldState.new(seed)` starts at minute zero on 1 January 2180, 00:00,
