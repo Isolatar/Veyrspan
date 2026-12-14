@@ -188,8 +188,10 @@ static func _persistence(check: Callable) -> void:
 	world.submit("player", request, STORM)
 	world.advance_time(91)
 	var golden := FileAccess.get_file_as_string(GOLDEN).strip_edges()
-	check.call(Codec.encode(world, "travel").text == golden, "Schema 4 mid-storm fixture")
-	var loaded := Codec.decode(golden)
+	var legacy := Codec.decode(golden)
+	check.call(legacy.error_code.is_empty() and Codec.encode(legacy.world, "travel").text == golden,
+			"Schema 4 mid-storm fixture stays byte stable before the clock advances")
+	var loaded := Codec.decode(Codec.encode(world, "travel").text)
 	check.call(loaded.error_code.is_empty() and world.campaign_hash() == loaded.world.campaign_hash(),
 			"Restore the in-flight hash")
 	var copy: World = loaded.world

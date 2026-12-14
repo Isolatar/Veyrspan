@@ -18,6 +18,9 @@ ticks, loads or ends a campaign. Exit still quits the process.
   actor and known storm cells. `navigation(actor_id, fleet_id)` returns
   the current position, arrival and fuel. `advance_time(minutes)` advances
   the campaign explicitly and returns scheduled events and backlog status.
+- A trusted service can call [`resupply(actor_id, request, stock)`](../../docs/fleet-logistics.md#exercise-a-rescue-transfer)
+  with an authorised, mutable inventory. Keep source access and storage in
+  the service. Only the fleet balance and command history belong to the session.
 - `save_slot(slot)` uses the active identity. `load_slot(slot, expected_id)`
   checks a fresh [repository result](../persistence/README.md) against the
   selected campaign. Inspect `error_code` before using the returned metadata.

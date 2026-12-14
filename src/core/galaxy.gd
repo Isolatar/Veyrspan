@@ -6,9 +6,9 @@ const Layout := preload("res://src/core/galaxy_layout.gd")
 const GENERATED_MANIFEST := ["base:starter@1", "base:generation@1"]
 const MANIFEST := ["base:starter@1"]
 const HULL := "base:frigate_patrol"
-const CARGO_CAPACITY := 40
-const FUEL_CAPACITY := 60
-const FUEL_PER_LY := World.Travel.FUEL_PER_LY
+const CARGO_CAPACITY := World.Logistics.CARGO_CAPACITY
+const FUEL_CAPACITY := World.Logistics.FUEL_CAPACITY
+const FUEL_PER_LY := World.Logistics.FUEL_PER_LY
 const GROUPS := {
 	"factions": ["id", "definition_id", "name"],
 	"systems": ["id", "name", "x_ly", "y_ly", "role"],

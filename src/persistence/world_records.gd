@@ -38,6 +38,8 @@ static func pack(world: World) -> Dictionary:
 			"revision": str(state.revision), "committed_ids": commands}
 	if state.has("galaxy"):
 		payload.galaxy = Galaxy.for_save(state.galaxy)
+	if state.has("supply_debt_min"):
+		payload.supply_debt_min = str(state.supply_debt_min)
 	if state.has("navigation"):
 		var nav: Dictionary = state.navigation
 		for key in NAV_COUNTERS:
@@ -159,8 +161,11 @@ static func unpack(data: Dictionary) -> Dictionary:
 	var fields := ["next_id", "revision", "committed_ids", "entities"]
 	if data.schema_version >= 2:
 		fields.append("galaxy")
-	if data.schema_version == 4:
+	var in_space: bool = data.schema_version == 4 or (data.schema_version == 5 and state.has("navigation"))
+	if in_space:
 		fields.append("navigation")
+	if data.schema_version == 5:
+		fields.append("supply_debt_min")
 	if not _shape(data.history, []) or not _shape(state, fields):
 		return {"error_code": "invalid_world"}
 	if not state.entities is Array or not state.committed_ids is Array:
@@ -180,20 +185,29 @@ static func unpack(data: Dictionary) -> Dictionary:
 		return {"error_code": "invalid_entities"}
 	var components := {}
 	var travel: World.Travel
+	var logistics: World.Logistics
 	if data.schema_version >= 2:
-		var generated: bool = data.schema_version == 3 or (data.schema_version == 4
+		var generated: bool = data.schema_version == 3 or (data.schema_version >= 4
 				and state.galaxy is Dictionary and state.galaxy.has("preset_id"))
 		var issue := Galaxy.parse(state.galaxy, true, generated)
 		if issue.is_empty():
-			issue = Galaxy.validate(candidate, state.galaxy, data.schema_version == 4)
+			issue = Galaxy.validate(candidate, state.galaxy, in_space)
 		if not issue.is_empty():
 			return issue
 		components = state.galaxy
-	if data.schema_version == 4:
+	if data.schema_version == 5:
+		if (not _convert(state, ["supply_debt_min"]) or state.supply_debt_min < 0
+				or state.supply_debt_min >= World.Logistics.MIN_PER_SUPPLY
+				or state.supply_debt_min > data.scheduler.now_min
+				or (components.player.supplies == 0 and state.supply_debt_min != 0)):
+			return {"error_code": "invalid_logistics"}
+		logistics = World.Logistics.new()
+		logistics.debt_min = state.supply_debt_min
+	if in_space:
 		travel = _read_travel(state.navigation, data.scheduler.now_min, components.player.fuel)
 		if travel == null:
 			return {"error_code": "invalid_navigation"}
 	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler,
-			rng.states, components, travel):
+			rng.states, components, travel, logistics):
 		return {"error_code": "invalid_continuation"}
 	return {"error_code": "", "world": candidate, "campaign_id": data.campaign_id}
