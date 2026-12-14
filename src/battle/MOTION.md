@@ -29,7 +29,7 @@ The [fixture](../../tests/battle/test_tactical_motion.gd) supplies ships `a` and
 | `max_accel_mps2`, `speed_cap_mps` | Positive limits on acceleration and speed magnitudes. |
 | `turn_rate_rad_s`, `radius_m` | Positive angular speed limit and clearance radius. |
 
-A successful `step(expected_tick, requests)` advances one 60 Hz tick. Submit integer ticks in order. Empty inputs coast. A request can specify a world-space `thrust_n` vector or `brake = true`, plus an optional `heading_rad`. These are internal controller inputs. Player piloting, fleet orders and target selection have no entry point here. Invalid batches and stale ticks return an error string without advancing any ship. Snapshots are read-only and private to the battle runtime.
+A successful `step(expected_tick, requests)` advances one 60 Hz tick. Submit integer ticks in order. Empty inputs coast. A request can specify a world-space `thrust_n` vector or `brake = true`, plus an optional `heading_rad`. These are internal controller inputs. Only the [order book](ORDERS.md) and trusted tests should drive this interface. Keep player input above this layer. Invalid batches and stale ticks return an error string without advancing any ship. Snapshots are read-only and private to the battle runtime.
 
 ## Integration and safety
 
@@ -47,4 +47,4 @@ Run the [core tests](../../README.md#headless-checks) without importing assets. 
 | 1,000 kg | 20 m/s² | 180 | 90 m | 89.50 m |
 | 2,000 kg | 10 m/s² | 360 | 180 m | 179.50 m |
 
-The 60 Hz rate, example profiles, avoidance parameters and contact response are provisional. The content bible leaves mass, thrust and geometry open. These fixtures set no production hull values. Dense groups can still require many neighbour checks. Formation planning, collision damage, tactical screens and combat time controls remain outside M03.02. The campaign save contract is unchanged.
+The 60 Hz rate, example profiles, avoidance parameters and contact response are provisional. The content bible leaves mass, thrust and geometry open. These fixtures set no production hull values. Dense groups can still require many neighbour checks. Advanced formation templates, collision damage, tactical screens and combat time controls remain outside M03.02. The campaign save contract is unchanged.

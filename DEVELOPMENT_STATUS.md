@@ -1,6 +1,6 @@
 # Development status
 
-**M03.02 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M03.03 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-05) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -9,8 +9,16 @@
 | Task | State | Scope |
 | --- | --- | --- |
 | M03.01 | [Merged in PR #14](https://github.com/Isolatar/Veyrspan/pull/14) | [Encounter reservation and deployment](src/battle/README.md), participant snapshots, shared side caps and reserves. |
-| M03.02 | In review | [Tactical motion](src/battle/MOTION.md), braking, turning, speed limits and avoidance. |
-| M03.03 | Next after approval | Fleet, group and ship orders, doctrine precedence, targeting and movement AI. |
+| M03.02 | [Merged in PR #15](https://github.com/Isolatar/Veyrspan/pull/15) | [Tactical motion](src/battle/MOTION.md), braking, turning, speed limits and avoidance. |
+| M03.03 | In review | [Order precedence](src/battle/ORDERS.md), controller-scoped targeting and autonomous movement. |
+| M03.04 | Next after approval | Hardpoints, firing arcs, range, projectiles and layered damage. |
+
+## M03.03 verification · 2026-12-14
+
+- Base `31ff8dd`, branch `feat/M03-03-fleet-orders`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,476 checks. The full suite passed 1,518. Five original checksums matched. Windows cross-export succeeded.
+- The [87 order checks](tests/battle/test_fleet_orders.gd) cover command authority, stale orders, observer isolation, escort and range keeping. A 20-ship replay with reversed group input produced the same controller view. Two autonomous ships held 2.50 m of hull clearance and resumed their original orders.
+- Source and exported pack on Linux produced identical traces for override release, safety interruption and contact loss. In disposable copies, putting group orders first failed three checks, exposing hidden contacts failed four, and suppressing interruption feedback failed one. Each run exited 1.
+- Groups are fixed at setup. A trusted simulation caller supplies live contacts. Doctrine values are provisional. No tactical UI, firing, damage or retreat resolution is connected. Campaign saves are unchanged.
 
 ## M03.02 verification · 2026-12-14
 

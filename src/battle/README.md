@@ -33,7 +33,7 @@ error = world.advance_encounter("first", "withdraw", world.revision(), "cancelle
 | Active | The initial plan is fixed. A phase request cannot cancel, fabricate a result or release locks. End active tests by discarding their isolated world. |
 | Cancelled | Before activation, release this encounter's locks and remove its record. Retain the accepted IDs and consumed random draw for deterministic continuation. |
 
-The [state graph](encounter.gd) also specifies active → resolved → committed → closed. Only a future validated result service can drive that path. The [motion runtime](MOTION.md) uses the deployed ship IDs from the active snapshot. Reinforcement, time controls, outcome processing and battle screens belong to later tasks.
+The [state graph](encounter.gd) also specifies active → resolved → committed → closed. Only a future validated result service can drive that path. The [motion runtime](MOTION.md) uses the deployed ship IDs from the active snapshot. The [order book](ORDERS.md) directs those ships through fleet, group and individual orders. Reinforcement, time controls, outcome processing and battle screens belong to later tasks.
 
 ## Allocation policy
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M03.03 · Fleet orders and movement AI
+
+- Added [fleet, group and individual orders](src/battle/ORDERS.md). Clearing an override restores the latest broader instruction. Safety interruptions retain the underlying order and report why it paused and when it resumed.
+- Added controller-specific contact lists, target selection, formation movement, escort and range keeping. A ship brakes when its explicit target disappears.
+- Added 87 checks, including a 20-ship replay. The campaign, save format and playable interface are unchanged.
+
 ### M03.02 · Tactical motion
 
 - Added [60 Hz movement](src/battle/MOTION.md) for deployed ships. Thrust, mass, speed limits and explicit braking govern drift. Facing turns independently.
