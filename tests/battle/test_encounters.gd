@@ -224,7 +224,7 @@ static func _contact(check: Callable) -> void:
 	var data: Dictionary = Session.Starter.read_template().data
 	Session.Starter._populate(world, data)
 	_fleet(world, "test_patrol", data.hostile.id, 3)
-	world.finish_setup(data)
+	world.finish_setup(data, Session.Starter.Galaxy.starting_catalogue().registry)
 	var session := Session.new()
 	session.activate("contact", world)
 	var groups := {"blue": ["player_fleet"], "red": ["test_patrol"]}
@@ -243,6 +243,9 @@ static func _contact(check: Callable) -> void:
 	check.call(world.reserve_encounter("detect", system, position, groups, 2, 889) == ""
 			and world.encounter("detect").ships[data.player.ship_id].hull_id == data.player.hull_id,
 			"Reserve the stopped fleet at first contact")
+	var installed: Dictionary = world.encounter("detect").ships[data.player.ship_id].installed
+	check.call(installed == world.ship_fit(data.player.ship_id) and installed.size() == 6 and installed.is_read_only(),
+			"Encounter captures the complete immutable Kestrel fit")
 	var chart := JSON.stringify(session.player_map())
 	check.call(not chart.contains("test_patrol") and not chart.contains("battle_seed")
 			and not chart.contains("deployment"), "Private participant records stay out of projections")

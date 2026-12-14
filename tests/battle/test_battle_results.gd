@@ -18,7 +18,7 @@ static func cinder(session: Session, defeat: bool = false) -> Dictionary:
 	var data: Dictionary = Session.Starter.read_template().data
 	Session.Starter._populate(world, data)
 	Encounters._fleet(world, "test_patrol", data.hostile.id, 3)
-	world.finish_setup(data)
+	world.finish_setup(data, Session.Starter.Galaxy.starting_catalogue().registry)
 	session.activate("contact", world)
 	session.player_order("set_course", {"waypoints_mly": [Vector2i(7000, 13000)]}, 0, 0)
 	session.advance_time(886)

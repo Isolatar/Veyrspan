@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M04.01 · Ship catalogue and fitting
+
+- Imported eight prototype hulls, twelve weapons and three core systems from the Content Bible. The [catalogue guide](docs/ship-catalogue.md) lists default costs and compatibility assumptions.
+- Added detached previews and rejection of incompatible slots, duplicate assignments, missing references and fitting or power overruns. Failed imports preserve the previous catalogue.
+- Applied the Kestrel default fit to starter and generated campaigns, restored it from existing hull IDs and included its slot map in encounter snapshots. Added 97 checks and included the catalogue in Windows exports. Save formats remain unchanged.
+
 ### M03.07 · Tactical command
 
 - Added [Fleet drill](docs/tactical-command.md) to the main menu. Command 20 ships against 20, pause to issue orders and inspect the after-action report without changing your voyage.

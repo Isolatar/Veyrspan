@@ -42,3 +42,14 @@ func ids() -> Array[String]:
 ## Return a detached copy, including nested lines. Unknown IDs return an empty dictionary.
 func definition(id: String) -> Dictionary:
 	return _definitions.get(id, {}).duplicate(true)
+
+
+## Detached previews. A draft may leave weapon slots empty. Authored defaults
+## must fill every slot, including the core systems.
+func preview_fit(hull_id: String, lines: Variant) -> Dictionary:
+	return Validation.Fitting.preview(_definitions, hull_id, lines, false)
+
+
+func default_fit(hull_id: String) -> Dictionary:
+	var hull: Dictionary = _definitions.get(hull_id, {})
+	return Validation.Fitting.preview(_definitions, hull_id, hull.get("default_fit"), true)

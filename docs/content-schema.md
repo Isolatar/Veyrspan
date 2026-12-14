@@ -1,8 +1,7 @@
 # Content catalogue · schema 1
 
-M01.05 validates trusted JSON fixtures without creating a world. The two
-record kinds below exercise identity, quantity and reference rules. No
-production prices, recipes, equipment, starting fleets or markets are defined.
+The registry validates trusted JSON content without creating a world. It supports
+cargo fixtures and the [prototype ship catalogue](ship-catalogue.md).
 
 [Valid sample](../tests/fixtures/content/valid.json) · [Invalid sample](../tests/fixtures/content/invalid.json) · [Registry](../src/content/content_registry.gd) · [Tests](../tests/content/test_content_registry.gd)
 
@@ -41,10 +40,10 @@ All common fields are required. Unknown fields are errors.
 | --- | --- |
 | `schema` | Numeric version 1 |
 | `id` | Unique across all kinds in the catalogue. Use `namespace:local_id`. Each part begins with a lowercase ASCII letter followed by lowercase letters, digits or underscores. Reserve `base:` for first-party content and use `fixture:` for examples. |
-| `kind` | `commodity` or `cargo_manifest` |
+| `kind` | `commodity`, `cargo_manifest`, `hull`, `weapon` or `system` |
 | `name_key`, `description_key` | Localisation keys with at least two dot-separated parts using the same character rules as ID parts. Translation availability is outside this check. |
-| `stage` | `fixture` |
-| `status` | `placeholder` |
+| `stage` | `fixture` for cargo data, `prototype` for ship data |
+| `status` | `placeholder` for cargo data, `provisional` for ship data |
 
 A commodity has only the common fields. A cargo manifest additionally requires
 a nonempty `items` array. Each line contains exactly two fields.

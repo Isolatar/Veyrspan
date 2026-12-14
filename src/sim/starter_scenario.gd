@@ -61,7 +61,11 @@ static func assemble(world: World, data: Dictionary) -> Dictionary:
 	var neighbour := _check_opening(world, data)
 	if neighbour.has("error_code"):
 		return neighbour
-	world.finish_setup(data)
+	var catalogue := Galaxy.starting_catalogue()
+	if not catalogue.error_code.is_empty():
+		return catalogue
+	if not world.finish_setup(data, catalogue.registry):
+		return Galaxy.error("invalid_setup", "player")
 	return {"error_code": "", "world": world, "neighbour": neighbour}
 
 

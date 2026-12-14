@@ -1,8 +1,21 @@
 # Development status
 
-**M03.07 is in review.** M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M04.01 is in review.** M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
-[Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-05) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
+[Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-06) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
+
+## Ship and fleet management
+
+| Task | State | Scope |
+| --- | --- | --- |
+| M04.01 | In review | [Prototype catalogue and fit validation](docs/ship-catalogue.md), default Kestrel equipment at start and reload. |
+| M04.02 | Next after approval | Ship purchases, sales, transfers, ownership and fleet roster. |
+
+## M04.01 verification · 2026-12-14
+
+- Base `166320b`, branch `feat/M04-01-ship-catalogue`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,855 checks and the full suite passed 1,932. All five design originals matched. Windows x86-64 cross-export succeeded.
+- [96 catalogue checks](tests/content/test_ship_fitting.gd) cover the source tables, slot compatibility, draft isolation, exact limits, atomic rejection, new campaigns and byte-identical save fixtures for schemas 2–8. An additional [encounter check](tests/battle/test_encounters.gd) verifies the locked Kestrel fit.
+- Source and the exported pack on Linux resolved identical slot maps and budget totals for all eight hulls, then saved and reloaded the same starter fit. Kestrel uses 20 of 35 fitting and 40 of 100 power. The [prototype assumptions](docs/ship-catalogue.md#prototype-assumptions) need review before M04.02.
 
 ## Tactical combat foundation
 
@@ -14,14 +27,14 @@
 | M03.04 | [Merged in PR #17](https://github.com/Isolatar/Veyrspan/pull/17) | [Tactical damage](src/battle/COMBAT.md), hardpoints, arcs, range, beams, pulses and layered ship condition. |
 | M03.05 | [Merged in PR #18](https://github.com/Isolatar/Veyrspan/pull/18) | [Battle flow](src/battle/FLOW.md), withdrawal, reinforcement, tactical outcomes and separate clocks. |
 | M03.06 | [Merged in PR #19](https://github.com/Isolatar/Veyrspan/pull/19) | [Committed results](src/battle/RESULTS.md), bounded campaign time, after-action UI, save schema 8 and basic delegation. |
-| M03.07 | In review | [Fleet drill](docs/tactical-command.md), selection, contextual orders, pause, feedback and 20 ships per side. |
+| M03.07 | [Merged in PR #20](https://github.com/Isolatar/Veyrspan/pull/20) | [Fleet drill](docs/tactical-command.md), selection, contextual orders, pause, feedback and 20 ships per side. |
 
 ## M03.07 verification · 2026-12-14
 
 - Base `a18b204`, branch `feat/M03-07-tactical-command`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,758 checks. The full suite passed 1,835. All five design originals matched. Windows x86-64 cross-export succeeded.
 - [31 drill checks](tests/battle/test_fleet_drill.gd) cover atomic selection, contact privacy, order priority, confirmation and matching 1× and 4× reports after settlement and reload. [23 UI checks](tests/ui/test_tactical_command.gd) exercise viewport input, withdrawal and return to an unchanged voyage.
 - [Frame times and AI observations](docs/tactical-command.md#reference-run--2026-12-14) cover 1,097 ticks through the report. At full strength the software renderer recorded a 22.017 ms median and a 29.224 ms 95th percentile. Hardware GPU performance remains unverified.
-- Await human review of the drill and the M03 gate, including the [controlled tactical and delegated tests](tests/battle/test_battle_results.gd). M04.01 remains pending milestone acceptance.
+- [PR #20](https://github.com/Isolatar/Veyrspan/pull/20) merged after hosted Linux and Windows checks, including the [controlled tactical and delegated tests](tests/battle/test_battle_results.gd).
 
 ## M03.06 verification · 2026-12-14
 

@@ -54,8 +54,7 @@ Hearth and Pale Orchard are 5 LY apart. At the proposed 3 fuel per LY,
 a direct hazard-free leg needs 15 of the 60 starting fuel. The loader checks
 a distinct safe system within 8 LY using squared Euclidean distance and
 available fuel. It spends nothing and creates no lanes. Market flags and
-roles describe fixture intent. Routing and consumption arrive in M02.03–04,
-fitting in M04.01 and funded contracts in M07.
+roles describe fixture intent. The [default Kestrel fit](ship-catalogue.md) resolves at setup and on reload. Funded contracts remain scheduled for M07.
 
 ## Data contract
 

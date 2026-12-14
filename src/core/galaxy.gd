@@ -2,6 +2,8 @@ extends RefCounted
 ## Primitive scenario components. Ownership and membership live in WorldState alone.
 
 const World := preload("res://src/core/world_state.gd")
+const Registry := preload("res://src/content/content_registry.gd")
+const SHIPS := "res://content/base/ships.json"
 const Layout := preload("res://src/core/galaxy_layout.gd")
 const GENERATED_MANIFEST := ["base:starter@1", "base:generation@1"]
 const MANIFEST := ["base:starter@1"]
@@ -24,6 +26,20 @@ const FACTIONS := ["base:directorate", "base:consortium", "base:alliance"]
 
 static func error(code: String, path: String) -> Dictionary:
 	return {"error_code": code, "path": path}
+
+
+## The starter manifest has one immutable fit per hull. Resolve it only
+## when building a candidate campaign, never during a simulation step.
+static func starting_catalogue() -> Dictionary:
+	var registry := Registry.new()
+	var issues := registry.load_file(SHIPS)
+	if not issues.is_empty():
+		return error("invalid_ship_catalogue", SHIPS + " " + issues[0].path)
+	var hull := registry.definition(HULL)
+	if (hull.get("kind") != "hull" or hull.crew != 40 or hull.cargo != CARGO_CAPACITY
+			or hull.fuel_per_ly != FUEL_PER_LY or hull.supplies_per_day != 1):
+		return error("invalid_starter_hull", HULL)
+	return {"error_code": "", "registry": registry}
 
 
 ## The source uses integer JSON quantities. Saves use exact decimal strings.

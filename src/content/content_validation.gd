@@ -1,6 +1,14 @@
 extends RefCounted
 ## One staging area per load. Index the whole catalogue before resolving references.
 
+const Fitting := preload("res://src/content/ship_fitting.gd")
+const SHIP_COMMON := ["display_name", "assets", "prerequisites"]
+const SHIP_FIELDS := {
+	"hull": ["hull_class", "role", "hull_hp", "crew", "cargo", "fuel_per_ly", "supplies_per_day",
+			"price_cr", "fit_budget", "power_budget", "slots", "default_fit"],
+	"weapon": ["size", "family", "damage", "cycle_ms", "range_m", "fit", "power"],
+	"system": ["slot", "fit", "power"],
+}
 const FIELDS := ["schema", "id", "kind", "name_key", "description_key", "stage", "status"]
 const ITEM_FIELDS := ["commodity_id", "quantity"]
 const MAX_SAFE_INTEGER := 9007199254740991
@@ -50,6 +58,16 @@ func parse(text: String, source: String) -> void:
 		if records[i] is Dictionary:
 			_validate_record(records[i], "$[%d]" % i)
 
+	# Resolve only after every equipment record is typed. A malformed
+	# reference must never be used in arithmetic or published to the registry.
+	if errors.is_empty():
+		for i in records.size():
+			var row: Dictionary = records[i]
+			if row.kind == "hull":
+				var fit := Fitting.preview(definitions, row.id, row.default_fit, true)
+				if not fit.error_code.is_empty():
+					_error("$[%d].default_fit" % i + fit.path, fit.error_code, fit.message)
+
 
 func _valid_id(value: Variant) -> bool:
 	return value is String and _id_pattern.search(value) != null
@@ -62,16 +80,27 @@ func _validate_record(row: Dictionary, path: String) -> void:
 		return
 	row.schema = 1
 	var kind: Variant = row.get("kind")
-	if kind not in ["commodity", "cargo_manifest"]:
-		_error(path + ".kind", "unknown_kind", "Expected commodity or cargo_manifest.")
+	if not kind is String or (kind not in ["commodity", "cargo_manifest"] and not SHIP_FIELDS.has(kind)):
+		_error(path + ".kind", "unknown_kind", "Unsupported definition kind.")
 		return
+	var fields := FIELDS.duplicate()
+	if kind == "cargo_manifest":
+		fields.append("items")
+	elif SHIP_FIELDS.has(kind):
+		fields.append_array(SHIP_COMMON)
+		fields.append_array(SHIP_FIELDS[kind])
+		if kind == "system" and row.get("slot") is String and row.slot == "shield":
+			fields.append("arc_deg")
 	for key in row:
-		if key not in FIELDS and not (kind == "cargo_manifest" and key == "items"):
+		if key not in fields:
 			_error(path + "." + key, "unknown_field", "Unexpected field for %s." % kind)
 	for field in ["name_key", "description_key"]:
 		var value: Variant = row.get(field)
 		if not value is String or _key_pattern.search(value) == null:
 			_error(path + "." + field, "invalid_key", "Expected a dotted localisation key.")
+	if SHIP_FIELDS.has(kind):
+		_validate_ship(row, path)
+		return
 	if not row.get("stage") is String or row.stage != "fixture":
 		_error(path + ".stage", "invalid_stage", "Only fixture-stage data is supported.")
 	if not row.get("status") is String or row.status != "placeholder":
@@ -112,3 +141,74 @@ func _validate_items(items: Variant, path: String) -> void:
 					"Expected whole units between 0 and %d." % MAX_SAFE_INTEGER)
 		else:
 			line.quantity = int(amount)
+
+
+## Bound individual values and slot counts so sums stay exact even for
+## oversized inputs. Zero is reserved for included drive/reactor systems.
+func _points(row: Dictionary, path: String, field: String, minimum: int = 1, maximum: int = 1000000000) -> void:
+	var n: Variant = row.get(field)
+	if not n is float or not is_finite(n) or n < minimum or n > maximum or n != floorf(n):
+		_error(path + "." + field, "invalid_points", "Expected an integer in %d..%d." % [minimum, maximum])
+	else:
+		row[field] = int(n)
+
+
+func _validate_ship(row: Dictionary, path: String) -> void:
+	if not row.get("stage") is String or row.stage != "prototype":
+		_error(path + ".stage", "invalid_stage", "Expected prototype stage.")
+	if not row.get("status") is String or row.status != "provisional":
+		_error(path + ".status", "invalid_status", "Expected provisional data.")
+	if (not row.get("display_name") is String or row.display_name.is_empty()
+			or row.display_name.strip_edges() != row.display_name):
+		_error(path + ".display_name", "invalid_name", "Expected a nonempty display name.")
+	for field in ["assets", "prerequisites"]:
+		if not row.get(field) is Array or not row[field].is_empty():
+			_error(path + "." + field, "unsupported_dependency", "Prototype dependencies must be empty.")
+	match row.kind:
+		"hull":
+			_validate_hull(row, path)
+		"weapon":
+			if row.get("size") not in Fitting.SIZES:
+				_error(path + ".size", "invalid_size", "Expected S, M or L.")
+			if row.get("family") not in ["ballistic", "energy", "point_defence", "missile"]:
+				_error(path + ".family", "invalid_family", "Unknown prototype family.")
+			for field in ["damage", "cycle_ms", "range_m", "fit", "power"]:
+				_points(row, path, field)
+		"system":
+			if row.get("slot") not in Fitting.SYSTEMS:
+				_error(path + ".slot", "invalid_system", "Unknown system type.")
+			elif row.slot == "shield":
+				_points(row, path, "arc_deg", 1, 360)
+				_points(row, path, "fit")
+				_points(row, path, "power")
+			else:
+				_points(row, path, "fit", 0, 0)
+				_points(row, path, "power", 0, 0)
+
+
+func _validate_hull(row: Dictionary, path: String) -> void:
+	for field in ["hull_class", "role"]:
+		if not row.get(field) is String or not row[field].is_valid_ascii_identifier():
+			_error(path + "." + field, "invalid_text", "Expected an identifier.")
+	for field in ["hull_hp", "crew", "cargo", "fuel_per_ly", "supplies_per_day", "price_cr", "fit_budget", "power_budget"]:
+		_points(row, path, field)
+	if not row.has("default_fit"):
+		_error(path + ".default_fit", "invalid_fit", "Default assignments required.")
+	var slots: Variant = row.get("slots")
+	if not slots is Dictionary or slots.size() > 256 or not slots.has_all(["drive", "reactor"]):
+		_error(path + ".slots", "invalid_slots", "Expected drive and reactor within 256 slots.")
+		return
+	var hardpoints := 0
+	for slot in slots:
+		var value: Variant = slots[slot]
+		if slot in Fitting.SYSTEMS:
+			if not value is String or value != slot:
+				_error(path + ".slots." + slot, "invalid_system", "System slot must match its type.")
+		elif slot.is_valid_ascii_identifier() and value in Fitting.SIZES:
+			hardpoints += 1
+		else:
+			_error(path + ".slots." + slot, "invalid_slot", "Expected a named S, M or L hardpoint.")
+	if hardpoints == 0:
+		_error(path + ".slots", "invalid_slots", "Expected at least one hardpoint.")
+	if row.get("hull_class") in ["frigate", "destroyer", "cruiser"] and not slots.has("shield"):
+		_error(path + ".slots.shield", "missing_slot", "Prototype military hull requires a shield.")
