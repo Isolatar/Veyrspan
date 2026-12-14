@@ -3,6 +3,8 @@ extends RefCounted
 
 const Galaxy := preload("res://src/core/galaxy.gd")
 const World := preload("res://src/core/world_state.gd")
+const NAV_COUNTERS := ["x_mly", "y_mly", "debt_micro", "depart_min"]
+const NAV_LISTS := ["waypoints_mly", "storm_cells"]
 const CLOCK_COUNTERS := ["now_min", "target_min", "sequence"]
 const EVENT_COUNTERS := ["tick", "priority", "sequence"]
 # Restore in dependency order, independent of file order and enum ordinals.
@@ -36,6 +38,15 @@ static func pack(world: World) -> Dictionary:
 			"revision": str(state.revision), "committed_ids": commands}
 	if state.has("galaxy"):
 		payload.galaxy = Galaxy.for_save(state.galaxy)
+	if state.has("navigation"):
+		var nav: Dictionary = state.navigation
+		for key in NAV_COUNTERS:
+			nav[key] = str(nav[key])
+		for key in NAV_LISTS:
+			for pair in nav[key]:
+				pair[0] = str(pair[0])
+				pair[1] = str(pair[1])
+		payload.navigation = nav
 	return {
 		"world": payload,
 		"scheduler": state.clock, "rng": state.random, "history": {},
@@ -64,6 +75,29 @@ static func _convert(data: Dictionary, fields: Array) -> bool:
 			return false
 		data[key] = data[key].to_int()
 	return true
+
+
+static func _read_travel(data: Variant, now: int, fuel: int) -> World.Travel:
+	if not _shape(data, NAV_COUNTERS + NAV_LISTS) or not _convert(data, NAV_COUNTERS):
+		return null
+	for key in NAV_LISTS:
+		var limit: int = World.Travel.MAX_POINTS if key == "waypoints_mly" else World.Travel.MAX_CELLS
+		if not data[key] is Array or data[key].size() > limit:
+			return null
+		for pair in data[key]:
+			if not pair is Array or pair.size() != 2:
+				return null
+			for axis in 2:
+				if not _integer(pair[axis]):
+					return null
+				pair[axis] = pair[axis].to_int()
+				if pair[axis] < -World.Travel.MAX_COORD or pair[axis] > World.Travel.MAX_COORD:
+					return null
+	if (data.x_mly < -World.Travel.MAX_COORD or data.x_mly > World.Travel.MAX_COORD
+			or data.y_mly < -World.Travel.MAX_COORD or data.y_mly > World.Travel.MAX_COORD):
+		return null
+	var travel := World.Travel.new(Vector2i(data.x_mly, data.y_mly))
+	return travel if travel.restore(data, now, fuel, Galaxy.FUEL_CAPACITY) else null
 
 
 static func _read_clock(data: Variant) -> bool:
@@ -125,6 +159,8 @@ static func unpack(data: Dictionary) -> Dictionary:
 	var fields := ["next_id", "revision", "committed_ids", "entities"]
 	if data.schema_version >= 2:
 		fields.append("galaxy")
+	if data.schema_version == 4:
+		fields.append("navigation")
 	if not _shape(data.history, []) or not _shape(state, fields):
 		return {"error_code": "invalid_world"}
 	if not state.entities is Array or not state.committed_ids is Array:
@@ -143,13 +179,21 @@ static func unpack(data: Dictionary) -> Dictionary:
 	if not _read_entities(candidate, state.entities):
 		return {"error_code": "invalid_entities"}
 	var components := {}
+	var travel: World.Travel
 	if data.schema_version >= 2:
-		var issue := Galaxy.parse(state.galaxy, true, data.schema_version == 3)
+		var generated: bool = data.schema_version == 3 or (data.schema_version == 4
+				and state.galaxy is Dictionary and state.galaxy.has("preset_id"))
+		var issue := Galaxy.parse(state.galaxy, true, generated)
 		if issue.is_empty():
-			issue = Galaxy.validate(candidate, state.galaxy)
+			issue = Galaxy.validate(candidate, state.galaxy, data.schema_version == 4)
 		if not issue.is_empty():
 			return issue
 		components = state.galaxy
-	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler, rng.states, components):
+	if data.schema_version == 4:
+		travel = _read_travel(state.navigation, data.scheduler.now_min, components.player.fuel)
+		if travel == null:
+			return {"error_code": "invalid_navigation"}
+	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler,
+			rng.states, components, travel):
 		return {"error_code": "invalid_continuation"}
 	return {"error_code": "", "world": candidate, "campaign_id": data.campaign_id}

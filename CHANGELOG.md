@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M02.03 · Hyperspace routes
+
+- Preview and commit [direct courses or manual waypoints](docs/hyperspace.md) for the starter Kestrel. Known storm crossings affect estimated fuel.
+- Advance on the campaign clock, replace or cancel a course without refunding spent fuel, and arrive once at the scheduled minute.
+- Added schema 4 for campaigns that have travelled, a mid-storm save fixture and 84 checks. The title screen is unchanged.
+
 ### M02.02 · Seeded galaxy generation
 
 - Added five [internal generation presets](docs/galaxy-generation.md) from 30 to 500 systems. The ten-system fixture remains available.

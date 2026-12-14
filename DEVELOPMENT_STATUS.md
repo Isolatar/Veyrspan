@@ -1,6 +1,6 @@
 # Development status
 
-**M02 is in progress. M02.02 awaits human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M02 is in progress. M02.03 awaits human review.** The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-04) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -9,9 +9,17 @@
 | Task | State | Scope |
 | --- | --- | --- |
 | M02.01 | [Merged in PR #8](https://github.com/Isolatar/Veyrspan/pull/8) | Load and validate the [ten-system fixture](docs/starter-scenario.md) and preserve the campaign on disk. |
-| M02.02 | In review | [Seeded systems and bodies](docs/galaxy-generation.md), authored factions and validated starting conditions. |
-| M02.03 | Next after approval | Free-coordinate route planning, hazard estimates, arrival and cancellation. |
-| M02.04–06 | Pending | Operating costs, local movement, observer projections and map controls. |
+| M02.02 | [Merged in PR #9](https://github.com/Isolatar/Veyrspan/pull/9) | [Seeded systems and bodies](docs/galaxy-generation.md), authored factions and validated starting conditions. |
+| M02.03 | In review | [Free-coordinate travel](docs/hyperspace.md), storm estimates, arrival, cancellation and save continuation. |
+| M02.04 | Next after approval | Fuel and supply accounting, low reserves, stranded state and resupply hook. |
+| M02.05–06 | Pending | Local movement, docking, encounters, observer projections and map controls. |
+
+## M02.03 verification · 2026-12-14
+
+- Base `1a38c7d`, branch `feat/M02-03-hyperspace-routes`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. The core suite passed 996 checks. The full suite passed 1,021 checks. All five originals matched their checksums. The Windows cross-export succeeded.
+- The [84 navigation checks](tests/sim/test_hyperspace.gd) cover direct and off-system targets, detours, rejected orders, cancellation, clock boundaries, save validation and a generated campaign on disk. The 5 LY trip to Pale Orchard took 300 minutes. Cancelling halfway left 52.5 fuel. Deliberately resetting the remainder in a disposable checkout failed three checks with exit 1.
+- The [schema 4 flight](tests/fixtures/saves/v4.json) resumed inside a known storm and arrived at minute 420 with 36 fuel. Advancing in one step or 500 one-minute steps produced the same events and hash. The three earlier fixtures are unchanged.
+- Travel is headless and limited to the single Kestrel. Speed and storm pricing remain provisional. Tests supply observations. Map controls and live sensors belong to M02.06.
 
 ## M02.02 verification · 2026-12-13
 

@@ -8,6 +8,7 @@ const SaveTests := preload("res://tests/persistence/test_saves.gd")
 const SessionTests := preload("res://tests/app/test_session.gd")
 const StarterTests := preload("res://tests/sim/test_starter_scenario.gd")
 const GenerationTests := preload("res://tests/sim/test_galaxy_generation.gd")
+const TravelTests := preload("res://tests/sim/test_hyperspace.gd")
 const AppRoot := preload("res://src/app/app.gd")
 
 var failures := 0
@@ -28,6 +29,7 @@ func _run() -> void:
 	SessionTests.run(_check)
 	StarterTests.run(_check)
 	GenerationTests.run(_check)
+	TravelTests.run(_check)
 	if not OS.get_cmdline_user_args().has("--core-only"):
 		await _check_project()
 

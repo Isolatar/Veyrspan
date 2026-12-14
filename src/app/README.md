@@ -14,6 +14,10 @@ ticks, loads or ends a campaign. Exit still quits the process.
   transfers ownership. Do not retain a mutable world reference in a view.
 - Use `submit(actor_id, request)` from a trusted caller. Obtain actor identity
   independently from the request. The world validates and commits commands.
+- [Preview or replace a course](../../docs/hyperspace.md) using a trusted
+  actor and known storm cells. `navigation(actor_id, fleet_id)` returns
+  the current position, arrival and fuel. `advance_time(minutes)` advances
+  the campaign explicitly and returns scheduled events and backlog status.
 - `save_slot(slot)` uses the active identity. `load_slot(slot, expected_id)`
   checks a fresh [repository result](../persistence/README.md) against the
   selected campaign. Inspect `error_code` before using the returned metadata.

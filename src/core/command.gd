@@ -1,6 +1,8 @@
 extends RefCounted
 ## Value-only command boundary. No state lookups, callbacks or mutation.
 
+const SET_COURSE := "set_course"
+const CANCEL_COURSE := "cancel_course"
 const ASSIGN_SHIPS := "assign_ships"
 const FIELDS := ["id", "actor_id", "type", "expected_revision", "payload"]
 const ASSIGN_FIELDS := ["fleet_id", "ship_ids"]
