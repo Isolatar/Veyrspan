@@ -1,6 +1,6 @@
 # Development status
 
-**M04.01 is in review.** M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M04.02 is in review.** M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-06) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -8,14 +8,22 @@
 
 | Task | State | Scope |
 | --- | --- | --- |
-| M04.01 | In review | [Prototype catalogue and fit validation](docs/ship-catalogue.md), default Kestrel equipment at start and reload. |
-| M04.02 | Next after approval | Ship purchases, sales, transfers, ownership and fleet roster. |
+| M04.01 | [Merged in PR #21](https://github.com/Isolatar/Veyrspan/pull/21) | [Prototype catalogue and fit validation](docs/ship-catalogue.md), default Kestrel equipment at start and reload. |
+| M04.02 | In review | [Haven shipyard](docs/shipyard.md), atomic purchases, sales, transfers, ownership, roster and separate yard saves. |
+| M04.03 | Next after approval | Crew numbers, experience, officer records, assignments and flagship bonuses. |
+
+## M04.02 verification · 2026-12-14
+
+- Base `e7fa791`, branch `feat/M04-02-ship-ownership`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,924 checks and the full suite passed 2,014. All five design originals matched. Windows x86-64 cross-export succeeded.
+- [69 shipyard checks](tests/core/test_shipyard.gd) cover funds, inventory, authority, duplicate commands, berth limits, reservation locks, history on both sides of a battle and [schema 9](src/persistence/README.md#schema-and-migration-log). [13 UI checks](tests/ui/test_shipyard.gd) cover input, cancellation, saving, loading and voyage isolation.
+- All 82 new checks passed on a virtual X11 display. The Mesa llvmpipe driver reported unsupported V-Sync control. Source, graphical and exported pack runs on Linux agreed on balances and campaign hashes through purchase, transfer, sale and reload.
+- The [practice economy](docs/shipyard.md#exercise-assumptions) uses a separate budget, fixed reference prices and three berths per player fleet. The ordinary voyage keeps its starting funds and navigation rules. Review these boundaries before M04.03.
 
 ## M04.01 verification · 2026-12-14
 
 - Base `166320b`, branch `feat/M04-01-ship-catalogue`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64. Core passed 1,855 checks and the full suite passed 1,932. All five design originals matched. Windows x86-64 cross-export succeeded.
 - [96 catalogue checks](tests/content/test_ship_fitting.gd) cover the source tables, slot compatibility, draft isolation, exact limits, atomic rejection, new campaigns and byte-identical save fixtures for schemas 2–8. An additional [encounter check](tests/battle/test_encounters.gd) verifies the locked Kestrel fit.
-- Source and the exported pack on Linux resolved identical slot maps and budget totals for all eight hulls, then saved and reloaded the same starter fit. Kestrel uses 20 of 35 fitting and 40 of 100 power. The [prototype assumptions](docs/ship-catalogue.md#prototype-assumptions) need review before M04.02.
+- Source and the exported pack on Linux resolved identical slot maps and budget totals for all eight hulls, then saved and reloaded the same starter fit. Kestrel uses 20 of 35 fitting and 40 of 100 power. See the [prototype assumptions](docs/ship-catalogue.md#prototype-assumptions).
 
 ## Tactical combat foundation
 

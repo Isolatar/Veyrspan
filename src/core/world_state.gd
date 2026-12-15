@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Yard := preload("res://src/core/shipyard.gd")
 const Registry := preload("res://src/content/content_registry.gd")
 const Result := preload("res://src/battle/battle_result.gd")
 const Encounter := preload("res://src/battle/encounter.gd")
@@ -31,6 +32,7 @@ var _setup_complete := false
 var _galaxy := {}
 # Derived from the starter hull. No mutable refits exist in schemas 1–8.
 var _ship_fits := {}
+var _yard: Yard
 var _revision := 0
 var _committed_ids: Dictionary[String, bool] = {}
 var _entities: Dictionary[String, Dictionary] = {}
@@ -134,12 +136,82 @@ func fleet_members(fleet_id: String) -> Array[String]:
 	return members
 
 
+## The trusted scenario provides the local market before the world is sealed.
+func configure_yard(config: Dictionary, hull_ids: Dictionary, registry: Registry) -> bool:
+	if _setup_complete or _yard != null or not _is_kind(config.station_id, Kind.HOLDING):
+		return false
+	var profiles := {}
+	var fits := {}
+	for id in hull_ids:
+		if not _is_kind(id, Kind.SHIP) or not config.berths.has(_entities[id].fleet_id):
+			return false
+		var fit := registry.default_fit(hull_ids[id])
+		if not fit.error_code.is_empty():
+			return false
+		profiles[id] = registry.definition(hull_ids[id])
+		fits[id] = fit.installed
+	_ship_fits = fits
+	_yard = Yard.new(config, profiles)
+	return true
+
+
+## A controller sees local offers and its own roster, never private cash
+## or command records belonging to another actor.
+func yard_view(actor: String) -> Dictionary:
+	if _yard == null or actor != _yard.customer:
+		return {}
+	var groups := {}
+	var rows := {}
+	for fleet in _yard.berths:
+		groups[fleet] = {"capacity": _yard.berths[fleet], "ships": fleet_members(fleet)}
+		for id in groups[fleet].ships:
+			var hull: Dictionary = _yard.hulls[id]
+			var owner: String = _entities[id].legal_owner_id
+			var actions := {}
+			for dest in _yard.berths:
+				if dest == fleet:
+					continue
+				var kind := Yard.TRANSFER
+				if fleet == _yard.stock_id:
+					kind = Yard.BUY
+				elif dest == _yard.stock_id:
+					kind = Yard.SELL
+				var payload := {"station_id": _yard.station_id, "ship_id": id, "from_id": fleet, "to_id": dest}
+				var reason := _yard.validate(actor, kind, payload, _entities, _ships_by_fleet, _condition, _reserved)
+				actions[dest] = {"type": kind, "payload": payload, "error_code": reason}
+			var prior := battle_state(id)
+			var stats := {}
+			if not prior.is_empty():
+				stats = {"hull": prior.hull, "armour": prior.armour, "xp": prior.xp}
+			rows[id] = {"name": id.capitalize(), "hull_id": hull.id, "model": hull.display_name,
+					"class": hull.hull_class, "role": hull.role, "price_cr": hull.price_cr, "cargo": hull.cargo,
+					"crew": hull.crew, "fleet_id": fleet, "owner_id": owner, "controller_id": _entities[fleet].controller_id,
+					"actions": actions, "installed": ship_fit(id), "condition": stats}
+	var result := {"revision": _revision, "credits_cr": _yard.balances[actor], "fleets": groups, "ships": rows}
+	_freeze(result)
+	return result
+
+
+func _yard_move(command_id: String, kind: String, payload: Dictionary, actor: String,
+		condition: Dictionary, battle_count: int) -> Dictionary:
+	if _yard == null:
+		return {"error_code": "yard_unavailable"}
+	var error := _yard.validate(actor, kind, payload, _entities, _ships_by_fleet, condition, _reserved)
+	if not error.is_empty():
+		return {"error_code": error}
+	var change := _yard.settle(command_id, kind, payload, battle_count)
+	_ships_by_fleet[change.from_id].erase(change.ship_id)
+	_entities[change.ship_id].legal_owner_id = change.legal_owner_id
+	_attach_ship(change.ship_id, change.to_id)
+	return {"type": kind, "entity_ids": [change.ship_id, change.from_id, change.to_id], "payload": change}
+
+
 ## Close trusted construction permanently. The initial snapshot has revision zero.
 func finish_setup(components: Dictionary = {}, catalogue: Registry = null) -> bool:
 	if _setup_complete:
 		return false
 	if not components.is_empty():
-		if catalogue == null:
+		if catalogue == null or _yard != null:
 			return false
 		var fit := catalogue.default_fit(components.player.hull_id)
 		if not fit.error_code.is_empty():
@@ -215,6 +287,9 @@ func _capture_fleets(record: Dictionary) -> String:
 				if _condition.has(ship_id):
 					var prior: Dictionary = _condition[ship_id]
 					ship.condition = {"hull": prior.hull, "armour": prior.armour, "ammo": prior.ammo.duplicate()}
+				if _yard != null and _yard.hulls.has(ship_id):
+					ship.hull_id = _yard.hulls[ship_id].id
+					ship.installed = ship_fit(ship_id)
 				ship.side = side
 				ship.controller_id = controller
 				record.ships[ship_id] = ship
@@ -334,6 +409,12 @@ func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dic
 	# Validate the entire batch. Nothing may yield or call out during commit.
 	var event: Dictionary
 	match request.type:
+		Yard.BUY, Yard.SELL, Yard.TRANSFER:
+			if _clock.is_advancing():
+				return Command.rejected(_revision, "not_at_boundary")
+			event = _yard_move(request.id, request.type, request.payload, actor_id, _condition, _battles.size())
+			if event.has("error_code"):
+				return Command.rejected(_revision, event.error_code)
 		Command.RESUPPLY:
 			if stock.is_empty():
 				return Command.rejected(_revision, "source_required")
@@ -770,6 +851,8 @@ func _canonical_state() -> Dictionary:
 		"committed_ids": _committed_ids, "entities": _entities, "next_id": _next_id,
 		"clock": _clock.snapshot(), "random": _random.snapshot(),
 	}
+	if _yard != null:
+		state.yard = _yard.snapshot()
 	if not _battles.is_empty():
 		state.battles = _battles
 	if _pending_minutes > 0:
@@ -798,7 +881,8 @@ func campaign_hash() -> String:
 ## Close a freshly reconstructed world only after validating its continuation state.
 func finish_restoration(next_id: int, commands: Array, clock: Dictionary, streams: Dictionary,
 		components: Dictionary = {}, travel: Travel = null, logistics: Logistics = null,
-		local_data: Dictionary = {}, observations: Dictionary = {}, battles: Array = [], catalogue: Registry = null) -> bool:
+		local_data: Dictionary = {}, observations: Dictionary = {}, battles: Array = [],
+		catalogue: Registry = null, moves: Array = []) -> bool:
 	if _setup_complete or _clock.is_advancing() or next_id < 1 or next_id > _entities.size() + 1:
 		return false
 	for i in range(1, next_id):
@@ -844,7 +928,21 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 	var used := {}
 	var latest := {}
 	var elapsed := 0
-	for entry in battles:
+	# Reapply title changes in their original position relative to battles.
+	# Old results must match ownership at the time, even after later sales.
+	var index := 0
+	for count in range(battles.size() + 1):
+		while index < moves.size() and moves[index].after_battles == count:
+			var move: Dictionary = moves[index]
+			if _yard == null or not committed.has(move.id) or used.has(move.id):
+				return false
+			if _yard_move(move.id, move.type, move.payload, _yard.customer, latest, count).has("error_code"):
+				return false
+			used[move.id] = true
+			index += 1
+		if count == battles.size():
+			break
+		var entry: Variant = battles[count]
 		if (not entry is Dictionary or entry.size() != 2 or not entry.get("command_id") is String
 				or not committed.has(entry.command_id) or used.has(entry.command_id)
 				or not Result.valid(entry.get("result"), _entities, latest)):
@@ -857,7 +955,7 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 		used[data.encounter_id] = true
 		elapsed += data.minutes
 		latest.merge(data.ships, true)
-	if elapsed > clock.now_min:
+	if index != moves.size() or elapsed > clock.now_min:
 		return false
 	for entry in battles:
 		_index_battle(entry.command_id, entry.result.duplicate(true))

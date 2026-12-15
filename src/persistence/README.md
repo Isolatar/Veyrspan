@@ -53,6 +53,21 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**Version 9 · M04.02** is used only by the [Haven exercise](../../docs/shipyard.md)
+with `base:shipyard@1`. It uses the foundation entity layout, `history.battles`
+and `history.yard`. The [reference save](../../tests/fixtures/saves/v9.json)
+contains one purchase, one transfer and one sale. A yard has no voyage navigation
+or galaxy data. Versions 1–8 retain their existing encodings.
+
+The yard journal records movement type, ship, source and destination, station,
+command ID, hull definition, settled price and the number of preceding battles.
+Load reconstructs the versioned opening in a private candidate and checks
+each transaction against the ownership, condition and funds then in effect.
+It validates battles against their contemporary rosters. The rebuilt journal,
+balances and final entities must match the saved records before adoption.
+Preserve the opening roster and prices for this manifest when introducing
+future market rules. The exercise uses `slot_yard_practice.json`.
+
 **Version 8 · M03.06** appends `base:battles@1` to the existing manifest when
 a galaxy includes registered patrols or a world has committed [battle results](../battle/RESULTS.md).
 The [reference fixture](../../tests/fixtures/saves/v8.json) resumes at Cinder at minute 890.
@@ -160,7 +175,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 9.
+Reject unknown versions, including 0 and 10.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.
