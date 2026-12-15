@@ -4,6 +4,7 @@ extends Control
 const Session := preload("res://src/app/campaign_session.gd")
 const Scenario := preload("res://src/sim/shipyard_scenario.gd")
 const Yard := Session.World.Yard
+const P := Yard.Personnel
 const Portrait := preload("res://src/ui/shipyard/hull_portrait.gd")
 const SKY := preload("res://src/ui/campaign/nebula.gdshader")
 const MENU := "res://src/ui/main_menu/main_menu.tscn"
@@ -15,6 +16,7 @@ const DIM := Color("a4bfd3")
 const TEAL := Color("6ce6d5")
 const GOLD := Color("ffcf8c")
 const BLUE := Color("9ccdf9")
+const STAFF_HINT := "Command = flagship +%d, plus the skill of its captain and fleet commander." % P.BASE_BONUS
 const LINE := Color("2b465f")
 const NAMES := {"stock": "Yard stock", "aurora": "Aurora", "meridian": "Meridian"}
 const REASONS := {"not_owner": "Government property. You have command only.",
@@ -25,6 +27,7 @@ var slot := "yard_practice"
 var session := Session.new()
 var view := {}
 var selected := "lumen"
+var _staffing := false
 var _rows := Control.new()
 var _detail := Control.new()
 var _dialog := ConfirmationDialog.new()
@@ -56,7 +59,7 @@ func _ready() -> void:
 	_button(self, "Load", Rect2(1013, 21, 96, 40), "Load", _prompt.bind("load"))
 	_button(self, "Leave", Rect2(1120, 21, 126, 40), "Main menu", _prompt.bind("leave"))
 	_label(self, 35, 101, "Fleet roster", 23, TEXT)
-	_label(self, 451, 109, "Select a ship to review its options", 14, DIM)
+
 	for group in [_rows, _detail]:
 		group.name = "Roster" if group == _rows else "Inspector"
 		add_child(group)
@@ -133,6 +136,11 @@ func _refresh(message: String) -> void:
 		for child in panel.get_children():
 			panel.remove_child(child)
 			child.queue_free()
+	_button(_rows, "Trade", Rect2(383, 99, 114, 38), "Trade", _mode.bind(false), not _staffing)
+	_button(_rows, "Crew", Rect2(506, 99, 191, 38), "Crew & officers", _mode.bind(true), _staffing)
+	if _staffing:
+		_crew_rows()
+		return
 	var y := 143
 	for fleet in ["aurora", "meridian", "stock"]:
 		var group: Dictionary = view.fleets[fleet]
@@ -160,7 +168,132 @@ func _refresh(message: String) -> void:
 
 func _select(id: String) -> void:
 	selected = id
-	_refresh("Review the destination and total before confirming.")
+	_refresh(STAFF_HINT if _staffing else "Review the destination and total before confirming.")
+
+
+func _mode(crew: bool) -> void:
+	_staffing = crew
+	_refresh(STAFF_HINT if crew else "Choose a ship to buy, sell or transfer.")
+
+
+static func _average(pool: Dictionary) -> String:
+	return "%.1f" % (float(pool.xp_total) / pool.count) if pool.count > 0 else "—"
+
+
+func _crew_rows() -> void:
+	if not view.ships[selected].has("personnel"):
+		selected = "wren" if view.ships.wren.has("personnel") else "sentinel"
+	var y := 150
+	for fleet in ["aurora", "meridian"]:
+		var group: Dictionary = view.fleets[fleet]
+		var missing: bool = group.flagship_id == ""
+		_label(_rows, 36, y, NAMES[fleet].to_upper(), 15, TEAL)
+		var command := "Command  +%d" % group.command_bonus
+		if missing:
+			command = "Select a new flagship" if group.ships.size() else "No ships"
+		_label(_rows, 494, y, command, 15, GOLD if missing else TEAL)
+		y += 32
+		for id in group.ships:
+			var row: Dictionary = view.ships[id]
+			_order.append(id)
+			var button := _button(_rows, id, Rect2(34, y, 663, 43), "", _select.bind(id), id == selected)
+			_label(button, 16, 8, row.name, 17, TEXT)
+			_label(button, 148, 10, row.model, 15, DIM)
+			if id == group.flagship_id:
+				_label(button, 316, 10, "FLAGSHIP", 14, GOLD)
+			elif row.condition.get("hull", 1) == 0:
+				_label(button, 316, 10, "DISABLED", 14, GOLD)
+			_label(button, 460, 10, "%d / %d crew" % [row.personnel.count, row.crew], 15, TEXT)
+			y += 48
+		y += 14
+	var height := mini(217, 632 - y)
+	var top := 632 - height
+	var row: Dictionary = view.ships[selected]
+	_rect(_rows, Rect2(34, top, 663, height), PANEL)
+	var scale_factor := height / 217.0
+	var art := _portrait(_rows, row, Rect2(34, top, 300, 217))
+	art.scale = Vector2.ONE * scale_factor
+	art.position.x += 150 * (1.0 - scale_factor)
+	var mid := top + int(height * 0.5)
+	_label(_rows, 352, mid - 45, "HAVEN   /   CREW RESERVE", 14, TEAL)
+	_label(_rows, 352, mid - 20, "%d available" % view.reserve.count, 24, TEXT)
+	_label(_rows, 352, mid + 17, "Mean experience   %s XP" % _average(view.reserve), 16, DIM)
+	_crew_panel(row)
+
+
+func _crew_panel(row: Dictionary) -> void:
+	var fleet: Dictionary = view.fleets[row.fleet_id]
+	var crew: Dictionary = row.personnel
+	var flagship: bool = fleet.flagship_id == selected
+	var unavailable: bool = fleet.reserved or row.condition.get("hull", 1) == 0
+	_rect(_detail, Rect2(721, 106, 525, 526), PANEL)
+	_label(_detail, 744, 121, row.name + "   /   " + row.model, 24, TEXT)
+	_label(_detail, 744, 162, "%d / %d crew      %s XP      %d%% morale" % [
+			crew.count, crew.capacity, _average(crew), crew.morale], 16, DIM)
+	_rect(_detail, Rect2(744, 195, 478, 5), LINE)
+	_rect(_detail, Rect2(744, 195, 478.0 * crew.count / crew.capacity, 5), TEAL)
+	var amount := mini(crew.capacity - crew.count, view.reserve.count)
+	var recruit := "Recruit %d" % amount if amount else ("Full crew" if crew.count == crew.capacity else "Reserve empty")
+	var prompt := "Transfer %d crew from Haven reserve to %s?" % [amount, row.name]
+	_button(_detail, "Recruit", Rect2(744, 219, 228, 41), recruit,
+			_staff_prompt.bind(P.RECRUIT, selected, "", prompt), amount > 0).disabled = unavailable or amount == 0
+	prompt = "Designate %s as flagship of %s?" % [row.name, NAMES[row.fleet_id]]
+	if fleet.flagship_id != "":
+		prompt += "\nThis replaces " + fleet.flagship_id.capitalize() + "."
+	_button(_detail, "Flagship", Rect2(984, 219, 238, 41), "Current flagship" if flagship else "Make flagship",
+			_staff_prompt.bind(P.DESIGNATE, selected, "", prompt)).disabled = unavailable or flagship
+	_label(_detail, 744, 283, "Officers", 20, TEXT)
+	_label(_detail, 860, 289, "Release an officer before changing posts.", 14, DIM)
+	var y := 325
+	for id in view.officers:
+		var officer: Dictionary = view.officers[id]
+		var target: String = officer.target_id
+		_rect(_detail, Rect2(744, y, 478, 1), LINE)
+		_label(_detail, 744, y + 9, officer.name, 17, TEXT)
+		_label(_detail, 744, y + 35, "Skill %d   •   %s   •   %d%% loyal" % [
+				officer.skill, officer.trait, officer.loyalty], 14, DIM)
+		if target == "":
+			_label(_detail, 744, y + 60, "Available", 14, TEAL)
+			var captain := _button(_detail, "Captain_" + id, Rect2(1002, y + 26, 97, 39), "Captain",
+					_staff_prompt.bind(P.ASSIGN, selected, id, "Appoint %s as captain of %s?" % [officer.name, row.name]))
+			captain.disabled = unavailable or crew.captain_id != ""
+			captain.tooltip_text = "Captain post filled" if crew.captain_id else "Captain of " + row.name
+			var assign := "Give %s command of %s?" % [officer.name, NAMES[row.fleet_id]]
+			var commander := _button(_detail, "Commander_" + id, Rect2(1107, y + 26, 115, 39), "Commander",
+					_staff_prompt.bind(P.ASSIGN, row.fleet_id, id, assign))
+			commander.disabled = fleet.reserved or fleet.commander_id != ""
+			commander.tooltip_text = "Command post filled" if fleet.commander_id else "Command " + NAMES[row.fleet_id]
+		else:
+			var post := "Commander" if view.fleets.has(target) else "Captain"
+			var posting := post + "   /   " + target.capitalize()
+			_label(_detail, 744, y + 60, posting, 14, GOLD)
+			var home: String = target if view.fleets.has(target) else view.ships[target].fleet_id
+			_button(_detail, "Release_" + id, Rect2(1107, y + 26, 115, 39), "Release",
+					_staff_prompt.bind(P.RELEASE, target, id, "Release %s from post?\n%s" % [
+							officer.name, posting])).disabled = view.fleets[home].reserved
+		y += 99
+
+
+func _staff_prompt(kind: String, target: String, officer: String, prompt: String) -> void:
+	var payload := {"target_id": target}
+	if officer != "":
+		payload.officer_id = officer
+	_pending = {"action": "staff", "revision": view.revision, "order": {"type": kind, "payload": payload}}
+	_dialog.title = "Crew & officers"
+	_dialog.dialog_text = prompt
+	_dialog.ok_button_text = "Confirm"
+	_dialog.reset_size()
+	_dialog.popup_centered()
+
+
+func _portrait(parent: Control, row: Dictionary, area: Rect2) -> Control:
+	var portrait := Portrait.new()
+	portrait.model = "scout" if row.hull_id == "base:frigate_scout" else row["class"]
+	portrait.position = area.position
+	portrait.size = area.size
+	portrait.mouse_filter = MOUSE_FILTER_IGNORE
+	parent.add_child(portrait)
+	return portrait
 
 
 func _inspect(row: Dictionary) -> void:
@@ -169,12 +302,7 @@ func _inspect(row: Dictionary) -> void:
 	var shader := ShaderMaterial.new()
 	shader.shader = SKY
 	stars.material = shader
-	var portrait := Portrait.new()
-	portrait.model = "scout" if row.hull_id == "base:frigate_scout" else row["class"]
-	portrait.position = stars.position
-	portrait.size = stars.size
-	portrait.mouse_filter = MOUSE_FILTER_IGNORE
-	_detail.add_child(portrait)
+	_portrait(_detail, row, Rect2(stars.position, stars.size))
 	_label(_detail, 741, 120, row["class"].to_upper(), 14, BLUE)
 	_label(_detail, 743, 326, row.name + "   /   " + row.model, 25, TEXT)
 	_label(_detail, 744, 366, row.role.capitalize() + "    •    Crew required  %d    •    Cargo  %d" % [row.crew, row.cargo], 15, DIM)
@@ -232,6 +360,10 @@ func _prompt(action: String) -> void:
 			_dialog.title = "%s %s?" % [verb, row.name]
 			_dialog.dialog_text = "%s   •   %s → %s\nBalance    %s → %s" % [row.model,
 					NAMES[row.fleet_id], NAMES[action], _credits(view.credits_cr), _credits(view.credits_cr + delta)]
+			if view.fleets[row.fleet_id].get("flagship_id") == selected:
+				_dialog.dialog_text += "\n%s will lose its flagship and command bonus." % NAMES[row.fleet_id]
+			if option.type == Yard.SELL:
+				_dialog.dialog_text += "\nCrew return to reserve. Any captain is released."
 	_dialog.reset_size()
 	_dialog.popup_centered()
 
@@ -258,7 +390,12 @@ func _confirm() -> void:
 		_:
 			var order: Dictionary = pending.order
 			result = session.yard_order(order.type, order.payload, pending.revision)
-			message = "%s moved to %s." % [selected.capitalize(), NAMES[pending.action]]
+			if pending.action == "staff":
+				message = STAFF_HINT
+			else:
+				message = "%s moved to %s." % [selected.capitalize(), NAMES[pending.action]]
+				if result.error_code == "" and view.fleets[view.ships[selected].fleet_id].get("flagship_id") == selected:
+					message += "  Choose a replacement flagship in Crew & officers."
 	if result.error_code != "":
 		message = "No shipyard save found." if result.error_code == "not_found" else result.error_code.capitalize()
 	_refresh(message)
@@ -269,6 +406,7 @@ func _input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_ESCAPE: _prompt("leave")
+		KEY_C: _mode(not _staffing)
 		KEY_UP, KEY_DOWN:
 			var offset := 1 if event.keycode == KEY_DOWN else -1
 			_select(_order[posmod(_order.find(selected) + offset, _order.size())])

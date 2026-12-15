@@ -1,0 +1,184 @@
+{
+	"build_id": "4.7.2.stable.official.ed1daf0bf",
+	"campaign_id": "shipyard",
+	"checksum": "a85cbdc3673f02c8706201d4422c3c97dd7b6382cd2b743b8b3cdc2139c3e9b4",
+	"content_manifest": [
+		"base:shipyard@1",
+		"base:personnel@1"
+	],
+	"format": "veyrspan",
+	"history": {
+		"battles": [],
+		"yard": {
+			"balances": {
+				"exchange": "50000",
+				"player": "100000"
+			},
+			"moves": [
+				{
+					"after_battles": "0",
+					"id": "staff_0",
+					"payload": {
+						"target_id": "wren"
+					},
+					"type": "recruit_crew"
+				},
+				{
+					"after_battles": "0",
+					"id": "staff_1",
+					"payload": {
+						"officer_id": "off_a",
+						"target_id": "wren"
+					},
+					"type": "assign_officer"
+				},
+				{
+					"after_battles": "0",
+					"id": "staff_2",
+					"payload": {
+						"officer_id": "off_b",
+						"target_id": "meridian"
+					},
+					"type": "assign_officer"
+				},
+				{
+					"after_battles": "0",
+					"hull_id": "base:frigate_patrol",
+					"id": "deal_3",
+					"payload": {
+						"from_id": "aurora",
+						"ship_id": "wren",
+						"station_id": "haven",
+						"to_id": "meridian"
+					},
+					"price_cr": "0",
+					"type": "transfer_ship"
+				},
+				{
+					"after_battles": "0",
+					"id": "staff_4",
+					"payload": {
+						"target_id": "wren"
+					},
+					"type": "designate_flagship"
+				}
+			],
+			"personnel_hash": "08eb423295f3d7404c4a19f5f1ed1619dc44166d5f7a956eb51b72adb5e4b862"
+		}
+	},
+	"rng": {
+		"seed": "42",
+		"states": {
+			"ai": "-1602857801854477512",
+			"battles": "-8340589658607193190",
+			"economy": "-9046284885624229928",
+			"events": "-1895649710992722626",
+			"generation": "-8939689295751364546"
+		}
+	},
+	"scheduler": {
+		"now_min": "0",
+		"paused": false,
+		"queue": [],
+		"sequence": "0",
+		"target_min": "0"
+	},
+	"schema_version": 10,
+	"world": {
+		"committed_ids": [
+			"deal_3",
+			"staff_0",
+			"staff_1",
+			"staff_2",
+			"staff_4"
+		],
+		"entities": [
+			{
+				"fleet_id": "stock",
+				"id": "argent",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "stock",
+				"id": "atlas",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"controller_id": "player",
+				"id": "aurora",
+				"kind": "fleet",
+				"legal_owner_id": "player"
+			},
+			{
+				"id": "exchange",
+				"kind": "organisation"
+			},
+			{
+				"id": "government",
+				"kind": "organisation"
+			},
+			{
+				"controller_id": "exchange",
+				"id": "haven",
+				"kind": "holding",
+				"legal_owner_id": "exchange",
+				"territory_id": "reach"
+			},
+			{
+				"fleet_id": "stock",
+				"id": "kite",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "stock",
+				"id": "lumen",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"controller_id": "player",
+				"id": "meridian",
+				"kind": "fleet",
+				"legal_owner_id": "player"
+			},
+			{
+				"id": "player",
+				"kind": "character"
+			},
+			{
+				"id": "reach",
+				"kind": "territory",
+				"sovereign_id": "government"
+			},
+			{
+				"fleet_id": "aurora",
+				"id": "sentinel",
+				"kind": "ship",
+				"legal_owner_id": "government"
+			},
+			{
+				"fleet_id": "meridian",
+				"id": "solace",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			},
+			{
+				"controller_id": "exchange",
+				"id": "stock",
+				"kind": "fleet",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "meridian",
+				"id": "wren",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			}
+		],
+		"next_id": "1",
+		"revision": "5"
+	}
+}

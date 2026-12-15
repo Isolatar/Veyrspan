@@ -12,7 +12,7 @@ Choose **Shipyard** on the main menu. Haven is a standalone exercise with two lo
 4. Choose **Sell to yard**. Lumen returns to stock and your balance returns to 100,000 CR. Choose **Load** to restore the purchased ship in Aurora and the 65,000 CR balance.
 5. Select **Sentinel**. The government owns it and you have operational control. Sale and transfer are unavailable. Press **Esc** or choose **Main menu** to leave.
 
-Click a row or use Up and Down to select ships. Tab and Enter navigate and activate buttons. A disabled action explains its restriction. Crew values are catalogue requirements. Personnel assignment comes later.
+Click a row or use Up and Down to select ships. Tab and Enter navigate and activate buttons. A disabled action explains its restriction. Trade shows the catalogue crew requirement. Open [Crew & officers](crew.md) to inspect the actual complement and assign personnel.
 
 ## Exercise assumptions
 
@@ -27,7 +27,7 @@ The [scenario](../src/sim/shipyard_scenario.gd) supplies seven persistent ships.
 | Purchase and sale | Same [prototype hull reference price](ship-catalogue.md#default-budgets), no fees |
 | Transfer | Free between the two personal fleets |
 
-These numbers allow both successful and rejected trades. Atlas exceeds the initial player budget. Solace costs more than the dealer initially holds. Buying Lumen gives the dealer enough funds to buy Solace. The ordinary starter voyage keeps 8,000 CR. It has no ship trading yet. Market pricing, crew management and multi-ship travel are outside this exercise.
+These numbers allow both successful and rejected trades. Atlas exceeds the initial player budget. Solace costs more than the dealer initially holds. Buying Lumen gives the dealer enough funds to buy Solace. The ordinary starter voyage keeps 8,000 CR. It has no ship trading yet. Market pricing and multi-ship travel are outside this exercise.
 
 ## Transaction boundary
 
@@ -37,4 +37,4 @@ The [screen](../src/ui/shipyard/shipyard.gd) reads a frozen roster and offers fr
 
 [WorldState](../src/core/world_state.gd) settles both accounts, moves the existing ship between fleet indexes and updates title in one synchronous commit. The ship ID, installed equipment, prior condition and battle history persist. The combined balance remains 150,000 CR. The station owner and territorial sovereign stay distinct.
 
-[Schema 9](../src/persistence/README.md#schema-and-migration-log) records the yard journal. Its replay reconstructs legal ownership at each battle before validating later sales. The exercise UI does not start battles. [Domain tests](../tests/core/test_shipyard.gd) exercise that integration and malformed saves. [Viewport tests](../tests/ui/test_shipyard.gd) cover selection, confirmation, save, load and voyage isolation. Run [the headless checks](../README.md#headless-checks) to repeat both suites.
+[Schemas 9 and 10](../src/persistence/README.md#schema-and-migration-log) records the yard journal. Its replay reconstructs legal ownership at each battle before validating later sales. The exercise UI does not start battles. [Domain tests](../tests/core/test_shipyard.gd) exercise that integration and malformed saves. [Viewport tests](../tests/ui/test_shipyard.gd) cover selection, confirmation, save, load and voyage isolation. Run [the headless checks](../README.md#headless-checks) to repeat both suites.

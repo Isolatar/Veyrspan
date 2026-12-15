@@ -53,6 +53,21 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**Version 10 · M04.03** adds `base:personnel@1` after `base:shipyard@1`
+on the first accepted [personnel order](../../docs/crew.md). The
+[reference save](../../tests/fixtures/saves/v10.json) includes recruitment,
+two appointments, a transfer and a designation. Staffing entries use
+`id`, `type`, `payload` and decimal `after_battles` in the existing journal.
+The loader rebuilds all posts, crew, reserve and flagships in chronological
+order. It requires the SHA-256 of the sorted JSON personnel state to match
+`history.yard.personnel_hash`. A mismatch rejects the candidate before adoption.
+
+A version 9 yard receives the same opening personnel in memory and replays
+existing trades and battles, including any departed or disabled flagship.
+Until the first personnel order the encoding remains version 9. Version 9
+rejects staffing entries. Preserve the versioned opening and settlement
+rules when changing balance. Versions 1–8 are unaffected.
+
 **Version 9 · M04.02** is used only by the [Haven exercise](../../docs/shipyard.md)
 with `base:shipyard@1`. It uses the foundation entity layout, `history.battles`
 and `history.yard`. The [reference save](../../tests/fixtures/saves/v9.json)
@@ -175,7 +190,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 10.
+Reject unknown versions, including 0 and 11.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.
