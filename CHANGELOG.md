@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M04.03 · Crew, officers and flagship bonuses
+
+- Added [Crew & officers](docs/crew.md) to Haven. Recruit from a shared reserve, compare officers, fill captain and fleet command posts and change flagships.
+- Retained crew experience and captain assignments across fleet transfers. A departed or disabled flagship removes its bonus and leaves the fleet free to choose a replacement.
+- Added [schema 10](src/persistence/README.md#schema-and-migration-log) for personnel orders and 64 regression checks. Existing yard saves rebuild staffing from their history. Voyage saves are unchanged.
+
 ### M04.02 · Ship ownership and roster
 
 - Added [Haven Shipyard](docs/shipyard.md) to the main menu. Buy, sell and transfer ships between two fleets in an isolated practice session with its own save slot.

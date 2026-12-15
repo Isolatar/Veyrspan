@@ -6,7 +6,18 @@ const World := preload("res://src/core/world_state.gd")
 const Galaxy := preload("res://src/core/galaxy.gd")
 const ID := "shipyard"
 const MANIFEST := "base:shipyard@1"
+const PERSONNEL := "base:personnel@1"
 const CONFIG := {
+	"personnel": {
+		"counts": {"wren": 32, "sentinel": 90, "solace": 35}, "xp": 60, "morale": 90,
+		"reserve": {"count": 60, "xp_total": 600},
+		"flagships": {"aurora": "wren", "meridian": "solace"},
+		"officers": {
+			"off_a": {"name": "Mara Venn", "skill": 4, "trait": "Steadfast", "loyalty": 86},
+			"off_b": {"name": "Ivo Rell", "skill": 3, "trait": "Resourceful", "loyalty": 92},
+			"off_c": {"name": "Tala Orin", "skill": 5, "trait": "Decisive", "loyalty": 74},
+		},
+	},
 	"station_id": "haven", "customer": "player", "dealer": "exchange", "stock_id": "stock",
 	"berths": {"stock": 7, "aurora": 3, "meridian": 3},
 	"balances": {"player": 100000, "exchange": 50000},

@@ -164,6 +164,9 @@ func yard_view(actor: String) -> Dictionary:
 	var rows := {}
 	for fleet in _yard.berths:
 		groups[fleet] = {"capacity": _yard.berths[fleet], "ships": fleet_members(fleet)}
+		if _entities[fleet].controller_id == actor:
+			groups[fleet].merge(_yard.personnel.fleet_view(fleet))
+			groups[fleet].reserved = _reserved.has(fleet)
 		for id in groups[fleet].ships:
 			var hull: Dictionary = _yard.hulls[id]
 			var owner: String = _entities[id].legal_owner_id
@@ -187,7 +190,10 @@ func yard_view(actor: String) -> Dictionary:
 					"class": hull.hull_class, "role": hull.role, "price_cr": hull.price_cr, "cargo": hull.cargo,
 					"crew": hull.crew, "fleet_id": fleet, "owner_id": owner, "controller_id": _entities[fleet].controller_id,
 					"actions": actions, "installed": ship_fit(id), "condition": stats}
+			if _entities[fleet].controller_id == actor:
+				rows[id].personnel = _yard.personnel.ship_view(id)
 	var result := {"revision": _revision, "credits_cr": _yard.balances[actor], "fleets": groups, "ships": rows}
+	result.merge(_yard.personnel.roster())
 	_freeze(result)
 	return result
 
@@ -196,6 +202,8 @@ func _yard_move(command_id: String, kind: String, payload: Dictionary, actor: St
 		condition: Dictionary, battle_count: int) -> Dictionary:
 	if _yard == null:
 		return {"error_code": "yard_unavailable"}
+	if kind in Yard.Personnel.ACTIONS:
+		return _yard.order(command_id, kind, payload, actor, _entities, condition, _reserved, battle_count)
 	var error := _yard.validate(actor, kind, payload, _entities, _ships_by_fleet, condition, _reserved)
 	if not error.is_empty():
 		return {"error_code": error}
@@ -279,6 +287,8 @@ func _capture_fleets(record: Dictionary) -> String:
 					fleet.ship_ids.append(member)
 			if fleet.ship_ids.is_empty():
 				return "empty_fleet"
+			if _yard != null and controller == _yard.customer:
+				fleet.merge(_yard.personnel.fleet_view(fleet_id))
 			record.fleets[fleet_id] = fleet
 			for ship_id in fleet.ship_ids:
 				if _reserved.has(ship_id) or record.ships.has(ship_id):
@@ -290,6 +300,8 @@ func _capture_fleets(record: Dictionary) -> String:
 				if _yard != null and _yard.hulls.has(ship_id):
 					ship.hull_id = _yard.hulls[ship_id].id
 					ship.installed = ship_fit(ship_id)
+					if controller == _yard.customer:
+						ship.personnel = _yard.personnel.ship_view(ship_id)
 				ship.side = side
 				ship.controller_id = controller
 				record.ships[ship_id] = ship
@@ -409,7 +421,7 @@ func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dic
 	# Validate the entire batch. Nothing may yield or call out during commit.
 	var event: Dictionary
 	match request.type:
-		Yard.BUY, Yard.SELL, Yard.TRANSFER:
+		_ when request.type in Yard.ACTIONS:
 			if _clock.is_advancing():
 				return Command.rejected(_revision, "not_at_boundary")
 			event = _yard_move(request.id, request.type, request.payload, actor_id, _condition, _battles.size())
@@ -928,7 +940,7 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 	var used := {}
 	var latest := {}
 	var elapsed := 0
-	# Reapply title changes in their original position relative to battles.
+	# Reapply yard orders in their original position relative to battles.
 	# Old results must match ownership at the time, even after later sales.
 	var index := 0
 	for count in range(battles.size() + 1):
@@ -954,6 +966,8 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 			return false
 		used[data.encounter_id] = true
 		elapsed += data.minutes
+		if _yard != null:
+			_yard.personnel.settle_battle(data, _yard.customer)
 		latest.merge(data.ships, true)
 	if index != moves.size() or elapsed > clock.now_min:
 		return false
@@ -1023,6 +1037,8 @@ func commit_battle(result: Result, command_id: String, expected_revision: int) -
 	if Clock.MAX_MINUTE - now_min() - _pending_minutes < data.minutes:
 		return {"error_code": "time_overflow"}
 
+	if _yard != null:
+		_yard.personnel.settle_battle(data, _yard.customer)
 	_index_battle(command_id, data)
 	_committed_ids[command_id] = true
 	_revision += 1

@@ -66,7 +66,8 @@ static func pack(world: World) -> Dictionary:
 			state.yard.balances[id] = str(state.yard.balances[id])
 		for move in state.yard.moves:
 			move.after_battles = str(move.after_battles)
-			move.price_cr = str(move.price_cr)
+			if move.has("price_cr"):
+				move.price_cr = str(move.price_cr)
 	if state.has("battles") or (state.has("galaxy") and _extra_fleet_records(records, state.galaxy) != 0):
 		var entries: Array = state.get("battles", [])
 		for entry in entries:
@@ -224,15 +225,24 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 	var moves := []
 	if yard_schema:
 		var yard: Dictionary = data.history.yard
-		if (not _shape(yard, ["balances", "moves"]) or not yard.moves is Array
+		var personnel: bool = YardScenario.PERSONNEL in data.content_manifest
+		var keys := ["balances", "moves"]
+		if personnel:
+			keys.append("personnel_hash")
+		if (not _shape(yard, keys) or not yard.moves is Array
 				or not _shape(yard.balances, YardScenario.CONFIG.balances.keys())
 				or not _convert(yard.balances, YardScenario.CONFIG.balances.keys())
 				or not YardScenario.populate(candidate)):
 			return {"error_code": "invalid_yard"}
 		moves = yard.moves
 		for move in moves:
-			if (not _shape(move, World.Yard.MOVE_FIELDS) or not move.id is String
-					or not move.type is String or not move.payload is Dictionary
+			if (not move is Dictionary or not move.get("id") is String
+					or not move.get("type") is String or not move.get("payload") is Dictionary):
+				return {"error_code": "invalid_move"}
+			if personnel and move.type in World.Yard.Personnel.ACTIONS:
+				if not _shape(move, World.Yard.ORDER_FIELDS) or not _convert(move, ["after_battles"]):
+					return {"error_code": "invalid_order"}
+			elif (move.type not in World.Yard.TRADES or not _shape(move, World.Yard.MOVE_FIELDS)
 					or not move.hull_id is String or not _convert(move, ["after_battles", "price_cr"])):
 				return {"error_code": "invalid_move"}
 	elif not _read_entities(candidate, state.entities):

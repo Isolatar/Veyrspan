@@ -1,6 +1,6 @@
 # Development status
 
-**M04.02 is in review.** M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M04.03 is in review.** M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-06) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -9,8 +9,16 @@
 | Task | State | Scope |
 | --- | --- | --- |
 | M04.01 | [Merged in PR #21](https://github.com/Isolatar/Veyrspan/pull/21) | [Prototype catalogue and fit validation](docs/ship-catalogue.md), default Kestrel equipment at start and reload. |
-| M04.02 | In review | [Haven shipyard](docs/shipyard.md), atomic purchases, sales, transfers, ownership, roster and separate yard saves. |
-| M04.03 | Next after approval | Crew numbers, experience, officer records, assignments and flagship bonuses. |
+| M04.02 | [Merged in PR #22](https://github.com/Isolatar/Veyrspan/pull/22) | [Haven shipyard](docs/shipyard.md), atomic purchases, sales, transfers, ownership, roster and separate yard saves. |
+| M04.03 | In review | [Crew and officers](docs/crew.md), recruitment, experience, morale, appointments, flagship bonuses and loss. |
+| M04.04 | Next after approval | Command load, battle groups, templates and fuel and supply endurance. |
+
+## M04.03 verification · 2026-12-15
+
+- Base `f291afd`, branch `feat/M04-03-crew-officers`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed 1,975 core and 2,078 full checks. Five original document hashes matched. Both catalogues validated and the Windows x86-64 release exported.
+- [51 personnel checks](tests/core/test_personnel.gd) cover weighted experience, conflicting posts, command authority, locked encounters, flagship loss, reassignment and [schema 10](src/persistence/README.md#schema-and-migration-log). [13 more UI checks](tests/ui/test_shipyard.gd) cover keyboard and mouse orders, cancellation, conflict controls, save and load.
+- All 51 personnel and 26 yard input checks also passed on a virtual X11 display. Mesa llvmpipe reported unsupported V-Sync control. Source and exported pack runs agreed on bonuses, reserve totals and campaign hashes through appointment, recruitment and reload.
+- Review the [practice assumptions](docs/crew.md#practice-assumptions-for-review) before M04.04. Only Haven exposes staffing. Battle losses use the existing simulation result boundary and are covered by tests. The yard has no battle launcher.
 
 ## M04.02 verification · 2026-12-14
 
