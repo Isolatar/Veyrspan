@@ -8,6 +8,8 @@ Choose **[Carrier drill](docs/carrier-drill.md)** for a five-on-five exercise wi
 
 Choose **Shipyard** to [buy, sell and transfer ships at Haven](docs/shipyard.md). Press **C** for [Crew & officers](docs/crew.md) to recruit, assign captains and commanders, or change flagships. Press **G** for [Fleet command](docs/fleet-command.md) to organise battle groups, store templates and check command capacity and endurance. Press **R** for [Repairs](docs/ship-repairs.md) to inspect Solace, repair its hull and book structural restoration. Press **S** for [Salvage](docs/salvage.md) to select parts or tow a surveyed wreck. Press **F** for [Refit / duel](docs/yard-gate.md) to exchange a weapon and fight with your flagship. This practice roster uses its own budget and save slot.
 
+Run `godot --headless --path . --script res://tests/market_example.gd` to reproduce the [commodity market example](docs/commodity-markets.md). It runs outside the voyage. The trade screen is planned for M05.04.
+
 [Design documents](docs/design/README.md) · [Development status](DEVELOPMENT_STATUS.md) · [Development rules](AGENTS.md) · [Changelog](CHANGELOG.md)
 
 ## Run locally
@@ -40,17 +42,18 @@ From the repository root on Linux or in Git Bash with Bash and GNU coreutils, ru
 bash tools/smoke.sh
 ```
 
-The wrapper checks the exact build and five original documents, imports assets, launches for three frames, validates the cargo sample and [ship catalogue](docs/ship-catalogue.md), and runs the GDScript suite. It fails on engine errors, a nonzero process status or missing success output. To run the engine steps directly on Windows or Linux, use the following commands in order.
+The wrapper checks the exact build and five original documents, imports assets, launches for three frames, validates the cargo sample, [ship catalogue](docs/ship-catalogue.md) and [commodity catalogue](docs/commodity-markets.md), and runs the GDScript suite. It fails on engine errors, a nonzero process status or missing success output. To run the engine steps directly on Windows or Linux, use the following commands in order.
 
 ```sh
 godot --headless --path . --import
 godot --headless --path . --quit-after 3
 godot --headless --path . --script res://tests/validate_content.gd --quit-after 120 -- res://tests/fixtures/content/valid.json
 godot --headless --path . --script res://tests/validate_content.gd --quit-after 120 -- res://content/base/ships.json
+godot --headless --path . --script res://tests/validate_content.gd --quit-after 120 -- res://content/base/commodities.json
 godot --headless --path . --script res://tests/run.gd --quit-after 120
 ```
 
-The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 96 ship catalogue and fitting checks, 69 shipyard checks, 51 personnel checks, 68 fleet command checks, 100 repair checks, 83 salvage checks, 52 yard integration checks, 67 save checks, 25 session checks, 67 starter scenario checks, 552 generation checks, 84 navigation checks, 79 logistics checks, 99 local navigation checks, 45 observation and map checks, 107 encounter checks, 64 tactical motion checks, 87 fleet order checks, 80 tactical combat checks, 73 battle flow checks, 98 battle result checks, 31 fleet drill checks, 65 fighter checks, 25 project and menu checks, 17 campaign input checks, 12 after-action UI checks, 23 tactical input checks, 22 carrier input checks, 26 shipyard input checks, 19 fleet command input checks, 13 repair input checks, 12 salvage input checks and 9 yard integration input checks. Expect no engine errors and a final `PASS: 2521 checks` with exit code 0.
+The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 96 ship catalogue and fitting checks, 69 shipyard checks, 51 personnel checks, 68 fleet command checks, 100 repair checks, 83 salvage checks, 52 yard integration checks, 114 commodity market checks, 67 save checks, 25 session checks, 67 starter scenario checks, 552 generation checks, 84 navigation checks, 79 logistics checks, 99 local navigation checks, 45 observation and map checks, 107 encounter checks, 64 tactical motion checks, 87 fleet order checks, 80 tactical combat checks, 73 battle flow checks, 98 battle result checks, 31 fleet drill checks, 65 fighter checks, 25 project and menu checks, 17 campaign input checks, 12 after-action UI checks, 23 tactical input checks, 22 carrier input checks, 26 shipyard input checks, 19 fleet command input checks, 13 repair input checks, 12 salvage input checks and 9 yard integration input checks. Expect no engine errors and a final `PASS: 2635 checks` with exit code 0.
 
 To exercise the core, content registry, persistence and session without importing assets or loading the menu, run the following command from the project root. Save tests need write access to Godot's `user://saves` directory and use unique test slots.
 
@@ -58,7 +61,7 @@ To exercise the core, content registry, persistence and session without importin
 godot --headless --path . --script res://tests/run.gd --quit-after 120 -- --core-only
 ```
 
-Expect `PASS: 2343 checks`, including 100 seeds for each of five [internal presets](docs/galaxy-generation.md). The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, follow the [first trip](docs/command-map.md#first-trip) in a normal window. Check keyboard focus, mouse selection, docking and Exit.
+Expect `PASS: 2457 checks`, including 100 seeds for each of five [internal presets](docs/galaxy-generation.md). The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, follow the [first trip](docs/command-map.md#first-trip) in a normal window. Check keyboard focus, mouse selection, docking and Exit.
 
 ## Windows smoke export
 

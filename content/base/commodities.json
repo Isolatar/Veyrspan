@@ -1,0 +1,98 @@
+[
+  {
+    "schema": 1,
+    "kind": "commodity",
+    "id": "base:fuel",
+    "name_key": "base.commodity.fuel.name",
+    "description_key": "base.commodity.fuel.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Fuel",
+    "base_price_cr": 30,
+    "half_spread_bps": 500
+  },
+  {
+    "schema": 1,
+    "kind": "commodity",
+    "id": "base:supplies",
+    "name_key": "base.commodity.supplies.name",
+    "description_key": "base.commodity.supplies.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Supplies",
+    "base_price_cr": 45,
+    "half_spread_bps": 500
+  },
+  {
+    "schema": 1,
+    "kind": "commodity",
+    "id": "base:food",
+    "name_key": "base.commodity.food.name",
+    "description_key": "base.commodity.food.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Food",
+    "base_price_cr": 18,
+    "half_spread_bps": 500
+  },
+  {
+    "schema": 1,
+    "kind": "commodity",
+    "id": "base:ore",
+    "name_key": "base.commodity.ore.name",
+    "description_key": "base.commodity.ore.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Ore",
+    "base_price_cr": 12,
+    "half_spread_bps": 500
+  },
+  {
+    "schema": 1,
+    "kind": "commodity",
+    "id": "base:metals",
+    "name_key": "base.commodity.metals.name",
+    "description_key": "base.commodity.metals.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Refined metals",
+    "base_price_cr": 35,
+    "half_spread_bps": 500
+  },
+  {
+    "schema": 1,
+    "kind": "commodity",
+    "id": "base:volatiles",
+    "name_key": "base.commodity.volatiles.name",
+    "description_key": "base.commodity.volatiles.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Volatiles",
+    "base_price_cr": 20,
+    "half_spread_bps": 500
+  },
+  {
+    "schema": 1,
+    "kind": "commodity",
+    "id": "base:electronics",
+    "name_key": "base.commodity.electronics.name",
+    "description_key": "base.commodity.electronics.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Electronics",
+    "base_price_cr": 90,
+    "half_spread_bps": 500
+  },
+  {
+    "schema": 1,
+    "kind": "commodity",
+    "id": "base:components",
+    "name_key": "base.commodity.components.name",
+    "description_key": "base.commodity.components.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Ship components",
+    "base_price_cr": 120,
+    "half_spread_bps": 500
+  }
+]
