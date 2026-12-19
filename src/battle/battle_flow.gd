@@ -2,6 +2,7 @@ extends RefCounted
 ## Trusted driver for a single active encounter. The campaign still owns the
 ## reservation. Local conclusions cannot release locks or commit a result.
 
+const Fighters := preload("res://src/battle/fighter_squadrons.gd")
 const Result := preload("res://src/battle/battle_result.gd")
 const Combat := preload("res://src/battle/tactical_combat.gd")
 const Orders := Combat.Orders
@@ -11,6 +12,7 @@ const SPEEDS := [0, 1, 2, 4]
 var _encounter: Dictionary
 var _starts := {}
 var _combat: Combat
+var _fighters: Fighters
 var _orders: Orders
 var _regions := {}
 var _ships := {}
@@ -49,7 +51,8 @@ static func _valid_regions(regions: Dictionary, arena: Rect2, deployment: Dictio
 ## Supply the immutable campaign snapshot and a placement/fit for every hull.
 ## Only initial participants enter motion. Reserve positions are trusted berths.
 func start(encounter: Dictionary, placements: Dictionary, arena: Rect2, regions: Dictionary,
-		catalogue: Dictionary, fits: Dictionary, groups: Dictionary = {}, doctrines: Dictionary = {}) -> String:
+		catalogue: Dictionary, fits: Dictionary, groups: Dictionary = {}, doctrines: Dictionary = {},
+		carrier: Dictionary = {}) -> String:
 	if _combat != null:
 		return "already_started"
 	if (encounter.get("phase") != "active" or not encounter.get("deployment") is Dictionary
@@ -99,6 +102,11 @@ func start(encounter: Dictionary, placements: Dictionary, arena: Rect2, regions:
 		starts[id] = Result.initial(encounter.ships[id], fits[id])
 		if starts[id].is_empty():
 			return "condition_mismatch"
+	if not carrier.is_empty():
+		var fighters := Fighters.new()
+		if not fighters.start(carrier, encounter.ships, deployed, arena, catalogue.effects):
+			return "invalid_carrier"
+		_fighters = fighters
 	_encounter = encounter
 	_starts = starts
 	_combat = sim
@@ -139,8 +147,13 @@ func submit(actor: String, request: Variant, confirmed: bool = false) -> String:
 	var error := _guard()
 	if not error.is_empty():
 		return error
-	error = _orders.validate_envelope(actor, request)
+	error = _orders.validate_envelope(actor, request, _fighters != null)
 	if not error.is_empty():
+		return error
+	if request.scope == "squadron":
+		error = _fighters.submit(actor, request.subject_id, request.order, _orders)
+		if error == "":
+			_orders.accept(actor, request.id)
 		return error
 	var kind: Variant = request.order.get("kind")
 	if not kind is String:
@@ -190,6 +203,8 @@ func observe(actor: String) -> Dictionary:
 	view.region_m = _regions[side]
 	view.active_count = _active_counts()[side]
 	view.cap = _cap
+	if _fighters != null and actor == _fighters.actor:
+		view.fighters = _fighters.observe(actor)
 	view.speed = _speed
 	view.outcome = "ongoing"
 	if _finished:
@@ -205,7 +220,7 @@ func advance(expected_tick: int) -> String:
 	if expected_tick != _orders.motion_frame().tick:
 		return "stale_tick"
 	for offset in _speed:
-		error = _combat.step(expected_tick + offset)
+		error = _combat.step(expected_tick + offset, _fighters)
 		if not error.is_empty():
 			return error
 		_departures()
@@ -225,7 +240,13 @@ func _departures() -> void:
 		# Combat has already removed zero-hull ships, even inside the exit.
 		if not frame.ships.has(id):
 			ship.state = "disabled"
+			if _fighters != null and id == _fighters.carrier:
+				_fighters.depart("disabled")
 		elif _orders.withdrawing(id) and _contains(_regions[ship.side], frame.ships[id].position_m, ship.radius):
+			if _fighters != null and id == _fighters.carrier:
+				if _fighters.airborne():
+					continue
+				_fighters.depart("retreated")
 			_orders.retire(id)
 			ship.state = "retreated"
 

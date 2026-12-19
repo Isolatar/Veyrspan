@@ -17,6 +17,8 @@ func _ready() -> void:
 	%LoadButton.pressed.connect(_request.bind(_load_voyage))
 	%DrillButton.tooltip_text = "Practise fleet command with 20 ships per side. Your voyage stays in memory."
 	%DrillButton.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://src/ui/battle/tactical_command.tscn"))
+	%CarrierButton.tooltip_text = "Command two fighter squadrons in a five-on-five practice battle."
+	%CarrierButton.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://src/ui/battle/carrier_drill.tscn"))
 	%YardButton.tooltip_text = "Practise ownership and transfers with a separate budget and save."
 	%YardButton.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://src/ui/shipyard/shipyard.tscn"))
 	%LoadButton.disabled = not _session.has_quicksave()

@@ -2,6 +2,7 @@ extends RefCounted
 ## Isolated 2D combat. The order book is the only controller input.
 ## Hits affect local point pools only. No campaign time or result writes.
 
+const Fighters := preload("res://src/battle/fighter_squadrons.gd")
 const Orders := preload("res://src/battle/fleet_orders.gd")
 const Profiles := preload("res://src/battle/combat_profiles.gd")
 const Condition := preload("res://src/battle/ship_condition.gd")
@@ -95,7 +96,7 @@ func trace() -> Dictionary:
 	return {"events": _events.duplicate(true), "pulses": _pulses.duplicate(true)}
 
 
-func step(expected_tick: int) -> String:
+func step(expected_tick: int, fighters: Fighters = null) -> String:
 	if _orders == null:
 		return "not_started"
 	var before := _orders.motion_frame()
@@ -127,6 +128,11 @@ func step(expected_tick: int) -> String:
 		if intent.kind in Orders.AI.HOSTILE or intent.kind == "engage":
 			if frame.ships.has(intent.target_id):
 				_emit(id, intent.target_id, frame, beams)
+	if fighters != null:
+		for shot in fighters.step(_orders):
+			_sequence += 1
+			shot.sequence = _sequence
+			_sweep(shot, frame.ships, frame.ships, beams)
 	_resolve(beams, frame.tick)
 	return ""
 
@@ -221,7 +227,7 @@ func _resolve(impacts: Array, tick: int) -> void:
 		var shot: Dictionary = impact.shot
 		var effect: Dictionary = _data.effects[shot.effect_id]
 		var condition: Condition = _ships[impact.ship].condition
-		var loss := condition.apply(int(effect.points), _data.damage[effect.damage_id], impact.angle, tick)
+		var loss := condition.apply(int(effect.points) * int(shot.get("strength", 1)), _data.damage[effect.damage_id], impact.angle, tick)
 		if loss.is_empty():
 			continue
 		_events.append({"type": "impact", "sequence": shot.sequence, "ship": impact.ship,

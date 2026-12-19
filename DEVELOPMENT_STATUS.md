@@ -1,6 +1,6 @@
 # Development status
 
-**M04.06 is in review.** M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M04.07 is in review.** M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-06) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -13,8 +13,17 @@
 | M04.03 | [Merged in PR #23](https://github.com/Isolatar/Veyrspan/pull/23) | [Crew and officers](docs/crew.md), recruitment, experience, morale, appointments, flagship bonuses and loss. |
 | M04.04 | [Merged in PR #24](https://github.com/Isolatar/Veyrspan/pull/24) | [Fleet command](docs/fleet-command.md), weighted load, planning delay, battle groups, templates and endurance. |
 | M04.05 | [Merged in PR #25](https://github.com/Isolatar/Veyrspan/pull/25) | [Ship repairs](docs/ship-repairs.md), persistent structural faults, timed routine work and paid restoration. |
-| M04.06 | In review | [Salvage](docs/salvage.md), automated and manual selection, consumable wrecks, hull recovery and component stock. |
-| M04.07 | Next after approval | Fighter squadron automation and manual orders with a test carrier. |
+| M04.06 | [Merged in PR #26](https://github.com/Isolatar/Veyrspan/pull/26) | [Salvage](docs/salvage.md), automated and manual selection, consumable wrecks, hull recovery and component stock. |
+| M04.07 | In review | [Carrier drill](docs/carrier-drill.md), fighter doctrine, manual orders, deck service and losses. |
+| M04 gate | Pending after M04.07 review | Verify the complete second-ship journey with identity and damage preserved through reload. |
+
+## M04.07 verification · 2026-12-19
+
+- Base `555803c`, branch `feat/M04-07-fighter-squadrons`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed 2,291 core and 2,460 full checks. All five original design hashes matched and both catalogues validated.
+- [65 simulation checks](tests/battle/test_fighter_squadrons.gd) cover fighter budgets, order precedence, target visibility, shortages, retreat, losses and speed independence. [22 viewport checks](tests/ui/test_carrier_drill.gd) cover mouse and keyboard control, blocking reasons, the final report and voyage isolation.
+- All 87 additions passed on virtual X11 with Mesa llvmpipe. V-Sync control was unavailable. The automated five-on-five exercise took 737 ticks and recorded four fighter losses, two replacements and four general supplies spent.
+- Review the [test carrier assumptions](docs/carrier-drill.md#provisional-exercise-rules). Fighters and their reports are exercise-only. Full carrier content remains deferred.
+- **M04 remains open.** Verify purchase or recovery, fitting, crew, flagship, combat, repair and reload in one continuous player flow. Haven and the drills are still separate. Review any missing integration before starting M05.01.
 
 ## M04.06 verification · 2026-12-19
 
