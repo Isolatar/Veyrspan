@@ -1,0 +1,397 @@
+{
+	"build_id": "4.7.2.stable.official.ed1daf0bf",
+	"campaign_id": "shipyard",
+	"checksum": "690954352a7314ddb08060bbc9c848e5e16ff9fce115da7854e7874fc96f4927",
+	"content_manifest": [
+		"base:shipyard@1",
+		"base:personnel@1",
+		"base:fleet_command@1",
+		"base:ship_repairs@1",
+		"base:salvage@1",
+		"base:ship_refits@1"
+	],
+	"format": "veyrspan",
+	"history": {
+		"battles": [
+			{
+				"command_id": "haven_duel_4_settle",
+				"result": {
+					"encounter_id": "haven_duel_4",
+					"minutes": "1",
+					"mode": "delegated",
+					"result_id": "result_199a0d10bc2050afd9f89670000462d869341ce1ad63c284df283170e962043f",
+					"ships": {
+						"argent": {
+							"ammo": {
+								"s1": "60"
+							},
+							"armour": "20",
+							"controller_id": "exchange",
+							"fleet_id": "stock",
+							"hull": "800",
+							"initial_ammo": {
+								"s1": "60"
+							},
+							"initial_armour": "20",
+							"initial_hull": "800",
+							"legal_owner_id": "exchange",
+							"side": "dusk",
+							"status": "reserve",
+							"wreck_id": "",
+							"xp": "0"
+						},
+						"atlas": {
+							"ammo": {
+								"l1": "60",
+								"m1": "60",
+								"m2": "60",
+								"s1": "60",
+								"s2": "60",
+								"s3": "60",
+								"s4": "60"
+							},
+							"armour": "20",
+							"controller_id": "exchange",
+							"fleet_id": "stock",
+							"hull": "5500",
+							"initial_ammo": {
+								"l1": "60",
+								"m1": "60",
+								"m2": "60",
+								"s1": "60",
+								"s2": "60",
+								"s3": "60",
+								"s4": "60"
+							},
+							"initial_armour": "20",
+							"initial_hull": "5500",
+							"legal_owner_id": "exchange",
+							"side": "dusk",
+							"status": "reserve",
+							"wreck_id": "",
+							"xp": "0"
+						},
+						"kite": {
+							"ammo": {
+								"s1": "47",
+								"s2": "60"
+							},
+							"armour": "0",
+							"controller_id": "exchange",
+							"fleet_id": "stock",
+							"hull": "392",
+							"initial_ammo": {
+								"s1": "60",
+								"s2": "60"
+							},
+							"initial_armour": "20",
+							"initial_hull": "1100",
+							"legal_owner_id": "exchange",
+							"side": "dusk",
+							"status": "retreated",
+							"wreck_id": "",
+							"xp": "1"
+						},
+						"lumen": {
+							"ammo": {
+								"s1": "47",
+								"s2": "47"
+							},
+							"armour": "0",
+							"controller_id": "player",
+							"fleet_id": "aurora",
+							"hull": "378",
+							"initial_ammo": {
+								"s1": "60",
+								"s2": "60"
+							},
+							"initial_armour": "20",
+							"initial_hull": "650",
+							"legal_owner_id": "player",
+							"side": "dawn",
+							"status": "survived",
+							"wreck_id": "",
+							"xp": "1"
+						},
+						"sentinel": {
+							"ammo": {
+								"m1": "60",
+								"m2": "60",
+								"s1": "60",
+								"s2": "60"
+							},
+							"armour": "20",
+							"controller_id": "player",
+							"fleet_id": "aurora",
+							"hull": "2400",
+							"initial_ammo": {
+								"m1": "60",
+								"m2": "60",
+								"s1": "60",
+								"s2": "60"
+							},
+							"initial_armour": "20",
+							"initial_hull": "2400",
+							"legal_owner_id": "government",
+							"side": "dawn",
+							"status": "reserve",
+							"wreck_id": "",
+							"xp": "0"
+						},
+						"wren": {
+							"ammo": {
+								"s1": "60",
+								"s2": "60",
+								"s3": "60"
+							},
+							"armour": "20",
+							"controller_id": "player",
+							"fleet_id": "aurora",
+							"hull": "1000",
+							"initial_ammo": {
+								"s1": "60",
+								"s2": "60",
+								"s3": "60"
+							},
+							"initial_armour": "20",
+							"initial_hull": "1000",
+							"legal_owner_id": "player",
+							"side": "dawn",
+							"status": "reserve",
+							"wreck_id": "",
+							"xp": "0"
+						}
+					},
+					"system_id": "reach",
+					"ticks": "780",
+					"winner": "dawn"
+				}
+			}
+		],
+		"yard": {
+			"balances": {
+				"exchange": "86000",
+				"player": "64000"
+			},
+			"command_hash": "a3657aa5b9c6977af5af1b299bda7449c22a02ac055583faec2c6fcd1228b8d7",
+			"loadouts": {
+				"lumen": {
+					"drive": "base:drive_standard",
+					"reactor": "base:reactor_standard",
+					"s1": "base:laser_s",
+					"s2": "base:autocannon_s",
+					"shield": "base:shield_directional"
+				}
+			},
+			"moves": [
+				{
+					"after_battles": "0",
+					"hull_id": "base:frigate_scout",
+					"id": "deal_0",
+					"payload": {
+						"from_id": "stock",
+						"ship_id": "lumen",
+						"station_id": "haven",
+						"to_id": "aurora"
+					},
+					"price_cr": "35000",
+					"type": "buy_ship"
+				},
+				{
+					"after_battles": "0",
+					"id": "plan_1",
+					"payload": {
+						"definition_id": "base:autocannon_s",
+						"ship_id": "lumen",
+						"slot_id": "s2",
+						"station_id": "haven"
+					},
+					"price_cr": "1000",
+					"type": "exchange_weapon"
+				},
+				{
+					"after_battles": "0",
+					"id": "staff_2",
+					"payload": {
+						"target_id": "lumen"
+					},
+					"type": "recruit_crew"
+				},
+				{
+					"after_battles": "0",
+					"id": "staff_3",
+					"payload": {
+						"target_id": "lumen"
+					},
+					"type": "designate_flagship"
+				},
+				{
+					"after_battles": "1",
+					"id": "plan_8",
+					"minute": "1",
+					"payload": {
+						"ship_id": "lumen",
+						"station_id": "haven"
+					},
+					"type": "repair_hull"
+				},
+				{
+					"after_battles": "1",
+					"id": "plan_9",
+					"minute": "61",
+					"payload": {
+						"ship_id": "lumen",
+						"station_id": "haven"
+					},
+					"type": "finish_service"
+				}
+			],
+			"personnel_hash": "5d4f8247b32c1f9bf3f349c8f0bf61df4847b9eb4909c04b7bb273b98feab718",
+			"salvage": {
+				"digest": "f40d1d06a7f1efb1cce2de5d7a223b9c246878da7ed887506804906a15b75dd9",
+				"legacy_battles": "0",
+				"opening": true,
+				"settled_at": [
+					"1"
+				]
+			},
+			"service": {
+				"digest": "6fcbc76d2f0a304bb3739ba7427d5f0c094303169fcf878c036b55ca00fbe070",
+				"legacy_battles": "0",
+				"opening": true
+			}
+		}
+	},
+	"rng": {
+		"seed": "42",
+		"states": {
+			"ai": "-1602857801854477512",
+			"battles": "7042895236087167665",
+			"economy": "-9046284885624229928",
+			"events": "-1895649710992722626",
+			"generation": "-8939689295751364546"
+		}
+	},
+	"scheduler": {
+		"now_min": "61",
+		"paused": false,
+		"queue": [],
+		"sequence": "0",
+		"target_min": "61"
+	},
+	"schema_version": 14,
+	"world": {
+		"committed_ids": [
+			"deal_0",
+			"haven_duel_4",
+			"haven_duel_4_deploy",
+			"haven_duel_4_settle",
+			"haven_duel_4_start",
+			"plan_1",
+			"plan_8",
+			"plan_9",
+			"staff_2",
+			"staff_3"
+		],
+		"entities": [
+			{
+				"fleet_id": "stock",
+				"id": "argent",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "stock",
+				"id": "atlas",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"controller_id": "player",
+				"id": "aurora",
+				"kind": "fleet",
+				"legal_owner_id": "player"
+			},
+			{
+				"id": "exchange",
+				"kind": "organisation"
+			},
+			{
+				"id": "government",
+				"kind": "organisation"
+			},
+			{
+				"controller_id": "exchange",
+				"id": "haven",
+				"kind": "holding",
+				"legal_owner_id": "exchange",
+				"territory_id": "reach"
+			},
+			{
+				"fleet_id": "stock",
+				"id": "kite",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "aurora",
+				"id": "lumen",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			},
+			{
+				"controller_id": "player",
+				"id": "meridian",
+				"kind": "fleet",
+				"legal_owner_id": "player"
+			},
+			{
+				"fleet_id": "",
+				"id": "moth",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"id": "player",
+				"kind": "character"
+			},
+			{
+				"id": "reach",
+				"kind": "territory",
+				"sovereign_id": "government"
+			},
+			{
+				"fleet_id": "",
+				"id": "relay",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "aurora",
+				"id": "sentinel",
+				"kind": "ship",
+				"legal_owner_id": "government"
+			},
+			{
+				"fleet_id": "meridian",
+				"id": "solace",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			},
+			{
+				"controller_id": "exchange",
+				"id": "stock",
+				"kind": "fleet",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "aurora",
+				"id": "wren",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			}
+		],
+		"next_id": "1",
+		"revision": "10"
+	}
+}

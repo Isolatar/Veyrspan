@@ -48,7 +48,7 @@ func _row(list: VBoxContainer, id: String, ship: Dictionary) -> void:
 	_box(row, Rect2(0, 51, 918, 1), LINE)
 
 
-func present(report: Dictionary, drill: bool = false) -> void:
+func present(report: Dictionary, drill: bool = false, yard: bool = false) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_box(self, Rect2(0, 0, 1280, 720), Color("040b15dd"))
 	_box(self, Rect2(130, 56, 1020, 608), LINE)
@@ -91,6 +91,8 @@ func present(report: Dictionary, drill: bool = false) -> void:
 		_row(list, id, report.ships[id])
 	_box(self, Rect2(174, 528, 932, 1), LINE)
 	var detail := "Crew losses unassessed     •     No recovery awards"
+	if yard:
+		detail = "Crew lost   %d     •     Inspect hull damage in Repairs" % report.crew_lost
 	if report.has("fighters"):
 		var air: Dictionary = report.fighters
 		var replaced := 0
@@ -100,10 +102,14 @@ func present(report: Dictionary, drill: bool = false) -> void:
 				air.losses, replaced, air.spent]
 	_text(self, Vector2(175, 555), detail, 650, 17, MUTED).name = "Losses"
 	var status := "Drill complete     •     Voyage unchanged" if drill else "Result recorded     •     Campaign paused"
+	if yard:
+		status = "Shipyard exercise     •     Voyage unchanged"
 	_text(self, Vector2(175, 591), status, 616, 17, MINT)
 	var button := Button.new()
 	button.name = "Continue"
 	button.text = "End drill" if drill else "Return to map"
+	if yard:
+		button.text = "Return to yard"
 	button.position = Vector2(872, 559)
 	button.size = Vector2(234, 58)
 	button.add_theme_font_size_override("font_size", 19)

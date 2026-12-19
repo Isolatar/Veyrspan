@@ -83,7 +83,7 @@ func _summary(closed: Array) -> void:
 	_label(self, 745, 373, "Recruit a crew before putting a hull into service.", 16, DIM)
 	_label(self, 745, 446, "Equipment at Haven", 18, TEAL)
 	_label(self, 745, 481, "Recovered equipment stays in storage.", 16, DIM)
-	_label(self, 745, 511, "This exercise has no outfitting service.", 16, DIM)
+	_label(self, 745, 511, "Weapon swaps are in Refit / duel.", 16, DIM)
 
 
 func _stock(equipment: Dictionary, components: int) -> void:
