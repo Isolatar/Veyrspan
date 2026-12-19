@@ -30,7 +30,7 @@ Each fraction shows points used over available points. The drive and reactor are
 - Slot compatibility is exact size. The source gives S/M/L counts and leaves cross-size and family restrictions open. Civilian hulls have no shield slot in this pass. All authored defaults fill every slot.
 - A preview may leave weapon slots empty. Drive, reactor and any hull-defined shield remain required. Only the standard drive and reactor and the directional shield are available.
 - The catalogue stores the supplied crew figure, cargo, fuel per light-year and supplies per day. Fuel tank capacity stays separate. Existing starter navigation still uses its 60-unit tank.
-- Production geometry, motion, mass, armour, shield capacities, ammunition and prices for equipment remain unresolved. The M03 drill retains its exercise profiles. M04.01 creates no shop, refit transaction, yard service or additional UI.
+- Production geometry, motion, mass, armour, shield capacities, ammunition and prices for equipment remain unresolved. The M03 drill retains its exercise profiles. The [Haven exercise](yard-gate.md) uses provisional weapon exchange and duel rules.
 
 ## Definition and preview contract
 
@@ -56,4 +56,4 @@ if summary.error_code.is_empty():
 
 The [starter scenario](starter-scenario.md), generated campaigns and [save restoration](../src/persistence/world_records.gd) load the same catalogue. A missing or invalid catalogue rejects the candidate before session replacement. During setup the world resolves the default by hull ID and binds the resulting slot map to the persistent ship ID. `WorldState.ship_fit(ship_id)` returns a copy for trusted callers. An encounter freezes its own copy alongside separate current condition.
 
-The opening Kestrel fit is an immutable part of `base:starter@1`. Schemas 2–8 already store its hull ID. Rebuilding the derived map preserves the original save bytes and requires no new mutable fields. Schema 1 has no starter galaxy. Preserve the original mapping when introducing a new content version. Before allowing player refits, version the save format, migrate existing ships and persist their individual slot assignments.
+The opening Kestrel fit is an immutable part of `base:starter@1`. Schemas 2–8 already store its hull ID. Rebuilding the derived map preserves the original save bytes and requires no new mutable fields. Schema 1 has no starter galaxy. Preserve the original mapping when introducing a new content version. Haven persists individual slot assignments in [schema 14](../src/persistence/README.md#schema-and-migration-log).

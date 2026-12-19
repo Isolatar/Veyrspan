@@ -234,6 +234,11 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 		var opening := false
 		var prior: int = data.history.battles.size()
 		var keys := ["balances", "moves"]
+		var refits: bool = YardScenario.REFIT in data.content_manifest
+		if refits:
+			keys.append("loadouts")
+			if not yard.get("loadouts") is Dictionary or yard.loadouts.is_empty():
+				return {"error_code": "invalid_refit"}
 		var salvage: bool = YardScenario.SALVAGE in data.content_manifest
 		var intake := false
 		var pre_salvage := prior
@@ -278,7 +283,11 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 			if (not move is Dictionary or not move.get("id") is String
 					or not move.get("type") is String or not move.get("payload") is Dictionary):
 				return {"error_code": "invalid_move"}
-			if salvage and move.type in World.Yard.Salvage.ACTIONS:
+			if refits and move.type == World.Yard.Refits.INSTALL:
+				if (not _shape(move, World.Yard.ORDER_FIELDS + ["price_cr"])
+						or not _convert(move, ["after_battles", "price_cr"])):
+					return {"error_code": "invalid_refit"}
+			elif salvage and move.type in World.Yard.Salvage.ACTIONS:
 				if (not _shape(move, World.Yard.ORDER_FIELDS + ["minute"])
 						or not _convert(move, ["after_battles", "minute"]) or move.after_battles < pre_salvage):
 					return {"error_code": "invalid_salvage"}

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### M04 verification · Haven flagship
+
+- Connected purchase, weapon exchange, crew assignment, delegated combat, repair and reload in [one shipyard session](docs/yard-gate.md). Press **F** to review fitting costs, stock and available duels.
+- Added [schema 14](src/persistence/README.md#schema-and-migration-log) for refitted ships and 61 checks, including upgrades from yard versions 9–13 and repeat combat after loading.
+
 ### M04.07 · Fighter squadrons
 
 - Added a [Carrier drill](docs/carrier-drill.md) with five warships per side, two automatic fighter squadrons and manual intercept, strike, patrol, escort and recall.

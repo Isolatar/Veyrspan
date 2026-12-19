@@ -10,7 +10,9 @@ const PERSONNEL := "base:personnel@1"
 const COMMAND := "base:fleet_command@1"
 const SERVICE := "base:ship_repairs@1"
 const SALVAGE := "base:salvage@1"
+const REFIT := "base:ship_refits@1"
 const CONFIG := {
+	"refit": {"copies": 2, "fee_cr": 1000},
 	"salvage": {
 		"hold": 24, "strip_supplies": 2, "tow_supplies": 5, "tow_price_cr": 9000,
 		"recovery_percent": 20, "lifetime": 1440,

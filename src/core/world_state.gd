@@ -154,7 +154,7 @@ func configure_yard(config: Dictionary, hull_ids: Dictionary, registry: Registry
 		profiles[id] = registry.definition(hull_ids[id])
 		fits[id] = fit.installed
 	_ship_fits = fits
-	_yard = Yard.new(config, profiles, fits, _condition, fresh, legacy_battles, intake, pre_salvage)
+	_yard = Yard.new(config, profiles, fits, _condition, fresh, legacy_battles, intake, pre_salvage, registry)
 	return true
 
 
@@ -198,18 +198,30 @@ func yard_view(actor: String) -> Dictionary:
 					"crew": hull.crew, "fleet_id": fleet, "owner_id": owner, "controller_id": _entities[fleet].controller_id,
 					"actions": actions, "installed": ship_fit(id), "condition": stats}
 			if _entities[fleet].controller_id == actor:
+				rows[id].refit = _yard.refits.inspect_ship(id, hull)
 				rows[id].personnel = _yard.personnel.ship_view(id)
 				rows[id].service = _yard.service_view(id, _entities, _condition, _reserved, now_min())
+				rows[id].ammo = prior.get("ammo", {}).duplicate()
+			rows[id].armed = _yard.refits.armed(id, prior.get("ammo", {}))
 			rows[id].hull_hp = _condition.get(id, {}).get("hull", hull.hull_hp)
 			rows[id].hull_limit = _yard.repairs.limit(id)
 			rows[id].base_hp = hull.hull_hp
 	var result := {"revision": _revision, "credits_cr": _yard.balances[actor], "fleets": groups, "ships": rows}
+	result.armoury = _yard.refits.catalogue()
 	result.salvage = _yard.salvage.view(now_min())
 	result.service = {"job": _yard.repairs.job.duplicate(), "components": _yard.repairs.components,
 			"station_id": _yard.station_id, "minute": now_min()}
 	result.merge(_yard.personnel.roster())
 	_freeze(result)
 	return result
+
+
+func preview_refit(actor: String, payload: Dictionary) -> Dictionary:
+	if _yard == null:
+		return {"error_code": "yard_unavailable"}
+	var plan := _yard.refit_quote(actor, payload, _entities, _condition, _reserved)
+	_freeze(plan)
+	return plan
 
 
 func preview_salvage(actor: String, kind: String, payload: Dictionary) -> Dictionary:
@@ -232,6 +244,8 @@ func _yard_move(command_id: String, kind: String, payload: Dictionary, actor: St
 		condition: Dictionary, battle_count: int, minute: int) -> Dictionary:
 	if _yard == null:
 		return {"error_code": "yard_unavailable"}
+	if kind == Yard.Refits.INSTALL:
+		return _yard.refit(command_id, payload, actor, _entities, condition, _reserved, battle_count)
 	if kind in Yard.Repairs.ACTIONS:
 		return _yard.service_order(command_id, kind, payload, actor, _entities, condition, _reserved, battle_count, minute)
 	if kind in Yard.Fleet.ACTIONS:

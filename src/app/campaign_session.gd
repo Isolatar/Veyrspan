@@ -5,6 +5,7 @@ extends RefCounted
 signal report_ready
 
 const World := preload("res://src/core/world_state.gd")
+const Duel := preload("res://src/app/haven_duel.gd")
 const YardScenario := preload("res://src/sim/shipyard_scenario.gd")
 const Generator := preload("res://src/sim/galaxy_generator.gd")
 const Starter := preload("res://src/sim/starter_scenario.gd")
@@ -147,6 +148,24 @@ func _bulletin() -> Array:
 
 func player_yard() -> Dictionary:
 	return _world.yard_view("player") if _world != null else {}
+
+
+func preview_refit(payload: Dictionary) -> Dictionary:
+	if _world == null:
+		return {"error_code": "yard_unavailable"}
+	return _world.preview_refit("player", payload)
+
+
+func fight_at_haven(ship: String, revision: int) -> Dictionary:
+	if _world == null or _campaign_id != YardScenario.ID:
+		return {"error_code": "yard_unavailable"}
+	var result := Duel.run(_world, ship, revision)
+	if result.error_code != "":
+		return result
+	_world = result.world
+	_reports.append(result.report)
+	report_ready.emit()
+	return {"error_code": ""}
 
 
 func preview_salvage(kind: String, payload: Dictionary) -> Dictionary:

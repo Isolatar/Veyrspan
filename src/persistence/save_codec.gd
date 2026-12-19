@@ -64,6 +64,9 @@ static func encode(world: World, campaign_id: String) -> Dictionary:
 		if data.history.yard.has("salvage"):
 			version = 13
 			manifest.append(YardScenario.SALVAGE)
+		if data.history.yard.has("loadouts"):
+			version = 14
+			manifest.append(YardScenario.REFIT)
 	elif not data.history.is_empty():
 		data.history.base_schema = str(version)
 		version = 8
@@ -88,7 +91,7 @@ static func decode(text: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not data.get("format") is String or data.format != "veyrspan":
 		return {"error_code": "invalid_format"}
-	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0]:
+	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0]:
 		return {"error_code": "unsupported_schema"}
 	if data.size() != FIELDS.size() or not data.has_all(FIELDS) or not data.checksum is String:
 		return {"error_code": "invalid_envelope"}
@@ -101,6 +104,13 @@ static func decode(text: String) -> Dictionary:
 		return {"error_code": "checksum_mismatch"}
 	if not data.build_id is String or data.build_id != _build_id():
 		return {"error_code": "incompatible_build"}
+	# Refitting can upgrade any prior yard without adding intake damage or wrecks.
+	var refits: bool = data.schema_version == 14
+	if refits:
+		if not data.content_manifest is Array or data.content_manifest.size() not in [2, 3, 4, 5, 6]:
+			return {"error_code": "missing_content"}
+		var prior_manifest_size: int = data.content_manifest.size() - 1
+		data.schema_version = 8 + prior_manifest_size
 	var salvage: bool = data.schema_version == 13
 	var repairs: bool = salvage or data.schema_version == 12
 	var plans: bool = repairs or data.schema_version == 11
@@ -144,6 +154,8 @@ static func decode(text: String) -> Dictionary:
 			expected.append(YardScenario.SERVICE)
 		if salvage:
 			expected.append(YardScenario.SALVAGE)
+		if refits:
+			expected.append(YardScenario.REFIT)
 	elif battles:
 		expected.append(BATTLE_CONTENT)
 	if not data.content_manifest is Array or data.content_manifest != expected:

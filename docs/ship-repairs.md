@@ -23,7 +23,7 @@ The [scenario](../src/sim/shipyard_scenario.gd) supplies the balance values, int
 | Renew frames | Remove structural fatigue, a 20% reduction | 12,000 CR and four components | 360 minutes |
 | Replace braces | Remove fractured bracing, a 10% reduction | 6,000 CR and two components | 180 minutes |
 
-- A surviving ship that loses at least 40% of its starting hull in one committed battle receives the first missing fault in the table. Each type can occur once. Two faults leave 72% capacity. A fault records its source, severity and restoration recipe. The battle handoff is tested in simulation. Haven has no battle launcher.
+- A surviving ship that loses at least 40% of its starting hull in one committed battle receives the first missing fault in the table. Each type can occur once. Two faults leave 72% capacity. A fault records its source, severity and restoration recipe. The [Haven duel](yard-gate.md) lets you inspect these effects on your flagship.
 - A single bay serves the exercise. Work requires an eligible personal ship at Haven, operational control and no encounter lock. Government assignments and disabled ships are excluded. A booked ship cannot be sold, transferred or deployed until collection. Its fleet must wait before entering an encounter.
 - The bay starts with six specialist components. Routine supplies come from the ship's fleet and affect its endurance estimate. The dealer receives the specialist fee. Salvaged ship components replenish the bay. Booked work cannot be cancelled.
 - **Wait and collect** advances only the remaining campaign minutes. The bay stays reserved until collection. Waiting cannot bypass a paused clock, an open encounter, pending time advancement or a scheduled event within the requested wait.

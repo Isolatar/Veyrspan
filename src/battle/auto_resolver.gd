@@ -13,11 +13,12 @@ var _order := []
 var _starts := {}
 var _waiting := {}
 var _catalogue: Dictionary
+var _defensive_effects: Array
 
 
 ## Use a fresh resolver for every attempt, including replay.
 static func resolve(encounter: Dictionary, catalogue: Dictionary, fits: Dictionary,
-		policies: Dictionary = {}) -> Result:
+		policies: Dictionary = {}, reinforce: bool = true, defensive_effects: Array = []) -> Result:
 	if (encounter.get("phase") != "active" or not Combat.Profiles.valid_catalogue(catalogue)
 			or fits.size() != encounter.ships.size()):
 		return null
@@ -30,9 +31,10 @@ static func resolve(encounter: Dictionary, catalogue: Dictionary, fits: Dictiona
 			return null
 	sim._rng.seed = encounter.battle_seed
 	sim._catalogue = catalogue
+	sim._defensive_effects = defensive_effects
 	for side in encounter.deployment:
 		var plan: Dictionary = encounter.deployment[side]
-		sim._waiting[side] = plan.reserves.duplicate()
+		sim._waiting[side] = plan.reserves.duplicate() if reinforce else []
 		for id in plan.deployed + plan.reserves:
 			# No position simulation in delegation. Offsets remain bounded data.
 			if not Combat.Profiles.valid_ship(fits.get(id), catalogue.effects, Result.LIMIT):
@@ -112,7 +114,10 @@ func _collect(ship: Dictionary, active: Dictionary, tick: int, contacts: Array) 
 	condition.recover(tick)
 	for key in condition.mounts:
 		var slot: Dictionary = condition.mounts[key]
-		var effect: Dictionary = _catalogue.effects[condition.mount(key).effect_id]
+		var effect_id: String = condition.mount(key).effect_id
+		if effect_id in _defensive_effects:
+			continue
+		var effect: Dictionary = _catalogue.effects[effect_id]
 		if (slot.ammo == 0 or effect.power > condition.power or tick < slot.ready_tick
 				or effect.range_m < maxf(ship.policy.distance_m, _ships[target].policy.distance_m)):
 			continue

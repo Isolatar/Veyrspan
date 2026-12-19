@@ -53,6 +53,20 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**Version 14 · M04 gate** appends `base:ship_refits@1` to the existing yard
+manifest on the first weapon exchange. The validated prefix identifies the
+earlier yard schema (9–13). Refitting alone adds no intake faults or wrecks.
+Existing yards keep their catalogue fits until a swap. Voyages are unchanged.
+
+`history.yard.loadouts` maps each refitted ship ID to its current slots, even
+after trade. A dismantled hull keeps an empty map. Replay processes each
+`exchange_weapon` at its original battle count, validates the full fit and
+recomputes price, credits, stock and history. The rebuilt journal and current
+assignments must match the save. The [reference save](../../tests/fixtures/saves/v14.json)
+contains Lumen after [the verification route](../../docs/yard-gate.md).
+For rollback preserve the previous yard file and backup outside the save
+directory before overwriting them. Older builds reject version 14.
+
 **Version 13 · M04.06** adds `base:salvage@1` after the version 12 manifest.
 Fresh exercises include the [two surveyed wrecks](../../docs/salvage.md).
 `history.yard.salvage` records the opening flag, the pre-salvage battle count,
@@ -238,7 +252,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 14.
+Reject unknown versions, including 0 and 15.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

@@ -10,6 +10,8 @@ const SKY := preload("res://src/ui/campaign/nebula.gdshader")
 const MENU := "res://src/ui/main_menu/main_menu.tscn"
 
 const STAFF_HINT := "Command = flagship +%d, plus the skill of its captain and fleet commander." % P.BASE_BONUS
+const RefitPanel := preload("res://src/ui/shipyard/refit_panel.gd")
+const Report := preload("res://src/ui/battle/after_action.gd")
 const SalvagePanel := preload("res://src/ui/shipyard/salvage_panel.gd")
 const RepairPanel := preload("res://src/ui/shipyard/repair_panel.gd")
 const PanelView := preload("res://src/ui/shipyard/fleet_panel.gd")
@@ -22,7 +24,10 @@ var slot := "yard_practice"
 var session := Session.new()
 var view := {}
 var selected := "lumen"
-enum Tab { TRADE, CREW, COMMAND, REPAIRS, SALVAGE }
+enum Tab { TRADE, CREW, COMMAND, REPAIRS, SALVAGE, REFIT }
+var _hardpoint := ""
+var _weapon := ""
+var _report: Report
 var _tab := Tab.TRADE
 var _wreck := ""
 var _fleet := "aurora"
@@ -87,11 +92,25 @@ func _refresh(message: String) -> void:
 			child.queue_free()
 	if not view.ships.has(selected):
 		selected = "sentinel"
-	_button(_rows, "Trade", Rect2(34, 99, 92, 38), "Trade", _mode.bind(false), _tab == Tab.TRADE)
-	_button(_rows, "Crew", Rect2(134, 99, 159, 38), "Crew & officers", _mode.bind(true), _tab == Tab.CREW)
-	_button(_rows, "Fleet", Rect2(301, 99, 159, 38), "Fleet command", _show_fleet.bind(_fleet), _tab == Tab.COMMAND)
-	_button(_rows, "Repairs", Rect2(468, 99, 108, 38), "Repairs", _show_service, _tab == Tab.REPAIRS)
-	_button(_rows, "Salvage", Rect2(584, 99, 113, 38), "Salvage", _show_salvage.bind(_wreck, _fleet), _tab == Tab.SALVAGE)
+	_button(_rows, "Trade", Rect2(34, 99, 72, 38), "Trade", _mode.bind(false), _tab == Tab.TRADE)
+	_button(_rows, "Crew", Rect2(111, 99, 142, 38), "Crew & officers", _mode.bind(true), _tab == Tab.CREW)
+	_button(_rows, "Fleet", Rect2(258, 99, 142, 38), "Fleet command", _show_fleet.bind(_fleet), _tab == Tab.COMMAND)
+	_button(_rows, "Repairs", Rect2(405, 99, 87, 38), "Repairs", _show_service, _tab == Tab.REPAIRS)
+	_button(_rows, "Salvage", Rect2(497, 99, 89, 38), "Salvage", _show_salvage.bind(_wreck, _fleet), _tab == Tab.SALVAGE)
+	_button(_rows, "Refit", Rect2(591, 99, 106, 38), "Refit / duel", _refit.bind(selected), _tab == Tab.REFIT)
+	if _tab == Tab.REFIT:
+		for fleet in ["aurora", "meridian"]:
+			_order.append_array(view.fleets[fleet].ships)
+		if selected not in _order:
+			selected = "wren" if "wren" in _order else _order.front()
+		var bay := RefitPanel.new()
+		bay.name = "Exchange"
+		_rows.add_child(bay)
+		bay.browse.connect(_refit)
+		bay.install.connect(_install)
+		bay.duel.connect(_duel)
+		bay.build(view, _order, selected, _hardpoint, _weapon, session.preview_refit)
+		return
 	if _tab == Tab.SALVAGE:
 		_order = view.salvage.wrecks.keys()
 		if _wreck not in _order:
@@ -154,6 +173,9 @@ func _refresh(message: String) -> void:
 
 func _select(id: String) -> void:
 	selected = id
+	if _tab == Tab.REFIT:
+		_refit(id)
+		return
 	if _tab == Tab.REPAIRS:
 		_show_service()
 		return
@@ -372,6 +394,16 @@ func _confirm() -> void:
 		"leave":
 			get_tree().change_scene_to_file(MENU)
 			return
+		"duel":
+			result = session.fight_at_haven(pending.ship, pending.revision)
+			if result.error_code == "":
+				_report = Report.new()
+				_report.name = "DuelReport"
+				add_child(_report)
+				_report.present(session.take_report(), false, true)
+				_report.closed.connect(_close_report)
+				_refresh("Duel recorded. Visit Repairs to inspect damage and Crew & officers to replace losses.")
+				return
 		"save":
 			result = session.save_slot(slot)
 			message = "Shipyard saved."
@@ -383,7 +415,9 @@ func _confirm() -> void:
 		_:
 			var order: Dictionary = pending.order
 			result = session.yard_order(order.type, order.payload, pending.revision)
-			if pending.action == "salvage":
+			if pending.action == "refit":
+				message = "Weapon exchange complete. Recruit crew and designate a flagship to enter a duel."
+			elif pending.action == "salvage":
 				message = "Parts unloaded at Haven. Wreck depleted."
 				if order.type == Yard.Salvage.RECOVER and result.error_code == "":
 					selected = result.events[0].payload.ship_id
@@ -407,13 +441,14 @@ func _confirm() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _dialog.visible or not event is InputEventKey or not event.pressed or event.echo:
+	if _report != null or _dialog.visible or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.keycode:
 		KEY_ESCAPE: _prompt("leave")
 		KEY_C: _mode(_tab != Tab.CREW)
 		KEY_G: _show_fleet(_fleet)
 		KEY_R: _show_service()
+		KEY_F: _refit(selected)
 		KEY_S: _show_salvage(_wreck, _fleet)
 		KEY_UP, KEY_DOWN:
 			if _order.is_empty():
@@ -489,3 +524,35 @@ func _review_salvage(kind: String, payload: Dictionary, description: String) -> 
 	_dialog.ok_button_text = "Tow hull" if kind == Yard.Salvage.RECOVER else "Dismantle"
 	_dialog.reset_size()
 	_dialog.popup_centered()
+
+
+func _refit(id: String, hardpoint: String = "", weapon: String = "") -> void:
+	_tab = Tab.REFIT
+	selected = id
+	_hardpoint = hardpoint
+	_weapon = weapon
+	_refresh("Select a hardpoint and a weapon. A duel uses the installed fit and can damage both ships.")
+
+
+func _install(payload: Dictionary, description: String) -> void:
+	_pending = {"action": "refit", "revision": view.revision, "order": {"type": Yard.Refits.INSTALL, "payload": payload}}
+	_dialog.title = "Exchange weapon"
+	_dialog.dialog_text = description
+	_dialog.ok_button_text = "Install"
+	_dialog.reset_size()
+	_dialog.popup_centered()
+
+
+func _duel(id: String, rival: String) -> void:
+	_pending = {"action": "duel", "revision": view.revision, "ship": id}
+	_dialog.title = "Delegate a live duel?"
+	_dialog.dialog_text = "%s vs %s at 200 m. Both sides attempt retreat at 40%% hull.\n" % [id.capitalize(), rival.capitalize()]
+	_dialog.dialog_text += "The duel uses installed weapons. Damage, crew losses and spent ammo persist.\nShips can be disabled.\nOther ships remain in reserve. Your voyage is unchanged."
+	_dialog.ok_button_text = "Fight"
+	_dialog.reset_size()
+	_dialog.popup_centered()
+
+
+func _close_report() -> void:
+	_report.queue_free()
+	_report = null
