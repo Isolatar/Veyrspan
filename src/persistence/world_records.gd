@@ -66,6 +66,8 @@ static func pack(world: World) -> Dictionary:
 			state.yard.balances[id] = str(state.yard.balances[id])
 		for move in state.yard.moves:
 			move.after_battles = str(move.after_battles)
+			if move.has("minute"):
+				move.minute = str(move.minute)
 			if move.has("price_cr"):
 				move.price_cr = str(move.price_cr)
 	if state.has("battles") or (state.has("galaxy") and _extra_fleet_records(records, state.galaxy) != 0):
@@ -227,7 +229,20 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 		var yard: Dictionary = data.history.yard
 		var personnel: bool = YardScenario.PERSONNEL in data.content_manifest
 		var plans: bool = YardScenario.COMMAND in data.content_manifest
+		var service: bool = YardScenario.SERVICE in data.content_manifest
+		var opening := false
+		var prior: int = data.history.battles.size()
 		var keys := ["balances", "moves"]
+		if service:
+			keys.append("service")
+			if (not _shape(yard.get("service"), ["opening", "legacy_battles", "digest"])
+					or not yard.service.opening is bool or not _integer(yard.service.legacy_battles)):
+				return {"error_code": "invalid_service"}
+			opening = yard.service.opening
+			var count: int = yard.service.legacy_battles.to_int()
+			if count < 0 or count > prior or (opening and count != 0):
+				return {"error_code": "invalid_service"}
+			prior = count
 		if plans:
 			keys.append("command_hash")
 		if personnel:
@@ -235,14 +250,18 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 		if (not _shape(yard, keys) or not yard.moves is Array
 				or not _shape(yard.balances, YardScenario.CONFIG.balances.keys())
 				or not _convert(yard.balances, YardScenario.CONFIG.balances.keys())
-				or not YardScenario.populate(candidate)):
+				or not YardScenario.populate(candidate, opening, prior)):
 			return {"error_code": "invalid_yard"}
 		moves = yard.moves
 		for move in moves:
 			if (not move is Dictionary or not move.get("id") is String
 					or not move.get("type") is String or not move.get("payload") is Dictionary):
 				return {"error_code": "invalid_move"}
-			if ((personnel and move.type in World.Yard.Personnel.ACTIONS)
+			if service and move.type in World.Yard.Repairs.ACTIONS:
+				if (not _shape(move, World.Yard.ORDER_FIELDS + ["minute"])
+						or not _convert(move, ["after_battles", "minute"]) or move.after_battles < prior):
+					return {"error_code": "invalid_service"}
+			elif ((personnel and move.type in World.Yard.Personnel.ACTIONS)
 					or (plans and move.type in World.Yard.Fleet.ACTIONS)):
 				if not _shape(move, World.Yard.ORDER_FIELDS) or not _convert(move, ["after_battles"]):
 					return {"error_code": "invalid_order"}

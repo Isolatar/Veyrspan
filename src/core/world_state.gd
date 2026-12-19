@@ -137,7 +137,8 @@ func fleet_members(fleet_id: String) -> Array[String]:
 
 
 ## The trusted scenario provides the local market before the world is sealed.
-func configure_yard(config: Dictionary, hull_ids: Dictionary, registry: Registry) -> bool:
+func configure_yard(config: Dictionary, hull_ids: Dictionary, registry: Registry,
+		fresh: bool, legacy_battles: int) -> bool:
 	if _setup_complete or _yard != null or not _is_kind(config.station_id, Kind.HOLDING):
 		return false
 	var profiles := {}
@@ -151,7 +152,7 @@ func configure_yard(config: Dictionary, hull_ids: Dictionary, registry: Registry
 		profiles[id] = registry.definition(hull_ids[id])
 		fits[id] = fit.installed
 	_ship_fits = fits
-	_yard = Yard.new(config, profiles, fits)
+	_yard = Yard.new(config, profiles, fits, _condition, fresh, legacy_battles)
 	return true
 
 
@@ -195,7 +196,13 @@ func yard_view(actor: String) -> Dictionary:
 					"actions": actions, "installed": ship_fit(id), "condition": stats}
 			if _entities[fleet].controller_id == actor:
 				rows[id].personnel = _yard.personnel.ship_view(id)
+				rows[id].service = _yard.service_view(id, _entities, _condition, _reserved, now_min())
+			rows[id].hull_hp = _condition.get(id, {}).get("hull", hull.hull_hp)
+			rows[id].hull_limit = _yard.repairs.limit(id)
+			rows[id].base_hp = hull.hull_hp
 	var result := {"revision": _revision, "credits_cr": _yard.balances[actor], "fleets": groups, "ships": rows}
+	result.service = {"job": _yard.repairs.job.duplicate(), "components": _yard.repairs.components,
+			"station_id": _yard.station_id, "minute": now_min()}
 	result.merge(_yard.personnel.roster())
 	_freeze(result)
 	return result
@@ -210,9 +217,11 @@ func preview_fleet(actor: String, kind: String, payload: Dictionary) -> Dictiona
 
 
 func _yard_move(command_id: String, kind: String, payload: Dictionary, actor: String,
-		condition: Dictionary, battle_count: int) -> Dictionary:
+		condition: Dictionary, battle_count: int, minute: int) -> Dictionary:
 	if _yard == null:
 		return {"error_code": "yard_unavailable"}
+	if kind in Yard.Repairs.ACTIONS:
+		return _yard.service_order(command_id, kind, payload, actor, _entities, condition, _reserved, battle_count, minute)
 	if kind in Yard.Fleet.ACTIONS:
 		return _yard.organise(command_id, kind, payload, actor, _entities, condition, _reserved, battle_count)
 	if kind in Yard.Personnel.ACTIONS:
@@ -296,6 +305,8 @@ func _capture_fleets(record: Dictionary) -> String:
 			fleet.side = side
 			fleet.ship_ids = []
 			for member in fleet_members(fleet_id):
+				if _yard != null and _yard.repairs.busy(member):
+					return "in_service"
 				if _condition.get(member, {}).get("hull", 1) > 0:
 					fleet.ship_ids.append(member)
 			if fleet.ship_ids.is_empty():
@@ -313,7 +324,10 @@ func _capture_fleets(record: Dictionary) -> String:
 				var ship: Dictionary = _entities[ship_id].duplicate(true)
 				if _condition.has(ship_id):
 					var prior: Dictionary = _condition[ship_id]
-					ship.condition = {"hull": prior.hull, "armour": prior.armour, "ammo": prior.ammo.duplicate()}
+					if prior.has("armour"):
+						ship.condition = {"hull": prior.hull, "armour": prior.armour, "ammo": prior.ammo.duplicate()}
+					else:
+						ship.service_hull = prior.hull
 				if _yard != null and _yard.hulls.has(ship_id):
 					ship.hull_id = _yard.hulls[ship_id].id
 					ship.installed = ship_fit(ship_id)
@@ -441,7 +455,21 @@ func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dic
 		_ when request.type in Yard.ACTIONS:
 			if _clock.is_advancing():
 				return Command.rejected(_revision, "not_at_boundary")
-			event = _yard_move(request.id, request.type, request.payload, actor_id, _condition, _battles.size())
+			var minute := now_min()
+			if request.type in Yard.Repairs.ACTIONS and _pending_minutes > 0:
+				return Command.rejected(_revision, "not_at_boundary")
+			if request.type == Yard.Repairs.FINISH and _yard != null and not _yard.repairs.job.is_empty():
+				# Collection can wait to the deadline only at a quiet clock boundary.
+				if not _encounters.is_empty():
+					return Command.rejected(_revision, "participant_reserved")
+				var clock := _clock.snapshot()
+				minute = maxi(minute, _yard.repairs.job.due_min)
+				var due: bool = not clock.queue.is_empty() and clock.queue.back().tick <= minute
+				if minute > now_min() and (clock.paused or clock.target_min != now_min() or due):
+					return Command.rejected(_revision, "clock_busy")
+			event = _yard_move(request.id, request.type, request.payload, actor_id, _condition, _battles.size(), minute)
+			if not event.has("error_code") and minute > now_min():
+				_clock.advance(minute - now_min(), Clock.DEFAULT_BUDGET, Callable(), _progress)
 			if event.has("error_code"):
 				return Command.rejected(_revision, event.error_code)
 		Command.RESUPPLY:
@@ -955,7 +983,7 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 	if not restored_clock.restore(clock) or not _random.restore_states(streams):
 		return false
 	var used := {}
-	var latest := {}
+	var latest := _condition.duplicate(true)
 	var elapsed := 0
 	# Reapply yard orders in their original position relative to battles.
 	# Old results must match ownership at the time, even after later sales.
@@ -965,7 +993,11 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 			var move: Dictionary = moves[index]
 			if _yard == null or not committed.has(move.id) or used.has(move.id):
 				return false
-			if _yard_move(move.id, move.type, move.payload, _yard.customer, latest, count).has("error_code"):
+			if move.type in Yard.Repairs.ACTIONS:
+				if move.minute < elapsed or move.minute > clock.now_min:
+					return false
+				elapsed = move.minute
+			if _yard_move(move.id, move.type, move.payload, _yard.customer, latest, count, elapsed).has("error_code"):
 				return false
 			used[move.id] = true
 			index += 1
@@ -982,14 +1014,20 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 				or not _is_kind(data.system_id, Kind.TERRITORY)):
 			return false
 		used[data.encounter_id] = true
+		if data.minutes > clock.now_min - elapsed:
+			return false
 		elapsed += data.minutes
 		if _yard != null:
-			_yard.settle_battle(data)
+			if count >= _yard.repairs.legacy_battles and not _yard.repairs.accepts(data):
+				return false
+			_yard.settle_battle(data, count)
 		latest.merge(data.ships, true)
 	if index != moves.size() or elapsed > clock.now_min:
 		return false
 	for entry in battles:
 		_index_battle(entry.command_id, entry.result.duplicate(true))
+	if _yard != null:
+		_condition = latest
 	_clock = restored_clock
 	_sensors = sensors
 	_travel = travel
@@ -1055,7 +1093,9 @@ func commit_battle(result: Result, command_id: String, expected_revision: int) -
 		return {"error_code": "time_overflow"}
 
 	if _yard != null:
-		_yard.settle_battle(data)
+		if not _yard.repairs.accepts(data):
+			return {"error_code": "invalid_result"}
+		_yard.settle_battle(data, _battles.size())
 	_index_battle(command_id, data)
 	_committed_ids[command_id] = true
 	_revision += 1
@@ -1081,7 +1121,7 @@ func _index_battle(command_id: String, data: Dictionary) -> void:
 ## Trusted inspection. A disabled hull retains its ID and title, but cannot
 ## deploy again. Award totals derive from the immutable history.
 func battle_state(ship_id: String) -> Dictionary:
-	if not _condition.has(ship_id):
+	if not _condition.has(ship_id) or not _condition[ship_id].has("armour"):
 		return {}
 	var state: Dictionary = _condition[ship_id].duplicate(true)
 	state.xp = 0

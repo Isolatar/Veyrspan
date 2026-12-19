@@ -12,6 +12,7 @@ const UNGROUPED := ""
 const BASE_PERIOD := 6
 const MAX_DELAY := 3
 
+var stores: Dictionary
 var _rules: Dictionary
 var _hulls: Dictionary
 var _fits: Dictionary
@@ -19,6 +20,7 @@ var _plans := {}
 
 
 func _init(rules: Dictionary, hulls: Dictionary, fits: Dictionary) -> void:
+	stores = rules.stores.duplicate(true)
 	_rules = rules
 	_hulls = hulls
 	_fits = fits
@@ -178,14 +180,14 @@ func view(fleet: String, ids: Array, officers: Dictionary, candidate: Dictionary
 	var excess := maxi(0, load_points - capacity)
 	var overload := float(excess) / maxi(1, capacity)
 	var delay := mini(MAX_DELAY, ceili(overload * BASE_PERIOD))
-	var stores: Dictionary = _rules.stores[fleet]
+	var stock: Dictionary = stores[fleet]
 	var templates := {}
 	for slot in plan.templates:
 		templates[slot] = _restore(ids, plan.templates[slot].layout).error_code
 	return {"groups": plan.groups.duplicate(true), "assignments": plan.assignments.duplicate(),
 			"weights": weights, "templates": templates, "base": _rules.base, "hull_load": hull_load,
 			"group_cost": group_cost, "load": load_points, "capacity": capacity, "overload": overload,
-			"delay": delay, "period": BASE_PERIOD + delay, "fuel": stores.fuel, "supplies": stores.supplies,
+			"delay": delay, "period": BASE_PERIOD + delay, "fuel": stock.fuel, "supplies": stock.supplies,
 			"fuel_per_ly": burn, "supplies_per_day": upkeep,
-			"range_ly": float(stores.fuel) / burn if burn else 0.0,
-			"days": float(stores.supplies) / upkeep if upkeep else 0.0}
+			"range_ly": float(stock.fuel) / burn if burn else 0.0,
+			"days": float(stock.supplies) / upkeep if upkeep else 0.0}

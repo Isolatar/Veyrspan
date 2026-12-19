@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M04.05 · Hull repair and specialist restoration
+
+- Added the [Haven service bay](docs/ship-repairs.md) and a damaged Solace in new exercises. Inspect current hull, effective limit, base capacity, fault source and service costs.
+- Added structural fatigue and fractured bracing to severe battle outcomes. Routine work consumes fleet supplies up to the effective limit. Specialist work consumes credits, components and yard time to remove one fault.
+- Added [schema 12](src/persistence/README.md#schema-and-migration-log) for active and completed jobs and 113 checks. Older yard saves retain their existing hull condition and battle history.
+
 ### M04.04 · Fleet command and endurance
 
 - Added [Fleet command](docs/fleet-command.md) at Haven. Filter the roster, assign batches, rename groups, choose default stances and preview compatible fleet templates.

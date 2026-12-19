@@ -10,6 +10,7 @@ const SKY := preload("res://src/ui/campaign/nebula.gdshader")
 const MENU := "res://src/ui/main_menu/main_menu.tscn"
 
 const STAFF_HINT := "Command = flagship +%d, plus the skill of its captain and fleet commander." % P.BASE_BONUS
+const RepairPanel := preload("res://src/ui/shipyard/repair_panel.gd")
 const PanelView := preload("res://src/ui/shipyard/fleet_panel.gd")
 const NAMES := {"stock": "Yard stock", "aurora": "Aurora", "meridian": "Meridian"}
 const REASONS := {"not_owner": "Government property. You have command only.",
@@ -20,6 +21,7 @@ var slot := "yard_practice"
 var session := Session.new()
 var view := {}
 var selected := "lumen"
+var _servicing := false
 var _organising := false
 var _fleet := "aurora"
 var _staffing := false
@@ -83,9 +85,22 @@ func _refresh(message: String) -> void:
 		for child in panel.get_children():
 			panel.remove_child(child)
 			child.queue_free()
-	_button(_rows, "Trade", Rect2(237, 99, 95, 38), "Trade", _mode.bind(false), not _staffing and not _organising)
-	_button(_rows, "Crew", Rect2(341, 99, 181, 38), "Crew & officers", _mode.bind(true), _staffing)
-	_button(_rows, "Fleet", Rect2(531, 99, 166, 38), "Fleet command", _show_fleet.bind(_fleet), _organising)
+	_button(_rows, "Trade", Rect2(192, 99, 81, 38), "Trade", _mode.bind(false), not _staffing and not _organising and not _servicing)
+	_button(_rows, "Crew", Rect2(281, 99, 151, 38), "Crew & officers", _mode.bind(true), _staffing)
+	_button(_rows, "Fleet", Rect2(440, 99, 153, 38), "Fleet command", _show_fleet.bind(_fleet), _organising)
+	_button(_rows, "Repairs", Rect2(601, 99, 96, 38), "Repairs", _show_service, _servicing)
+	if _servicing:
+		for fleet in ["aurora", "meridian"]:
+			_order.append_array(view.fleets[fleet].ships)
+		if selected not in _order:
+			selected = "solace" if "solace" in _order else _order.front()
+		var service := RepairPanel.new()
+		service.name = "Service"
+		_rows.add_child(service)
+		service.inspect_ship.connect(_select)
+		service.proposed.connect(_review_job)
+		service.build(view, selected)
+		return
 	if _organising:
 		var panel := PanelView.new()
 		panel.name = "Command"
@@ -124,10 +139,14 @@ func _refresh(message: String) -> void:
 
 func _select(id: String) -> void:
 	selected = id
+	if _servicing:
+		_show_service()
+		return
 	_refresh(STAFF_HINT if _staffing else "Review the destination and total before confirming.")
 
 
 func _mode(crew: bool) -> void:
+	_servicing = false
 	_organising = false
 	_staffing = crew
 	_refresh(STAFF_HINT if crew else "Choose a ship to buy, sell or transfer.")
@@ -270,6 +289,10 @@ func _inspect(row: Dictionary) -> void:
 		_label(_detail, x, 421, ["OWNER", "CONTROL", "PRICE"][i], 13, DIM)
 		var values := [owner[row.owner_id], "You" if row.controller_id == "player" else "Exchange", _credits(row.price_cr)]
 		_label(_detail, x, 446, values[i], 16, GOLD if i == 2 else TEXT)
+	var wear := "Hull  %d / %d HP" % [row.hull_hp, row.hull_limit]
+	if row.hull_limit < row.base_hp:
+		wear += "    •    Structural fault    •    Base %d HP" % row.base_hp
+	_label(_detail, 744, 478, wear, 14, GOLD if row.hull_hp < row.base_hp else DIM)
 	var reasons := []
 	var n := 0
 	for dest in ["aurora", "meridian", "stock"]:
@@ -347,7 +370,12 @@ func _confirm() -> void:
 		_:
 			var order: Dictionary = pending.order
 			result = session.yard_order(order.type, order.payload, pending.revision)
-			if pending.action == "plan":
+			if pending.action == "service":
+				selected = order.payload.ship_id
+				message = "Work booked. Use Wait and collect to advance yard time."
+				if order.type == Yard.Repairs.FINISH:
+					message = "Work completed on %s. Bay released." % selected.capitalize()
+			elif pending.action == "plan":
 				message = "Fleet plan updated."
 			elif pending.action == "staff":
 				message = STAFF_HINT
@@ -367,6 +395,7 @@ func _input(event: InputEvent) -> void:
 		KEY_ESCAPE: _prompt("leave")
 		KEY_C: _mode(not _staffing)
 		KEY_G: _show_fleet(_fleet)
+		KEY_R: _show_service()
 		KEY_UP, KEY_DOWN:
 			if _organising:
 				return
@@ -377,6 +406,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _show_fleet(fleet: String) -> void:
+	_servicing = false
 	_organising = true
 	_staffing = false
 	_fleet = fleet
@@ -407,5 +437,21 @@ func _preview(kind: String, payload: Dictionary, description: String) -> void:
 	if report.delay:
 		_dialog.dialog_text += "\nOverload slows routine planning from %d to %d ticks." % [Yard.Fleet.BASE_PERIOD, report.period]
 	_dialog.ok_button_text = "Confirm"
+	_dialog.reset_size()
+	_dialog.popup_centered()
+
+
+func _show_service() -> void:
+	_servicing = true
+	_staffing = false
+	_organising = false
+	_refresh("Select a ship. Routine repairs stop at the hull limit. Specialist work removes faults.")
+
+
+func _review_job(kind: String, payload: Dictionary, description: String) -> void:
+	_pending = {"action": "service", "order": {"type": kind, "payload": payload}, "revision": view.revision}
+	_dialog.title = "Haven service bay"
+	_dialog.dialog_text = description
+	_dialog.ok_button_text = "Collect" if kind == Yard.Repairs.FINISH else "Book work"
 	_dialog.reset_size()
 	_dialog.popup_centered()

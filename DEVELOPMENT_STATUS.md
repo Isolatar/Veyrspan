@@ -1,6 +1,6 @@
 # Development status
 
-**M04.04 is in review.** M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M04.05 is in review.** M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-06) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -11,8 +11,16 @@
 | M04.01 | [Merged in PR #21](https://github.com/Isolatar/Veyrspan/pull/21) | [Prototype catalogue and fit validation](docs/ship-catalogue.md), default Kestrel equipment at start and reload. |
 | M04.02 | [Merged in PR #22](https://github.com/Isolatar/Veyrspan/pull/22) | [Haven shipyard](docs/shipyard.md), atomic purchases, sales, transfers, ownership, roster and separate yard saves. |
 | M04.03 | [Merged in PR #23](https://github.com/Isolatar/Veyrspan/pull/23) | [Crew and officers](docs/crew.md), recruitment, experience, morale, appointments, flagship bonuses and loss. |
-| M04.04 | In review | [Fleet command](docs/fleet-command.md), weighted load, planning delay, battle groups, templates and endurance. |
-| M04.05 | Next after approval | Routine repair, persistent structural faults and specialist restoration jobs. |
+| M04.04 | [Merged in PR #24](https://github.com/Isolatar/Veyrspan/pull/24) | [Fleet command](docs/fleet-command.md), weighted load, planning delay, battle groups, templates and endurance. |
+| M04.05 | In review | [Ship repairs](docs/ship-repairs.md), persistent structural faults, timed routine work and paid restoration. |
+| M04.06 | Next after approval | Automated and detailed salvage, recoverable hulls and component stock. |
+
+## M04.05 verification · 2026-12-19
+
+- Base `8882dd5`, branch `feat/M04-05-ship-repairs`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed 2,143 core and 2,278 full checks. Five original design hashes matched. Both catalogues validated.
+- [100 simulation checks](tests/core/test_ship_repairs.gd) cover service eligibility, supplies, credit conservation, component shortages, reserved time, battle wear, historical outcomes, identity and [schema 12](src/persistence/README.md#schema-and-migration-log). [13 viewport checks](tests/ui/test_repair_panel.gd) exercise keyboard and mouse actions, previews, cancellation, booking, collection and reload.
+- All 113 additions passed on virtual X11. Mesa llvmpipe reported unsupported V-Sync control. The Solace exercise ended at 900 HP, 88,000 CR and 480 minutes with 16 Meridian supplies and two specialist components.
+- Review the [exercise assumptions](docs/ship-repairs.md#provisional-exercise-rules) before M04.06. Only Haven offers these services. Battle integration runs through the simulation tests. A disabled hull still requires a future recovery system.
 
 ## M04.04 verification · 2026-12-19
 

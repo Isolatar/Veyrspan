@@ -53,6 +53,23 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**Version 12 · M04.05** adds `base:ship_repairs@1` after the version 11
+manifest. A fresh Haven exercise includes the [intake damage](../../docs/ship-repairs.md).
+`history.yard.service` records the opening flag, the count of pre-service battles
+and a digest of the bay, materials, faults, completed work and fleet stores.
+The [reference save](../../tests/fixtures/saves/v12.json) has a completed
+routine job and a paid restoration in progress.
+
+Service orders add the canonical decimal `minute` to their journal entries.
+Replay validates timestamps against preceding battles, the saved clock and
+job deadlines. It recalculates costs and results, then checks the digest,
+balances, roster and journal before adoption. Completed work updates a copy
+of the current condition, leaving the archived battle result intact.
+
+Versions 9–11 keep their old opening and encoding until service is booked
+or a new battle settles. Earlier battles retain their original hull outcomes
+and do not acquire retroactive faults. Versions 1–8 remain unchanged.
+
 **Version 11 · M04.04** adds `base:fleet_command@1` to the two version 10
 manifest entries on the first accepted [fleet plan](../../docs/fleet-command.md)
 order. Versions 9 and 10 start with empty group assignments and template
@@ -204,7 +221,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 12.
+Reject unknown versions, including 0 and 13.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

@@ -2,13 +2,14 @@ extends RefCounted
 ## One local market. Entity records are the only stock and title ledger.
 ## Trusted setup supplies the participants, berths, price list and opening cash.
 
+const Repairs := preload("res://src/core/ship_repairs.gd")
 const Fleet := preload("res://src/core/fleet_command.gd")
 const Personnel := preload("res://src/core/fleet_personnel.gd")
 const BUY := "buy_ship"
 const SELL := "sell_ship"
 const TRANSFER := "transfer_ship"
 const TRADES := [BUY, SELL, TRANSFER]
-const ACTIONS := TRADES + Personnel.ACTIONS + Fleet.ACTIONS
+const ACTIONS := TRADES + Personnel.ACTIONS + Fleet.ACTIONS + Repairs.ACTIONS
 const FIELDS := ["station_id", "ship_id", "from_id", "to_id"]
 const ORDER_FIELDS := ["id", "type", "payload", "after_battles"]
 const MOVE_FIELDS := ORDER_FIELDS + ["price_cr", "hull_id"]
@@ -23,11 +24,13 @@ var balances: Dictionary
 var moves: Array = []
 var personnel: Personnel
 var command: Fleet
+var repairs: Repairs
 var _has_plans := false
 var _has_orders := false
 
 
-func _init(config: Dictionary, profiles: Dictionary, fits: Dictionary) -> void:
+func _init(config: Dictionary, profiles: Dictionary, fits: Dictionary, condition: Dictionary,
+		fresh: bool, legacy_battles: int) -> void:
 	station_id = config.station_id
 	customer = config.customer
 	dealer = config.dealer
@@ -35,8 +38,78 @@ func _init(config: Dictionary, profiles: Dictionary, fits: Dictionary) -> void:
 	berths = config.berths.duplicate()
 	hulls = profiles.duplicate(true)
 	balances = config.balances.duplicate()
+	repairs = Repairs.new(config.service, hulls, condition, fresh, legacy_battles)
 	command = Fleet.new(config.command, hulls, fits)
 	personnel = Personnel.new(config.personnel, hulls, berths.keys())
+
+
+func service_view(id: String, entities: Dictionary, condition: Dictionary, reserved: Dictionary,
+		minute: int) -> Dictionary:
+	var state := repairs.inspect(id, condition)
+	var request := {"station_id": station_id, "ship_id": id}
+	state.repair = service_quote(customer, Repairs.REPAIR, request, entities, condition, reserved, minute)
+	for fault in state.faults:
+		request.fault_id = fault
+		state.faults[fault].quote = service_quote(customer, Repairs.RESTORE, request, entities, condition, reserved, minute)
+	return state
+
+
+func service_quote(actor: String, kind: String, payload: Dictionary, entities: Dictionary,
+		condition: Dictionary, reserved: Dictionary, minute: int) -> Dictionary:
+	if actor != customer:
+		return {"error_code": "not_customer"}
+	if (payload.size() != (3 if kind == Repairs.RESTORE else 2)
+			or not payload.get("ship_id") is String or not payload.get("station_id") is String
+			or (kind == Repairs.RESTORE and not payload.get("fault_id") is String)):
+		return {"error_code": "invalid_payload"}
+	var id: String = payload.ship_id
+	if payload.station_id != station_id or entities[station_id].controller_id != dealer:
+		return {"error_code": "yard_unavailable"}
+	if not hulls.has(id):
+		return {"error_code": "ship_unavailable"}
+	var fleet: String = entities[id].fleet_id
+	if entities[fleet].controller_id != actor:
+		return {"error_code": "not_controller"}
+	if entities[id].legal_owner_id != actor:
+		return {"error_code": "not_owner"}
+	if reserved.has(id) or reserved.has(fleet):
+		return {"error_code": "participant_reserved"}
+	if condition.get(id, {}).get("hull", 1) == 0:
+		return {"error_code": "ship_disabled"}
+	if kind == Repairs.FINISH:
+		if not repairs.busy(id):
+			return {"error_code": "no_job"}
+		if minute < repairs.job.due_min:
+			return {"error_code": "work_pending"}
+		return repairs.job.duplicate()
+	var plan := repairs.quote(id, kind, payload.get("fault_id", ""), condition)
+	if not repairs.job.is_empty():
+		plan.error_code = "bay_occupied"
+	elif plan.error_code == "":
+		if minute > Repairs.Clock.MAX_MINUTE - plan.duration:
+			plan.error_code = "time_overflow"
+		elif command.stores[fleet].supplies < plan.supplies:
+			plan.error_code = "insufficient_supplies"
+		elif balances[customer] < plan.price_cr:
+			plan.error_code = "insufficient_funds"
+		elif repairs.components < plan.components:
+			plan.error_code = "insufficient_components"
+	return plan
+
+
+func service_order(id: String, kind: String, payload: Dictionary, actor: String, entities: Dictionary,
+		condition: Dictionary, reserved: Dictionary, count: int, minute: int) -> Dictionary:
+	var plan := service_quote(actor, kind, payload, entities, condition, reserved, minute)
+	if plan.error_code != "":
+		return plan
+	if kind == Repairs.FINISH:
+		repairs.finish(minute, condition)
+	else:
+		balances[customer] -= plan.price_cr
+		balances[dealer] += plan.price_cr
+		repairs.book(id, plan, minute, command.stores[entities[payload.ship_id].fleet_id])
+	moves.append({"id": id, "type": kind, "payload": payload.duplicate(), "after_battles": count, "minute": minute})
+	return {"type": kind, "entity_ids": [payload.ship_id], "payload": plan}
 
 
 func preview(actor: String, kind: String, payload: Dictionary, entities: Dictionary,
@@ -65,7 +138,8 @@ func organise(id: String, kind: String, payload: Dictionary, actor: String, enti
 	return {"type": kind, "entity_ids": [payload.fleet_id], "payload": payload.duplicate(true)}
 
 
-func settle_battle(result: Dictionary) -> void:
+func settle_battle(result: Dictionary, index: int) -> void:
+	repairs.settle_battle(result, index)
 	personnel.settle_battle(result, customer)
 	for id in result.ships:
 		var row: Dictionary = result.ships[id]
@@ -117,6 +191,8 @@ func validate(actor: String, kind: String, payload: Dictionary, entities: Dictio
 		return "not_controller"
 	if reserved.has(src) or reserved.has(dst) or reserved.has(id):
 		return "participant_reserved"
+	if repairs.busy(id):
+		return "in_service"
 	if condition.get(id, {}).get("hull", 1) == 0:
 		return "ship_disabled"
 	if members.get(dst, []).size() >= berths[dst]:
@@ -143,8 +219,10 @@ func settle(id: String, kind: String, payload: Dictionary, battle_count: int) ->
 
 func snapshot() -> Dictionary:
 	var state := {"balances": balances.duplicate(), "moves": moves.duplicate(true)}
-	if _has_orders:
+	if repairs.active:
+		state.service = repairs.snapshot(command.stores)
+	if _has_orders or repairs.active:
 		state.personnel_hash = personnel.digest()
-	if _has_plans:
+	if _has_plans or repairs.active:
 		state.command_hash = command.digest()
 	return state
