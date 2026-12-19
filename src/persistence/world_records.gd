@@ -225,6 +225,7 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 
 	var candidate := World.new(rng.seed.to_int())
 	var moves := []
+	var salvage_times := []
 	if yard_schema:
 		var yard: Dictionary = data.history.yard
 		var personnel: bool = YardScenario.PERSONNEL in data.content_manifest
@@ -233,6 +234,24 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 		var opening := false
 		var prior: int = data.history.battles.size()
 		var keys := ["balances", "moves"]
+		var salvage: bool = YardScenario.SALVAGE in data.content_manifest
+		var intake := false
+		var pre_salvage := prior
+		if salvage:
+			keys.append("salvage")
+			var ledger: Variant = yard.get("salvage")
+			if (not _shape(ledger, ["opening", "legacy_battles", "settled_at", "digest"])
+					or not ledger.opening is bool or not _integer(ledger.legacy_battles)
+					or not ledger.settled_at is Array):
+				return {"error_code": "invalid_salvage"}
+			intake = ledger.opening
+			pre_salvage = ledger.legacy_battles.to_int()
+			if pre_salvage != prior - ledger.settled_at.size() or pre_salvage < 0 or (intake and pre_salvage != 0):
+				return {"error_code": "invalid_salvage"}
+			for stamp in ledger.settled_at:
+				if not _integer(stamp):
+					return {"error_code": "invalid_salvage"}
+				salvage_times.append(stamp.to_int())
 		if service:
 			keys.append("service")
 			if (not _shape(yard.get("service"), ["opening", "legacy_battles", "digest"])
@@ -247,17 +266,23 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 			keys.append("command_hash")
 		if personnel:
 			keys.append("personnel_hash")
+		if salvage and ((intake and not opening) or pre_salvage < prior):
+			return {"error_code": "invalid_salvage"}
 		if (not _shape(yard, keys) or not yard.moves is Array
 				or not _shape(yard.balances, YardScenario.CONFIG.balances.keys())
 				or not _convert(yard.balances, YardScenario.CONFIG.balances.keys())
-				or not YardScenario.populate(candidate, opening, prior)):
+				or not YardScenario.populate(candidate, opening, prior, intake, pre_salvage)):
 			return {"error_code": "invalid_yard"}
 		moves = yard.moves
 		for move in moves:
 			if (not move is Dictionary or not move.get("id") is String
 					or not move.get("type") is String or not move.get("payload") is Dictionary):
 				return {"error_code": "invalid_move"}
-			if service and move.type in World.Yard.Repairs.ACTIONS:
+			if salvage and move.type in World.Yard.Salvage.ACTIONS:
+				if (not _shape(move, World.Yard.ORDER_FIELDS + ["minute"])
+						or not _convert(move, ["after_battles", "minute"]) or move.after_battles < pre_salvage):
+					return {"error_code": "invalid_salvage"}
+			elif service and move.type in World.Yard.Repairs.ACTIONS:
 				if (not _shape(move, World.Yard.ORDER_FIELDS + ["minute"])
 						or not _convert(move, ["after_battles", "minute"]) or move.after_battles < prior):
 					return {"error_code": "invalid_service"}
@@ -322,7 +347,7 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 		return {"error_code": "invalid_history"}
 	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler,
 			rng.states, components, travel, logistics, state.get("local", {}), state.get("observations", {}),
-			entries, catalogue, moves):
+			entries, catalogue, moves, salvage_times):
 		return {"error_code": "invalid_continuation"}
 	if yard_schema:
 		var rebuilt := pack(candidate)

@@ -133,7 +133,8 @@ static func _engage(world: World, check: Callable, fleet: String, ship: String, 
 	var sides := {"dawn": [fleet], "dusk": ["stock"]}
 	check.call(world.reserve_encounter(id, "reach", Vector2i.ZERO, sides, world.revision(), world.now_min()) == "",
 			"Reserve serviceable ships")
-	Yard._reject(world, check, _request(world, R.REPAIR, ship), "participant_reserved")
+	var reason := "not_owner" if world.entity(ship).legal_owner_id != "player" else "participant_reserved"
+	Yard._reject(world, check, _request(world, R.REPAIR, ship), reason)
 	world.advance_encounter(id, id + "_deploy", world.revision(), "deployment")
 	world.advance_encounter(id, id + "_start", world.revision(), "active")
 	var encounter := world.encounter(id)
@@ -202,7 +203,7 @@ static func _shortage(check: Callable) -> void:
 
 
 static func sample() -> World:
-	var world: World = Scenario.create().world
+	var world: World = Scenario.create(true, false).world
 	_order(world, R.REPAIR)
 	_order(world, R.FINISH)
 	_order(world, R.RESTORE)

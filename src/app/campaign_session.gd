@@ -149,6 +149,12 @@ func player_yard() -> Dictionary:
 	return _world.yard_view("player") if _world != null else {}
 
 
+func preview_salvage(kind: String, payload: Dictionary) -> Dictionary:
+	if _world == null:
+		return {"error_code": "yard_unavailable"}
+	return _world.preview_salvage("player", kind, payload)
+
+
 func preview_fleet(kind: String, payload: Dictionary) -> Dictionary:
 	if _world == null:
 		return {"error_code": "yard_unavailable"}

@@ -11,11 +11,11 @@ Open **Shipyard → Repairs**, or press **R** at Haven. Click a ship or use Up a
 3. Choose **Restore** on the fault. Book 360 minutes of specialist work for 12,000 CR and four yard components. **Save** while work is pending. Collect the ship. The hull limit returns to 900 HP and current hull stays at 720 HP.
 4. **Load** to return to the paid booking. Collect again from this saved state and check that the balance is 88,000 CR. A final routine repair costs another two supplies and 60 minutes. Solace ends at 900 HP after 480 minutes. **Fleet command → Meridian** shows 16 supplies remaining.
 
-The [yard](shipyard.md) has its own practice save. Saving can replace an older exercise. Earlier builds cannot open schema 12. The voyage and fleet drill remain separate.
+The [yard](shipyard.md) has its own practice save. Saving can replace an older exercise. See the [save compatibility guide](../src/persistence/README.md#schema-and-migration-log) before switching builds. The voyage and fleet drill remain separate.
 
 ## Provisional exercise rules
 
-The [scenario](../src/sim/shipyard_scenario.gd) supplies the balance values, intake damage and specialist recipes. Each live hull has a base value from its catalogue definition. Multiply the base by each remaining fraction after a fault, round down once and keep at least one HP of capacity. A disabled vessel remains disabled.
+The [scenario](../src/sim/shipyard_scenario.gd) supplies the balance values, intake damage and specialist recipes. Each live hull has a base value from its catalogue definition. Multiply the base by each remaining fraction after a fault, round down once and keep at least one HP of capacity. Eligible disabled vessels require [recovery](salvage.md) before repairs.
 
 | Work | Effect on collection | Cost at booking | Time |
 | --- | --- | --- | --- |
@@ -25,6 +25,6 @@ The [scenario](../src/sim/shipyard_scenario.gd) supplies the balance values, int
 
 - A surviving ship that loses at least 40% of its starting hull in one committed battle receives the first missing fault in the table. Each type can occur once. Two faults leave 72% capacity. A fault records its source, severity and restoration recipe. The battle handoff is tested in simulation. Haven has no battle launcher.
 - A single bay serves the exercise. Work requires an eligible personal ship at Haven, operational control and no encounter lock. Government assignments and disabled ships are excluded. A booked ship cannot be sold, transferred or deployed until collection. Its fleet must wait before entering an encounter.
-- The bay starts with six specialist components. Routine supplies come from the ship's fleet and affect its endurance estimate. The dealer receives the specialist fee. The exercise offers no restocking or cancellation after booking.
+- The bay starts with six specialist components. Routine supplies come from the ship's fleet and affect its endurance estimate. The dealer receives the specialist fee. Salvaged ship components replenish the bay. Booked work cannot be cancelled.
 - **Wait and collect** advances only the remaining campaign minutes. The bay stays reserved until collection. Waiting cannot bypass a paused clock, an open encounter, pending time advancement or a scheduled event within the requested wait.
 - Repairs leave ship identity, title, fit, crew, XP, ammunition and armour intact. [Service history](../src/core/ship_repairs.gd) records each completed job. [Save replay](../src/persistence/README.md#schema-and-migration-log) applies the work between the original battle results. See the [simulation](../tests/core/test_ship_repairs.gd) and [viewport](../tests/ui/test_repair_panel.gd) checks.

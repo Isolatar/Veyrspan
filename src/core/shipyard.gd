@@ -2,6 +2,7 @@ extends RefCounted
 ## One local market. Entity records are the only stock and title ledger.
 ## Trusted setup supplies the participants, berths, price list and opening cash.
 
+const Salvage := preload("res://src/core/salvage.gd")
 const Repairs := preload("res://src/core/ship_repairs.gd")
 const Fleet := preload("res://src/core/fleet_command.gd")
 const Personnel := preload("res://src/core/fleet_personnel.gd")
@@ -9,7 +10,7 @@ const BUY := "buy_ship"
 const SELL := "sell_ship"
 const TRANSFER := "transfer_ship"
 const TRADES := [BUY, SELL, TRANSFER]
-const ACTIONS := TRADES + Personnel.ACTIONS + Fleet.ACTIONS + Repairs.ACTIONS
+const ACTIONS := TRADES + Personnel.ACTIONS + Fleet.ACTIONS + Repairs.ACTIONS + Salvage.ACTIONS
 const FIELDS := ["station_id", "ship_id", "from_id", "to_id"]
 const ORDER_FIELDS := ["id", "type", "payload", "after_battles"]
 const MOVE_FIELDS := ORDER_FIELDS + ["price_cr", "hull_id"]
@@ -25,12 +26,13 @@ var moves: Array = []
 var personnel: Personnel
 var command: Fleet
 var repairs: Repairs
+var salvage: Salvage
 var _has_plans := false
 var _has_orders := false
 
 
 func _init(config: Dictionary, profiles: Dictionary, fits: Dictionary, condition: Dictionary,
-		fresh: bool, legacy_battles: int) -> void:
+		fresh: bool, legacy_battles: int, intake: bool, pre_salvage: int) -> void:
 	station_id = config.station_id
 	customer = config.customer
 	dealer = config.dealer
@@ -39,8 +41,34 @@ func _init(config: Dictionary, profiles: Dictionary, fits: Dictionary, condition
 	hulls = profiles.duplicate(true)
 	balances = config.balances.duplicate()
 	repairs = Repairs.new(config.service, hulls, condition, fresh, legacy_battles)
+	salvage = Salvage.new(config.salvage, hulls, fits, condition, intake, pre_salvage)
 	command = Fleet.new(config.command, hulls, fits)
 	personnel = Personnel.new(config.personnel, hulls, berths.keys())
+
+
+func salvage_quote(actor: String, kind: String, payload: Dictionary, minute: int, entities: Dictionary,
+		members: Dictionary, condition: Dictionary, reserved: Dictionary) -> Dictionary:
+	if actor != customer:
+		return {"error_code": "not_customer"}
+	return salvage.quote(kind, payload, minute, {"actor": actor, "dealer": dealer, "entities": entities,
+			"members": members, "condition": condition, "stores": command.stores, "berths": berths,
+			"credits": balances[actor], "reserved": reserved})
+
+
+func claim(id: String, kind: String, payload: Dictionary, plan: Dictionary,
+		condition: Dictionary, count: int, minute: int) -> Dictionary:
+	command.stores[plan.fleet_id].supplies -= plan.supplies
+	balances[customer] -= plan.price_cr
+	balances[dealer] += plan.price_cr
+	repairs.components += salvage.settle(kind, plan, condition)
+	if kind == Salvage.RECOVER:
+		repairs.recover(plan.ship_id, plan.wreck_id)
+	moves.append({"id": id, "type": kind, "payload": payload.duplicate(true), "after_battles": count, "minute": minute})
+	plan.command_id = id
+	plan.to_id = plan.fleet_id if kind == Salvage.RECOVER else ""
+	plan.legal_owner_id = customer if kind == Salvage.RECOVER else dealer
+	plan.erase("error_code")
+	return plan
 
 
 func service_view(id: String, entities: Dictionary, condition: Dictionary, reserved: Dictionary,
@@ -68,7 +96,7 @@ func service_quote(actor: String, kind: String, payload: Dictionary, entities: D
 	if not hulls.has(id):
 		return {"error_code": "ship_unavailable"}
 	var fleet: String = entities[id].fleet_id
-	if entities[fleet].controller_id != actor:
+	if fleet.is_empty() or entities[fleet].controller_id != actor:
 		return {"error_code": "not_controller"}
 	if entities[id].legal_owner_id != actor:
 		return {"error_code": "not_owner"}
@@ -138,7 +166,8 @@ func organise(id: String, kind: String, payload: Dictionary, actor: String, enti
 	return {"type": kind, "entity_ids": [payload.fleet_id], "payload": payload.duplicate(true)}
 
 
-func settle_battle(result: Dictionary, index: int) -> void:
+func settle_battle(result: Dictionary, index: int, minute: int) -> void:
+	salvage.settle_battle(result, customer, index, minute)
 	repairs.settle_battle(result, index)
 	personnel.settle_battle(result, customer)
 	for id in result.ships:
@@ -219,6 +248,8 @@ func settle(id: String, kind: String, payload: Dictionary, battle_count: int) ->
 
 func snapshot() -> Dictionary:
 	var state := {"balances": balances.duplicate(), "moves": moves.duplicate(true)}
+	if salvage.active():
+		state.salvage = salvage.snapshot()
 	if repairs.active:
 		state.service = repairs.snapshot(command.stores)
 	if _has_orders or repairs.active:

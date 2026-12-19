@@ -39,6 +39,11 @@ func _add_fault(id: String, fault: String, source: String) -> void:
 	entries[fault] = {"type": fault, "severity": spec.severity, "source": source, "recipe": spec.recipe}
 
 
+func recover(id: String, wreck_id: String) -> void:
+	if not _faults.get(id, {}).has("structural_fatigue"):
+		_add_fault(id, "structural_fatigue", wreck_id)
+
+
 func limit(id: String, excluded: String = "") -> int:
 	var maximum: float = _hulls[id].hull_hp
 	for fault in _faults.get(id, {}):

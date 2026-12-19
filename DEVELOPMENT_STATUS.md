@@ -1,6 +1,6 @@
 # Development status
 
-**M04.05 is in review.** M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M04.06 is in review.** M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-06) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -12,8 +12,16 @@
 | M04.02 | [Merged in PR #22](https://github.com/Isolatar/Veyrspan/pull/22) | [Haven shipyard](docs/shipyard.md), atomic purchases, sales, transfers, ownership, roster and separate yard saves. |
 | M04.03 | [Merged in PR #23](https://github.com/Isolatar/Veyrspan/pull/23) | [Crew and officers](docs/crew.md), recruitment, experience, morale, appointments, flagship bonuses and loss. |
 | M04.04 | [Merged in PR #24](https://github.com/Isolatar/Veyrspan/pull/24) | [Fleet command](docs/fleet-command.md), weighted load, planning delay, battle groups, templates and endurance. |
-| M04.05 | In review | [Ship repairs](docs/ship-repairs.md), persistent structural faults, timed routine work and paid restoration. |
-| M04.06 | Next after approval | Automated and detailed salvage, recoverable hulls and component stock. |
+| M04.05 | [Merged in PR #25](https://github.com/Isolatar/Veyrspan/pull/25) | [Ship repairs](docs/ship-repairs.md), persistent structural faults, timed routine work and paid restoration. |
+| M04.06 | In review | [Salvage](docs/salvage.md), automated and manual selection, consumable wrecks, hull recovery and component stock. |
+| M04.07 | Next after approval | Fighter squadron automation and manual orders with a test carrier. |
+
+## M04.06 verification · 2026-12-19
+
+- Base `6611393`, branch `feat/M04-06-salvage`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed 2,226 core and 2,373 full checks. All five original design hashes matched and both catalogues validated.
+- [83 simulation checks](tests/core/test_salvage.gd) cover claim rights, costs, cargo, expiry, battle losses, identity, repairs, duplicate orders and [schema 13](src/persistence/README.md#schema-and-migration-log). [12 input checks](tests/ui/test_salvage_panel.gd) cover selection, cancellation, confirmation and save replay.
+- All 95 new checks passed on virtual X11 with Mesa llvmpipe. V-Sync control was unavailable. Dismantling Moth for components and towing Relay left 91,000 CR, 23 Aurora supplies, nine components and one reactor.
+- Review the [exercise rules](docs/salvage.md#provisional-exercise-rules) before M04.07. Only Haven offers salvage. Battle integration is tested in simulation. Recovered equipment stays in storage.
 
 ## M04.05 verification · 2026-12-19
 
