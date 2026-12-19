@@ -51,4 +51,4 @@ Godot `4.7.2.stable.official.ed1daf0bf`, 1280×720 Compatibility renderer, Debia
 
 Both runs first showed a pulse at tick 151 and ended in a Dawn victory at tick 1,097 with five active ships. Dawn changed between distinct targets 86 times. Across all Dawn ships, 1,905 ship-ticks reported avoidance and 90 reported no visible target. A ship-tick counts one ship reporting that reason on one tick.
 
-The software renderer exceeded a 16.7 ms frame budget at full strength. Measure on target hardware and profile the end-of-battle spike before setting performance targets. This task supports the 20-per-side exercise only. Larger deployments, carrier controls and final effects remain outside this review.
+The software renderer exceeded a 16.7 ms frame budget at full strength. Measure on target hardware and profile the end-of-battle spike before setting performance targets. This benchmark covers the 20-per-side exercise only. The [Carrier drill](carrier-drill.md) uses a separate five-on-five fixture. Larger deployments and final effects remain outside this measurement.

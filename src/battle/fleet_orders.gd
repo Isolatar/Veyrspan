@@ -163,7 +163,7 @@ func _validate_order(actor: String, members: Array, order: Dictionary) -> String
 
 ## Only named orders enter here. The envelope cannot carry engine inputs,
 ## contact lists, authority, position changes or arbitrary steering data.
-func validate_envelope(actor: String, request: Variant) -> String:
+func validate_envelope(actor: String, request: Variant, allow_squadron: bool = false) -> String:
 	if not _controllers.has(actor):
 		return "invalid_controller"
 	if (not request is Dictionary or request.size() != FIELDS.size() or not request.has_all(FIELDS)
@@ -174,7 +174,8 @@ func validate_envelope(actor: String, request: Variant) -> String:
 	if request.scope == "selection":
 		if not request.subject_id is Array or request.subject_id.is_empty():
 			return "invalid_request"
-	elif not _members.has(request.scope) or not request.subject_id is String:
+	elif not request.subject_id is String or (not _members.has(request.scope)
+			and not (allow_squadron and request.scope == "squadron")):
 		return "invalid_request"
 	var controller: Dictionary = _controllers[actor]
 	if controller.accepted.has(request.id):

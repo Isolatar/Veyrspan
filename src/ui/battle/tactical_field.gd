@@ -1,6 +1,7 @@
 extends Control
 ## Draw controller observations only. Camera and selection live in the view.
 
+signal wing_picked(id: String)
 signal picked(ids: Array, additive: bool)
 signal destination(point: Vector2, target: String)
 
@@ -14,6 +15,7 @@ const SKY := preload("res://src/ui/campaign/nebula.gdshader")
 
 var view := {}
 var selected := []
+var wing := ""
 var armed := ""
 var zoom := 1.0
 var centre := Vector2.ZERO
@@ -76,6 +78,11 @@ func _limit() -> void:
 
 
 func focus_selection() -> void:
+	if wing != "":
+		zoom = 2.5
+		centre = view.fighters.wings[wing].position_m
+		_limit()
+		return
 	if selected.is_empty():
 		return
 	var bounds := Rect2(view.ships[selected[0]].position_m, Vector2.ZERO)
@@ -148,6 +155,12 @@ func _gui_input(event: InputEvent) -> void:
 					destination.emit(world(_cursor), _nearest(_cursor, true))
 					return
 				else:
+					if view.has("fighters"):
+						for id in view.fighters.wings:
+							var row: Dictionary = view.fighters.wings[id]
+							if row.airborne and _cursor.distance_to(screen(row.position_m)) <= 14.0:
+								wing_picked.emit(id)
+								return
 					var hit := _nearest(_cursor, false)
 					if not hit.is_empty():
 						ids.append(hit)
@@ -217,9 +230,17 @@ func _vessel(id: String, body: Dictionary, own: bool) -> void:
 			draw_arc(Vector2.ZERO, 15, -PI / 3, PI / 3, 16, Color(ICE, 0.25 + charge * 0.016), 1.5, true)
 		var trail: float = body.velocity_mps.length() * 0.19
 		draw_colored_polygon([Vector2(-8,-3), Vector2(-14-trail,0), Vector2(-8,3)], Color("66e9fc88"))
-		draw_colored_polygon([Vector2(-11,-10), Vector2(8,0), Vector2(-11,10), Vector2(-7,0)], colour)
-		draw_colored_polygon([Vector2(-9,-5), Vector2(14,0), Vector2(-9,5)], Color("d6f2ff"))
-		draw_colored_polygon([Vector2(-8,-2), Vector2(6,0), Vector2(-8,2)], Color("255673"))
+		if view.has("fighters") and id == view.fighters.carrier:
+			draw_colored_polygon([Vector2(-18,-9), Vector2(9,-9), Vector2(19,0), Vector2(9,9),
+					Vector2(-18,9), Vector2(-11,0)], TEAL)
+			draw_rect(Rect2(-12,-6,22,12), Color("183949"))
+			for y in [-4,4]:
+				draw_line(Vector2(-14,y), Vector2(11,y), ICE, 2)
+			draw_line(Vector2(-5,0), Vector2(8,0), GOLD, 2)
+		else:
+			draw_colored_polygon([Vector2(-11,-10), Vector2(8,0), Vector2(-11,10), Vector2(-7,0)], colour)
+			draw_colored_polygon([Vector2(-9,-5), Vector2(14,0), Vector2(-9,5)], Color("d6f2ff"))
+			draw_colored_polygon([Vector2(-8,-2), Vector2(6,0), Vector2(-8,2)], Color("255673"))
 	else:
 		draw_colored_polygon([Vector2(-12,0), Vector2(-3,-9), Vector2(13,0), Vector2(-3,9)], colour)
 		draw_colored_polygon([Vector2(-9,0), Vector2(-3,-5), Vector2(7,0), Vector2(-3,5)], Color("511f36"))
@@ -232,6 +253,29 @@ func _vessel(id: String, body: Dictionary, own: bool) -> void:
 		draw_line(bar, bar + Vector2(20 * scale_factor * hp / Drill.HULL, 0), TEAL if hp > 40 else GOLD, 2)
 
 
+func _formation(id: String, row: Dictionary) -> void:
+	var at := screen(row.position_m)
+	var colour := GOLD if id == wing else ICE
+	var factor := minf(zoom, 1.6)
+	if id == wing:
+		draw_circle(at, 22 * factor, Color(GOLD, 0.12))
+		draw_arc(at, 22 * factor, 0, TAU, 36, GOLD, 1.5, true)
+		if row.goal_m != null:
+			var goal := screen(row.goal_m)
+			draw_dashed_line(at, goal, Color(GOLD, 0.7), 1.5, 6, true, true)
+			draw_circle(goal, 9, GOLD, false, 1.3, true)
+	draw_set_transform(at, row.heading_rad, Vector2.ONE * factor)
+	var offsets := [Vector2(10,0), Vector2(0,-9), Vector2(0,9), Vector2(-10,0)]
+	for i in row.strength:
+		var p: Vector2 = offsets[i]
+		draw_line(p, p - Vector2(18,0), Color(colour, 0.42), 1.5, true)
+		draw_colored_polygon([p + Vector2(6,0), p + Vector2(-4,4), p - Vector2(2,0), p + Vector2(-4,-4)], colour)
+	draw_set_transform(Vector2.ZERO, 0)
+	var label := at + Vector2(-24,-29 * factor)
+	draw_rect(Rect2(label - Vector2(4,14), Vector2(59,19)), Color("071525e0"))
+	draw_string(ThemeDB.fallback_font, label, id.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 51, 13, colour)
+
+
 func _draw() -> void:
 	if view.is_empty():
 		return
@@ -242,6 +286,21 @@ func _draw() -> void:
 		_vessel(id, view.contacts[id], false)
 	for id in view.ships:
 		_vessel(id, view.ships[id], true)
+	if view.has("fighters"):
+		for id in view.fighters.wings:
+			var wing_row: Dictionary = view.fighters.wings[id]
+			if wing_row.airborne:
+				_formation(id, wing_row)
+			if not wing_row.effect.is_empty():
+				var start := screen(wing_row.effect.from)
+				var end := screen(wing_row.effect.to)
+				draw_line(start, end, Color(GOLD, 0.3), 6.0, true)
+				draw_line(start, end, GOLD, 1.7, true)
+		var carrier: String = view.fighters.carrier
+		if view.ships.has(carrier):
+			var at := screen(view.ships[carrier].position_m)
+			draw_string(ThemeDB.fallback_font, at + Vector2(-40, 35 * minf(zoom, 1.8)),
+					"CARRIER", HORIZONTAL_ALIGNMENT_CENTER, 80, 13, TEAL)
 	for pulse in view.pulses:
 		var p := screen(pulse.position_m)
 		var c := TEAL if pulse.friendly else CORAL

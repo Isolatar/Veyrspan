@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M04.07 · Fighter squadrons
+
+- Added a [Carrier drill](docs/carrier-drill.md) with five warships per side, two automatic fighter squadrons and manual intercept, strike, patrol, escort and recall.
+- Added a shared supply pool for deck service, fighter attrition and a separate after-action tally. Withdrawing carriers wait for returning squadrons.
+- Added 87 checks for simulation and controls. The existing Fleet drill, base ship catalogue and campaign save formats are unchanged.
+
 ### M04.06 · Salvage and ship recovery
 
 - Added [Salvage](docs/salvage.md) to Haven. Inspect surveyed wrecks, prioritise value or components, edit the haul and confirm the costs before claiming a wreck.

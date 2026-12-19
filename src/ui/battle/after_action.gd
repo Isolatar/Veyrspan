@@ -62,6 +62,8 @@ func present(report: Dictionary, drill: bool = false) -> void:
 			mode, report.ticks / 60.0, report.minutes]
 	if drill:
 		duration = "Fleet drill     •     %.1f s elapsed     •     Practice XP only" % (report.ticks / 60.0)
+	if report.has("fighters"):
+		duration = "Carrier drill     •     %.1f s elapsed     •     Practice XP only" % (report.ticks / 60.0)
 	_text(self, Vector2(176, 181), duration, 720, 18)
 	var icon := Ship.new()
 	icon.position = Vector2(941, 99)
@@ -88,7 +90,15 @@ func present(report: Dictionary, drill: bool = false) -> void:
 	for id in report.ships:
 		_row(list, id, report.ships[id])
 	_box(self, Rect2(174, 528, 932, 1), LINE)
-	_text(self, Vector2(175, 555), "Crew losses unassessed     •     No recovery awards", 650, 17, MUTED)
+	var detail := "Crew losses unassessed     •     No recovery awards"
+	if report.has("fighters"):
+		var air: Dictionary = report.fighters
+		var replaced := 0
+		for wing in air.wings.values():
+			replaced += wing.replaced
+		detail = "Fighters lost   %d     /     Replaced   %d     /     Supplies spent   %d" % [
+				air.losses, replaced, air.spent]
+	_text(self, Vector2(175, 555), detail, 650, 17, MUTED).name = "Losses"
 	var status := "Drill complete     •     Voyage unchanged" if drill else "Result recorded     •     Campaign paused"
 	_text(self, Vector2(175, 591), status, 616, 17, MINT)
 	var button := Button.new()

@@ -57,4 +57,8 @@ Only trusted simulation code calls `set_contacts(actor, expected_tick, ids)`. Su
 
 The [movement planner](movement_ai.gd) normally replans each ship every sixth tick (10 Hz), staggered in stable ID order. An overloaded [Haven fleet](../../docs/fleet-command.md) adds up to three ticks to routine replanning. Its frozen group assignments and stances also apply to reserves when they enter. New intent, changed contacts and safety release invalidate plans. Guidance recalculates braking and velocity matching every tick. A controller's preferred target is the nearest or slowest visible opponent, with stable ship ID breaking ties.
 
-Provisional fleet settings are `stance` (default `hold` or optional `engage`), `priority` (default `nearest` or optional `slowest`), `range_m` (80 m) and `tolerance_m` (1 m). The fixture uses three times the fleet's largest radius for spacing between target-relative slots. These values are test assumptions. Tactical sensor integration, persistent group editing and fighter control remain future work. No campaign save format changes.
+Provisional fleet settings are `stance` (default `hold` or optional `engage`), `priority` (default `nearest` or optional `slowest`), `range_m` (80 m) and `tolerance_m` (1 m). The fixture uses three times the fleet's largest radius for spacing between target-relative slots. These values are test assumptions. Tactical sensor integration remains future work. No campaign save format changes.
+
+## Squadron orders
+
+The [test carrier](../../docs/carrier-drill.md) enables `scope = "squadron"` in BattleFlow. The subject is one squadron ID. Use `auto` or `recall` alone, `patrol` with `point_m`, or `escort`, `intercept` and `strike` with `target_id`. These orders share the controller revision, tick and duplicate checks with ship orders. They never enter the ship override table. Manual recall holds until reassignment. A withdrawing carrier recalls all fighters and blocks relaunch.

@@ -1,5 +1,5 @@
 extends RefCounted
-## A disposable campaign for the playable 20 vs 20 drill. The running
+## A disposable campaign for the fleet and carrier drills. The running
 ## voyage, save repository and its random streams are never touched.
 
 const Session := preload("res://src/app/campaign_session.gd")
@@ -12,6 +12,10 @@ const HULL := 100
 const ARMOUR := 30
 const SHIELD := 40
 const COUNT := 20
+const CARRIER := {"carrier": "Dawn_03", "wings": {"Kite": "guard", "Lance": "attack"},
+		"supplies": 5, "weapon": "drill:wing_beam"}
+const WING_BEAM := {"style": "beam", "range_m": 78, "speed_mps": 0,
+		"cooldown_ticks": 51, "power": 0, "points": 3, "damage_id": "drill:light"}
 const CATALOGUE := {
 	"damage": {"drill:light": {"shield": 1, "armour": 1, "hull": 1}},
 	"effects": {"drill:flare": {"style": "pulse", "range_m": 196, "speed_mps": 390,
@@ -43,10 +47,14 @@ static func _fit(index: int) -> Dictionary:
 					"bearing_deg": 0, "arc_deg": 120 + 10 * (index % 3)}}}
 
 
-func start() -> String:
+func start(carrier_drill: bool = false) -> String:
 	if not _session.campaign_id().is_empty():
 		return "already_started"
 	_world.create_territory("", "reach")
+	var count := 5 if carrier_drill else COUNT
+	var catalogue := CATALOGUE.duplicate(true)
+	if carrier_drill:
+		catalogue.effects[CARRIER.weapon] = WING_BEAM
 	var bodies := {}
 	var fits := {}
 	var rosters := {}
@@ -54,12 +62,15 @@ func start() -> String:
 		_world.create_organisation(actor)
 		_world.create_fleet(actor, actor, actor + "_fleet")
 		var ids := []
-		for index in COUNT:
+		for index in count:
 			var id := "%s_%02d" % ["Dawn" if actor == "player" else "Dusk", index + 1]
 			_world.assign_ship(_world.create_ship(actor, id), actor + "_fleet")
 			ids.append(id)
 			bodies[id] = _body(index, -1 if actor == "player" else 1)
 			fits[id] = _fit(index)
+			if carrier_drill:
+				var x := 270 if id == CARRIER.carrier else 185 + 22 * absi(index - 2)
+				bodies[id].position_m = Vector2(-x if actor == "player" else x, (index - 2) * 78)
 			if actor == "player":
 				_groups.get_or_add(WINGS[floori(index / 5.0)], []).append(id)
 		rosters[actor] = ids
@@ -69,13 +80,14 @@ func start() -> String:
 	var doctrines := {"player_fleet": policy, "rival_fleet": policy}
 	var error := _session.activate("drill", _world)
 	if error.is_empty():
-		error = _world.reserve_encounter("exercise", "reach", Vector2i.ZERO, sides, 0, 0, COUNT)
+		error = _world.reserve_encounter("exercise", "reach", Vector2i.ZERO, sides, 0, 0, count)
 	if error.is_empty():
 		error = _world.advance_encounter("exercise", "deploy", 1, "deployment")
 	if error.is_empty():
 		error = _world.advance_encounter("exercise", "begin", 2, "active")
 	if error.is_empty():
-		error = _flow.start(_world.encounter("exercise"), bodies, ARENA, REGIONS, CATALOGUE, fits, _groups, doctrines)
+		error = _flow.start(_world.encounter("exercise"), bodies, ARENA, REGIONS, catalogue, fits, _groups, doctrines,
+				CARRIER if carrier_drill else {})
 	if error.is_empty():
 		error = _flow.set_contacts("player", 0, rosters.rival)
 	if error.is_empty():
@@ -122,6 +134,11 @@ func issue(view: Dictionary, ids: Array, layer: String, order: Dictionary, confi
 	return _flow.submit("player", request, confirmed)
 
 
+func order_wing(view: Dictionary, id: String, order: Dictionary) -> String:
+	return _flow.submit("player", {"id": "drill_%d" % view.revision, "expected_revision": view.revision,
+			"expected_tick": view.tick, "scope": "squadron", "subject_id": id, "order": order})
+
+
 func advance() -> String:
 	if not _report.is_empty():
 		return "finished"
@@ -145,6 +162,12 @@ func advance() -> String:
 	if loaded.error_code != "" or loaded.world.campaign_hash() != _world.campaign_hash():
 		return "replay_mismatch"
 	_report = _session.take_report()
+	var final := observe()
+	if final.has("fighters"):
+		# Exercise-only statistics accompany the committed ship report.
+		_report = _report.duplicate()
+		_report.fighters = final.fighters
+		_report.make_read_only()
 	return ""
 
 
