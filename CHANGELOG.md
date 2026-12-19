@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M04.06 · Salvage and ship recovery
+
+- Added [Salvage](docs/salvage.md) to Haven. Inspect surveyed wrecks, prioritise value or components, edit the haul and confirm the costs before claiming a wreck.
+- Dismantle for equipment and specialist components or tow the original fitted ship into a fleet. Eligible personal battle losses create time-limited claims.
+- Added [schema 13](src/persistence/README.md#schema-and-migration-log) and 95 checks. Existing saves gain no retroactive wrecks.
+
 ### M04.05 · Hull repair and specialist restoration
 
 - Added the [Haven service bay](docs/ship-repairs.md) and a damaged Solace in new exercises. Inspect current hull, effective limit, base capacity, fault source and service costs.

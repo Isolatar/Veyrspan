@@ -9,7 +9,22 @@ const MANIFEST := "base:shipyard@1"
 const PERSONNEL := "base:personnel@1"
 const COMMAND := "base:fleet_command@1"
 const SERVICE := "base:ship_repairs@1"
+const SALVAGE := "base:salvage@1"
 const CONFIG := {
+	"salvage": {
+		"hold": 24, "strip_supplies": 2, "tow_supplies": 5, "tow_price_cr": 9000,
+		"recovery_percent": 20, "lifetime": 1440,
+		"intake": {
+			"haven_01": {"ship_id": "moth", "hull_id": "base:frigate_scout", "expires_min": 720},
+			"haven_02": {"ship_id": "relay", "hull_id": "base:freighter_light", "expires_min": 1440},
+		},
+		"lots": {
+			"base:ship_components": {"name": "Ship components", "quantity": 3, "cargo": 6, "value_cr": 360},
+			"base:drive_standard": {"name": "Standard drive", "quantity": 1, "cargo": 12, "value_cr": 2400},
+			"base:reactor_standard": {"name": "Standard reactor", "quantity": 1, "cargo": 14, "value_cr": 4200},
+			"base:shield_directional": {"name": "Directional shield", "quantity": 1, "cargo": 10, "value_cr": 1800},
+		},
+	},
 	"service": {
 		"components": 6, "hp_per_supply": 100, "minutes_per_supply": 30, "threshold_percent": 40,
 		"damage": {"solace": {"hull": 540, "fault_id": "structural_fatigue"}},
@@ -53,15 +68,16 @@ const SHIPS := {
 }
 
 
-static func create(fresh: bool = true) -> Dictionary:
+static func create(fresh: bool = true, salvage: bool = true) -> Dictionary:
 	var world := World.new(42)
-	if not populate(world, fresh) or not world.finish_setup():
+	if not populate(world, fresh, 0, fresh and salvage) or not world.finish_setup():
 		return {"error_code": "invalid_shipyard"}
 	return {"error_code": "", "world": world}
 
 
 ## Rebuild this same opening before replaying saved title changes.
-static func populate(world: World, fresh: bool, legacy_battles: int = 0) -> bool:
+static func populate(world: World, fresh: bool, legacy_battles: int = 0,
+		intake: bool = false, pre_salvage: int = 0) -> bool:
 	var registry := Galaxy.Registry.new()
 	if not registry.load_file(Galaxy.SHIPS).is_empty():
 		return false
@@ -79,4 +95,9 @@ static func populate(world: World, fresh: bool, legacy_battles: int = 0) -> bool
 		if world.assign_ship(world.create_ship(spec[1], id), spec[2]) != OK:
 			return false
 		definitions[id] = spec[0]
-	return world.configure_yard(CONFIG, definitions, registry, fresh, legacy_battles)
+	if intake:
+		for wreck in CONFIG.salvage.intake.values():
+			if world.create_ship("exchange", wreck.ship_id) != wreck.ship_id:
+				return false
+			definitions[wreck.ship_id] = wreck.hull_id
+	return world.configure_yard(CONFIG, definitions, registry, fresh, legacy_battles, intake, pre_salvage)

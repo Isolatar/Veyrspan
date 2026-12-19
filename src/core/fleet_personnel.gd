@@ -39,7 +39,7 @@ func validate(kind: String, payload: Dictionary, customer: String, entities: Dic
 	if not ship and (not posting or id not in _fleets):
 		return "invalid_target"
 	var fleet: String = entities[id].fleet_id if ship else id
-	if entities[fleet].controller_id != customer:
+	if fleet.is_empty() or entities[fleet].controller_id != customer:
 		return "not_controller"
 	if reserved.has(id) or reserved.has(fleet):
 		return "participant_reserved"

@@ -53,6 +53,23 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**Version 13 · M04.06** adds `base:salvage@1` after the version 12 manifest.
+Fresh exercises include the [two surveyed wrecks](../../docs/salvage.md).
+`history.yard.salvage` records the opening flag, the pre-salvage battle count,
+settlement minutes and a digest of wrecks, recovered equipment and timestamps.
+The [reference save](../../tests/fixtures/saves/v13.json) dismantles Moth
+and recovers Relay. The bay digest includes replenished components.
+
+Replay interleaves orders and battles using `after_battles` and the clock.
+Settlement timestamps include any earlier waits so expiry is reproducible.
+Claims record the campaign minute and requested IDs. Replay recomputes each
+quote and rejects expired, unaffordable, oversized or repeated claims.
+It compares the rebuilt ledger and world with the save before adoption.
+
+Versions 9–12 receive no opening wrecks or claims for historical losses.
+The first new yard battle on those saves enables the ledger. Versions 1–8
+are unaffected. Keep an older yard slot for rollback.
+
 **Version 12 · M04.05** adds `base:ship_repairs@1` after the version 11
 manifest. A fresh Haven exercise includes the [intake damage](../../docs/ship-repairs.md).
 `history.yard.service` records the opening flag, the count of pre-service battles
@@ -221,7 +238,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 13.
+Reject unknown versions, including 0 and 14.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

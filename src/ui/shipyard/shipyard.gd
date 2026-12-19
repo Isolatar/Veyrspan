@@ -10,6 +10,7 @@ const SKY := preload("res://src/ui/campaign/nebula.gdshader")
 const MENU := "res://src/ui/main_menu/main_menu.tscn"
 
 const STAFF_HINT := "Command = flagship +%d, plus the skill of its captain and fleet commander." % P.BASE_BONUS
+const SalvagePanel := preload("res://src/ui/shipyard/salvage_panel.gd")
 const RepairPanel := preload("res://src/ui/shipyard/repair_panel.gd")
 const PanelView := preload("res://src/ui/shipyard/fleet_panel.gd")
 const NAMES := {"stock": "Yard stock", "aurora": "Aurora", "meridian": "Meridian"}
@@ -21,10 +22,10 @@ var slot := "yard_practice"
 var session := Session.new()
 var view := {}
 var selected := "lumen"
-var _servicing := false
-var _organising := false
+enum Tab { TRADE, CREW, COMMAND, REPAIRS, SALVAGE }
+var _tab := Tab.TRADE
+var _wreck := ""
 var _fleet := "aurora"
-var _staffing := false
 var _rows := Control.new()
 var _detail := Control.new()
 var _dialog := ConfirmationDialog.new()
@@ -55,7 +56,6 @@ func _ready() -> void:
 	_button(self, "Save", Rect2(906, 21, 96, 40), "Save", _prompt.bind("save"))
 	_button(self, "Load", Rect2(1013, 21, 96, 40), "Load", _prompt.bind("load"))
 	_button(self, "Leave", Rect2(1120, 21, 126, 40), "Main menu", _prompt.bind("leave"))
-	_label(self, 35, 101, "Fleet roster", 23, TEXT)
 
 	for group in [_rows, _detail]:
 		group.name = "Roster" if group == _rows else "Inspector"
@@ -85,11 +85,25 @@ func _refresh(message: String) -> void:
 		for child in panel.get_children():
 			panel.remove_child(child)
 			child.queue_free()
-	_button(_rows, "Trade", Rect2(192, 99, 81, 38), "Trade", _mode.bind(false), not _staffing and not _organising and not _servicing)
-	_button(_rows, "Crew", Rect2(281, 99, 151, 38), "Crew & officers", _mode.bind(true), _staffing)
-	_button(_rows, "Fleet", Rect2(440, 99, 153, 38), "Fleet command", _show_fleet.bind(_fleet), _organising)
-	_button(_rows, "Repairs", Rect2(601, 99, 96, 38), "Repairs", _show_service, _servicing)
-	if _servicing:
+	if not view.ships.has(selected):
+		selected = "sentinel"
+	_button(_rows, "Trade", Rect2(34, 99, 92, 38), "Trade", _mode.bind(false), _tab == Tab.TRADE)
+	_button(_rows, "Crew", Rect2(134, 99, 159, 38), "Crew & officers", _mode.bind(true), _tab == Tab.CREW)
+	_button(_rows, "Fleet", Rect2(301, 99, 159, 38), "Fleet command", _show_fleet.bind(_fleet), _tab == Tab.COMMAND)
+	_button(_rows, "Repairs", Rect2(468, 99, 108, 38), "Repairs", _show_service, _tab == Tab.REPAIRS)
+	_button(_rows, "Salvage", Rect2(584, 99, 113, 38), "Salvage", _show_salvage.bind(_wreck, _fleet), _tab == Tab.SALVAGE)
+	if _tab == Tab.SALVAGE:
+		_order = view.salvage.wrecks.keys()
+		if _wreck not in _order:
+			_wreck = "" if _order.is_empty() else _order.front()
+		var salvage := SalvagePanel.new()
+		salvage.name = "Recovery"
+		_rows.add_child(salvage)
+		salvage.choose.connect(_show_salvage)
+		salvage.review.connect(_review_salvage)
+		salvage.build(view, _wreck, _fleet, session.preview_salvage)
+		return
+	if _tab == Tab.REPAIRS:
 		for fleet in ["aurora", "meridian"]:
 			_order.append_array(view.fleets[fleet].ships)
 		if selected not in _order:
@@ -101,7 +115,7 @@ func _refresh(message: String) -> void:
 		service.proposed.connect(_review_job)
 		service.build(view, selected)
 		return
-	if _organising:
+	if _tab == Tab.COMMAND:
 		var panel := PanelView.new()
 		panel.name = "Command"
 		_rows.add_child(panel)
@@ -109,10 +123,11 @@ func _refresh(message: String) -> void:
 		panel.proposed.connect(_preview)
 		panel.build(view, _fleet)
 		return
-	if _staffing:
+	if _tab == Tab.CREW:
 		_crew_rows()
 		return
 	var y := 143
+	var compact: bool = view.ships.size() > 7
 	for fleet in ["aurora", "meridian", "stock"]:
 		var group: Dictionary = view.fleets[fleet]
 		var count := "%d / %d berths" % [group.ships.size(), group.capacity]
@@ -124,7 +139,7 @@ func _refresh(message: String) -> void:
 		for id in group.ships:
 			var row: Dictionary = view.ships[id]
 			_order.append(id)
-			var button := _button(_rows, id, Rect2(34, y, 663, 44), "", _select.bind(id), id == selected)
+			var button := _button(_rows, id, Rect2(34, y, 663, 37 if compact else 44), "", _select.bind(id), id == selected)
 			var owner := "Personal" if row.owner_id == "player" else "Government"
 			if fleet == "stock":
 				owner = "For sale"
@@ -132,23 +147,21 @@ func _refresh(message: String) -> void:
 			_label(button, 164, 9, row.model, 15, DIM)
 			_label(button, 328, 9, owner, 15, GOLD if row.owner_id == "government" else BLUE)
 			_label(button, 521, 9, _credits(row.price_cr), 15, TEXT)
-			y += 49
+			y += 41 if compact else 49
 		y += 10
 	_inspect(view.ships[selected])
 
 
 func _select(id: String) -> void:
 	selected = id
-	if _servicing:
+	if _tab == Tab.REPAIRS:
 		_show_service()
 		return
-	_refresh(STAFF_HINT if _staffing else "Review the destination and total before confirming.")
+	_refresh(STAFF_HINT if _tab == Tab.CREW else "Review the destination and total before confirming.")
 
 
 func _mode(crew: bool) -> void:
-	_servicing = false
-	_organising = false
-	_staffing = crew
+	_tab = Tab.CREW if crew else Tab.TRADE
 	_refresh(STAFF_HINT if crew else "Choose a ship to buy, sell or transfer.")
 
 
@@ -158,7 +171,7 @@ static func _average(pool: Dictionary) -> String:
 
 func _crew_rows() -> void:
 	if not view.ships[selected].has("personnel"):
-		selected = "wren" if view.ships.wren.has("personnel") else "sentinel"
+		selected = "wren" if view.ships.get("wren", {}).has("personnel") else "sentinel"
 	var y := 150
 	for fleet in ["aurora", "meridian"]:
 		var group: Dictionary = view.fleets[fleet]
@@ -370,7 +383,12 @@ func _confirm() -> void:
 		_:
 			var order: Dictionary = pending.order
 			result = session.yard_order(order.type, order.payload, pending.revision)
-			if pending.action == "service":
+			if pending.action == "salvage":
+				message = "Parts unloaded at Haven. Wreck depleted."
+				if order.type == Yard.Salvage.RECOVER and result.error_code == "":
+					selected = result.events[0].payload.ship_id
+					message = "%s recovered. Open Repairs to inspect its hull." % selected.capitalize()
+			elif pending.action == "service":
 				selected = order.payload.ship_id
 				message = "Work booked. Use Wait and collect to advance yard time."
 				if order.type == Yard.Repairs.FINISH:
@@ -393,22 +411,24 @@ func _input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_ESCAPE: _prompt("leave")
-		KEY_C: _mode(not _staffing)
+		KEY_C: _mode(_tab != Tab.CREW)
 		KEY_G: _show_fleet(_fleet)
 		KEY_R: _show_service()
+		KEY_S: _show_salvage(_wreck, _fleet)
 		KEY_UP, KEY_DOWN:
-			if _organising:
+			if _order.is_empty():
 				return
 			var offset := 1 if event.keycode == KEY_DOWN else -1
-			_select(_order[posmod(_order.find(selected) + offset, _order.size())])
+			if _tab == Tab.SALVAGE:
+				_show_salvage(_order[posmod(_order.find(_wreck) + offset, _order.size())], _fleet)
+			else:
+				_select(_order[posmod(_order.find(selected) + offset, _order.size())])
 		_: return
 	get_viewport().set_input_as_handled()
 
 
 func _show_fleet(fleet: String) -> void:
-	_servicing = false
-	_organising = true
-	_staffing = false
+	_tab = Tab.COMMAND
 	_fleet = fleet
 	_refresh("Select ships, then assign a group. Edit a group to change its name or doctrine.")
 
@@ -442,9 +462,7 @@ func _preview(kind: String, payload: Dictionary, description: String) -> void:
 
 
 func _show_service() -> void:
-	_servicing = true
-	_staffing = false
-	_organising = false
+	_tab = Tab.REPAIRS
 	_refresh("Select a ship. Routine repairs stop at the hull limit. Specialist work removes faults.")
 
 
@@ -453,5 +471,21 @@ func _review_job(kind: String, payload: Dictionary, description: String) -> void
 	_dialog.title = "Haven service bay"
 	_dialog.dialog_text = description
 	_dialog.ok_button_text = "Collect" if kind == Yard.Repairs.FINISH else "Book work"
+	_dialog.reset_size()
+	_dialog.popup_centered()
+
+
+func _show_salvage(key: String, fleet: String) -> void:
+	_tab = Tab.SALVAGE
+	_wreck = key
+	_fleet = fleet
+	_refresh("Choose a fleet, then tow the hull or dismantle it for parts. Each wreck can be claimed once.")
+
+
+func _review_salvage(kind: String, payload: Dictionary, description: String) -> void:
+	_pending = {"action": "salvage", "order": {"type": kind, "payload": payload}, "revision": view.revision}
+	_dialog.title = "Confirm recovery"
+	_dialog.dialog_text = description
+	_dialog.ok_button_text = "Tow hull" if kind == Yard.Salvage.RECOVER else "Dismantle"
 	_dialog.reset_size()
 	_dialog.popup_centered()
