@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### M05.01 · Commodity markets
+
+- Added [eight commodities and a local market simulation](docs/commodity-markets.md) with stock targets, protected reserves, trade restrictions, quantity-sensitive quotes, spreads and tariffs.
+- Added a headless shortage example and 114 checks covering pricing, conservation, insufficient funds, stale requests and round trips. Existing saves and game screens are unchanged.
+
 ### M04 verification · Haven flagship
 
 - Connected purchase, weapon exchange, crew assignment, delegated combat, repair and reload in [one shipyard session](docs/yard-gate.md). Press **F** to review fitting costs, stock and available duels.

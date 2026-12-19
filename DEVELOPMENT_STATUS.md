@@ -1,8 +1,24 @@
 # Development status
 
-**M04 verification is in review.** M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M05.01 is in review.** M04 merged at `901e8c8` in [PR #28](https://github.com/Isolatar/Veyrspan/pull/28). M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
-[Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-06) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
+[Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-07) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
+
+## Economy
+
+| Task | State | Scope |
+| --- | --- | --- |
+| M05.01 | In review | [Local commodity markets](docs/commodity-markets.md), stock, prices, spreads and tariffs. |
+| M05.02 | Pending M05.01 review | Daily production and consumption, reserved inputs, budgets and ledger. |
+| M05.03 | Pending M05.02 | Physical freight, delivery, cancellation and losses. |
+| M05.04 | Pending M05.03 | Trade UI and a safe route fixture. |
+| M05 gate | Pending | Reconcile one month of market activity. |
+
+## M05.01 verification · 2026-12-19
+
+- Base `901e8c8`, branch `feat/M05-01-commodity-markets`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed 2,457 core and 2,635 full checks. All five original hashes matched. The smoke check validated 3 fixture, 23 ship and 8 commodity definitions.
+- [114 market checks](tests/core/test_commodity_market.gd) cover legal stock, reserved quantities, quote validation, cash limits and bulk versus split trades. The [headless example](tests/market_example.gd) moved fuel from 30 to 105 CR and back to 30, conserving 22 units and 58,000 CR across three balances.
+- Review the [provisional pricing rules](docs/commodity-markets.md#pricing-rules-for-review), especially whole-credit rounding. The fixture is independent of the voyage. No campaign save or player-facing UI change.
 
 ## Ship and fleet management
 
@@ -15,14 +31,14 @@
 | M04.05 | [Merged in PR #25](https://github.com/Isolatar/Veyrspan/pull/25) | [Ship repairs](docs/ship-repairs.md), persistent structural faults, timed routine work and paid restoration. |
 | M04.06 | [Merged in PR #26](https://github.com/Isolatar/Veyrspan/pull/26) | [Salvage](docs/salvage.md), automated and manual selection, consumable wrecks, hull recovery and component stock. |
 | M04.07 | [Merged in PR #27](https://github.com/Isolatar/Veyrspan/pull/27) | [Carrier drill](docs/carrier-drill.md), fighter doctrine, manual orders, deck service and losses. |
-| M04 gate | Awaiting human review | [Haven walkthrough](docs/yard-gate.md) connects purchase, refit, staffing, combat, repairs and reload. |
+| M04 gate | [Merged in PR #28](https://github.com/Isolatar/Veyrspan/pull/28) | [Haven walkthrough](docs/yard-gate.md) connects purchase, refit, staffing, combat, repairs and reload. |
 
 ## M04 gate verification · 2026-12-19
 
 - Base `fc459f7`, branch `feat/M04-verification-gate`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed all 61 new checks both headless and on virtual X11 with Mesa llvmpipe. V-Sync control was unavailable.
 - [52 simulation checks](tests/core/test_yard_gate.gd) cover fitting, stock, title, reservation, rejection, repeat combat, previous yard formats and [schema 14](src/persistence/README.md#schema-and-migration-log). [Nine input checks](tests/ui/test_yard_gate.gd) cover confirmation, cancellation, the report and save replay.
 - The graphical walkthrough restored the same campaign hash. Lumen retained Aurora flagship status, Autocannon S, 15 crew, 1 XP and structural fatigue at 520 of 650 base HP. The yard had 64,000 CR and Aurora had 28 supplies.
-- **Review required.** Repeat the [walkthrough](docs/yard-gate.md) and assess the provisional exchange and delegated duel rules. Keep M04 open until human acceptance. M05.01 covers eight commodities, stockpiles, prices, spreads and tariffs and remains unstarted.
+- [PR #28](https://github.com/Isolatar/Veyrspan/pull/28) merged the [walkthrough](docs/yard-gate.md) and provisional exercise rules. The market simulation remains separate from the yard.
 
 ## M04.07 verification · 2026-12-19
 

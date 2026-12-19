@@ -2,6 +2,7 @@ extends RefCounted
 ## One staging area per load. Index the whole catalogue before resolving references.
 
 const Fitting := preload("res://src/content/ship_fitting.gd")
+const COMMODITY_FIELDS := ["display_name", "base_price_cr", "half_spread_bps"]
 const SHIP_COMMON := ["display_name", "assets", "prerequisites"]
 const SHIP_FIELDS := {
 	"hull": ["hull_class", "role", "hull_hp", "crew", "cargo", "fuel_per_ly", "supplies_per_day",
@@ -83,9 +84,12 @@ func _validate_record(row: Dictionary, path: String) -> void:
 	if not kind is String or (kind not in ["commodity", "cargo_manifest"] and not SHIP_FIELDS.has(kind)):
 		_error(path + ".kind", "unknown_kind", "Unsupported definition kind.")
 		return
+	var priced: bool = kind == "commodity" and row.get("stage") is String and row.stage == "prototype"
 	var fields := FIELDS.duplicate()
 	if kind == "cargo_manifest":
 		fields.append("items")
+	elif priced:
+		fields.append_array(COMMODITY_FIELDS)
 	elif SHIP_FIELDS.has(kind):
 		fields.append_array(SHIP_COMMON)
 		fields.append_array(SHIP_FIELDS[kind])
@@ -98,8 +102,8 @@ func _validate_record(row: Dictionary, path: String) -> void:
 		var value: Variant = row.get(field)
 		if not value is String or _key_pattern.search(value) == null:
 			_error(path + "." + field, "invalid_key", "Expected a dotted localisation key.")
-	if SHIP_FIELDS.has(kind):
-		_validate_ship(row, path)
+	if priced or SHIP_FIELDS.has(kind):
+		_validate_prototype(row, path)
 		return
 	if not row.get("stage") is String or row.stage != "fixture":
 		_error(path + ".stage", "invalid_stage", "Only fixture-stage data is supported.")
@@ -153,7 +157,7 @@ func _points(row: Dictionary, path: String, field: String, minimum: int = 1, max
 		row[field] = int(n)
 
 
-func _validate_ship(row: Dictionary, path: String) -> void:
+func _validate_prototype(row: Dictionary, path: String) -> void:
 	if not row.get("stage") is String or row.stage != "prototype":
 		_error(path + ".stage", "invalid_stage", "Expected prototype stage.")
 	if not row.get("status") is String or row.status != "provisional":
@@ -161,6 +165,10 @@ func _validate_ship(row: Dictionary, path: String) -> void:
 	if (not row.get("display_name") is String or row.display_name.is_empty()
 			or row.display_name.strip_edges() != row.display_name):
 		_error(path + ".display_name", "invalid_name", "Expected a nonempty display name.")
+	if row.kind == "commodity":
+		_points(row, path, "base_price_cr", 10, 1000000)
+		_points(row, path, "half_spread_bps", 1, 2500)
+		return
 	for field in ["assets", "prerequisites"]:
 		if not row.get(field) is Array or not row[field].is_empty():
 			_error(path + "." + field, "unsupported_dependency", "Prototype dependencies must be empty.")
