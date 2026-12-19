@@ -134,7 +134,8 @@ static func _loss(check: Callable) -> void:
 
 
 static func sample() -> World:
-	var world: World = Scenario.create().world
+	# Keep the pre-repair opening for the historical byte fixture.
+	var world: World = Scenario.create(false).world
 	_order(world, P.RECRUIT, "wren")
 	_order(world, P.ASSIGN, "wren", "off_a")
 	_order(world, P.ASSIGN, "meridian", "off_b")

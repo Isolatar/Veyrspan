@@ -1,0 +1,174 @@
+{
+	"build_id": "4.7.2.stable.official.ed1daf0bf",
+	"campaign_id": "shipyard",
+	"checksum": "1d82db8c9cd27cfef7753873e3d305ba165725bf9f3815551dec8c8cbb6be6cd",
+	"content_manifest": [
+		"base:shipyard@1",
+		"base:personnel@1",
+		"base:fleet_command@1",
+		"base:ship_repairs@1"
+	],
+	"format": "veyrspan",
+	"history": {
+		"battles": [],
+		"yard": {
+			"balances": {
+				"exchange": "62000",
+				"player": "88000"
+			},
+			"command_hash": "a3657aa5b9c6977af5af1b299bda7449c22a02ac055583faec2c6fcd1228b8d7",
+			"moves": [
+				{
+					"after_battles": "0",
+					"id": "plan_0",
+					"minute": "0",
+					"payload": {
+						"ship_id": "solace",
+						"station_id": "haven"
+					},
+					"type": "repair_hull"
+				},
+				{
+					"after_battles": "0",
+					"id": "plan_1",
+					"minute": "60",
+					"payload": {
+						"ship_id": "solace",
+						"station_id": "haven"
+					},
+					"type": "finish_service"
+				},
+				{
+					"after_battles": "0",
+					"id": "plan_2",
+					"minute": "60",
+					"payload": {
+						"fault_id": "structural_fatigue",
+						"ship_id": "solace",
+						"station_id": "haven"
+					},
+					"type": "restore_fault"
+				}
+			],
+			"personnel_hash": "cca8e59f0807138ed6db0b4467267cc05d5f6e6b052da72ecc553b8915997b25",
+			"service": {
+				"digest": "6d5b10353518cbfe0152a8b3940514bb95b4563ab38a345e2c838eec20296950",
+				"legacy_battles": "0",
+				"opening": true
+			}
+		}
+	},
+	"rng": {
+		"seed": "42",
+		"states": {
+			"ai": "-1602857801854477512",
+			"battles": "-8340589658607193190",
+			"economy": "-9046284885624229928",
+			"events": "-1895649710992722626",
+			"generation": "-8939689295751364546"
+		}
+	},
+	"scheduler": {
+		"now_min": "60",
+		"paused": false,
+		"queue": [],
+		"sequence": "0",
+		"target_min": "60"
+	},
+	"schema_version": 12,
+	"world": {
+		"committed_ids": [
+			"plan_0",
+			"plan_1",
+			"plan_2"
+		],
+		"entities": [
+			{
+				"fleet_id": "stock",
+				"id": "argent",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "stock",
+				"id": "atlas",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"controller_id": "player",
+				"id": "aurora",
+				"kind": "fleet",
+				"legal_owner_id": "player"
+			},
+			{
+				"id": "exchange",
+				"kind": "organisation"
+			},
+			{
+				"id": "government",
+				"kind": "organisation"
+			},
+			{
+				"controller_id": "exchange",
+				"id": "haven",
+				"kind": "holding",
+				"legal_owner_id": "exchange",
+				"territory_id": "reach"
+			},
+			{
+				"fleet_id": "stock",
+				"id": "kite",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "stock",
+				"id": "lumen",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"controller_id": "player",
+				"id": "meridian",
+				"kind": "fleet",
+				"legal_owner_id": "player"
+			},
+			{
+				"id": "player",
+				"kind": "character"
+			},
+			{
+				"id": "reach",
+				"kind": "territory",
+				"sovereign_id": "government"
+			},
+			{
+				"fleet_id": "aurora",
+				"id": "sentinel",
+				"kind": "ship",
+				"legal_owner_id": "government"
+			},
+			{
+				"fleet_id": "meridian",
+				"id": "solace",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			},
+			{
+				"controller_id": "exchange",
+				"id": "stock",
+				"kind": "fleet",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "aurora",
+				"id": "wren",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			}
+		],
+		"next_id": "1",
+		"revision": "3"
+	}
+}

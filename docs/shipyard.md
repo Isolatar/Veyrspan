@@ -12,7 +12,7 @@ Choose **Shipyard** on the main menu. Haven is a standalone exercise with two lo
 4. Choose **Sell to yard**. Lumen returns to stock and your balance returns to 100,000 CR. Choose **Load** to restore the purchased ship in Aurora and the 65,000 CR balance.
 5. Select **Sentinel**. The government owns it and you have operational control. Sale and transfer are unavailable. Press **Esc** or choose **Main menu** to leave.
 
-Click a row or use Up and Down to select ships. Tab and Enter navigate and activate buttons. A disabled action explains its restriction. Trade shows the catalogue crew requirement. Open [Crew & officers](crew.md) to inspect the actual complement and assign personnel. Open [Fleet command](fleet-command.md) or press **G** to manage groups, apply templates and check endurance.
+Click a row or use Up and Down to select ships. Tab and Enter navigate and activate buttons. A disabled action explains its restriction. Trade shows the catalogue crew requirement. Open [Crew & officers](crew.md) to inspect the actual complement and assign personnel. Open [Fleet command](fleet-command.md) or press **G** to manage groups, apply templates and check endurance. Open [Repairs](ship-repairs.md) or press **R** to book hull work or specialist restoration.
 
 ## Exercise assumptions
 
@@ -37,4 +37,4 @@ The [screen](../src/ui/shipyard/shipyard.gd) reads a frozen roster and offers fr
 
 [WorldState](../src/core/world_state.gd) settles both accounts, moves the existing ship between fleet indexes and updates title in one synchronous commit. The ship ID, installed equipment, prior condition and battle history persist. The combined balance remains 150,000 CR. The station owner and territorial sovereign stay distinct.
 
-[Schemas 9–11](../src/persistence/README.md#schema-and-migration-log) records the yard journal. Its replay reconstructs legal ownership at each battle before validating later sales. The exercise UI does not start battles. [Domain tests](../tests/core/test_shipyard.gd) exercise that integration and malformed saves. [Viewport tests](../tests/ui/test_shipyard.gd) cover selection, confirmation, save, load and voyage isolation. Run [the headless checks](../README.md#headless-checks) to repeat both suites.
+[Schemas 9–12](../src/persistence/README.md#schema-and-migration-log) record the yard journal. Its replay reconstructs legal ownership at each battle before validating later sales. The exercise UI does not start battles. [Domain tests](../tests/core/test_shipyard.gd) exercise that integration and malformed saves. [Viewport tests](../tests/ui/test_shipyard.gd) cover selection, confirmation, save, load and voyage isolation. Run [the headless checks](../README.md#headless-checks) to repeat both suites.

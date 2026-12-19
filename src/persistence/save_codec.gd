@@ -58,6 +58,9 @@ static func encode(world: World, campaign_id: String) -> Dictionary:
 		if data.history.yard.has("command_hash"):
 			version = 11
 			manifest.append(YardScenario.COMMAND)
+		if data.history.yard.has("service"):
+			version = 12
+			manifest.append(YardScenario.SERVICE)
 	elif not data.history.is_empty():
 		data.history.base_schema = str(version)
 		version = 8
@@ -82,7 +85,7 @@ static func decode(text: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not data.get("format") is String or data.format != "veyrspan":
 		return {"error_code": "invalid_format"}
-	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0]:
+	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]:
 		return {"error_code": "unsupported_schema"}
 	if data.size() != FIELDS.size() or not data.has_all(FIELDS) or not data.checksum is String:
 		return {"error_code": "invalid_envelope"}
@@ -95,7 +98,8 @@ static func decode(text: String) -> Dictionary:
 		return {"error_code": "checksum_mismatch"}
 	if not data.build_id is String or data.build_id != _build_id():
 		return {"error_code": "incompatible_build"}
-	var plans: bool = data.schema_version == 11
+	var repairs: bool = data.schema_version == 12
+	var plans: bool = repairs or data.schema_version == 11
 	var personnel: bool = plans or data.schema_version == 10
 	var yard: bool = personnel or data.schema_version == 9
 	var battles: bool = data.schema_version == 8
@@ -132,6 +136,8 @@ static func decode(text: String) -> Dictionary:
 			expected.append(YardScenario.PERSONNEL)
 		if plans:
 			expected.append(YardScenario.COMMAND)
+		if repairs:
+			expected.append(YardScenario.SERVICE)
 	elif battles:
 		expected.append(BATTLE_CONTENT)
 	if not data.content_manifest is Array or data.content_manifest != expected:

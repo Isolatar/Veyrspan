@@ -112,7 +112,8 @@ static func _rejections(check: Callable) -> void:
 
 
 static func sample() -> World:
-	var world: World = Scenario.create().world
+	# Keep the pre-repair opening for the historical byte fixture.
+	var world: World = Scenario.create(false).world
 	_move(world, "lumen", "aurora")
 	_move(world, "lumen", "meridian")
 	_move(world, "wren", "stock")

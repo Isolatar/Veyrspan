@@ -8,7 +8,20 @@ const ID := "shipyard"
 const MANIFEST := "base:shipyard@1"
 const PERSONNEL := "base:personnel@1"
 const COMMAND := "base:fleet_command@1"
+const SERVICE := "base:ship_repairs@1"
 const CONFIG := {
+	"service": {
+		"components": 6, "hp_per_supply": 100, "minutes_per_supply": 30, "threshold_percent": 40,
+		"damage": {"solace": {"hull": 540, "fault_id": "structural_fatigue"}},
+		"faults": {
+			"structural_fatigue": {"severity": 20, "recipe": "base:renew_frames"},
+			"fractured_bracing": {"severity": 10, "recipe": "base:replace_braces"},
+		},
+		"recipes": {
+			"base:renew_frames": {"price_cr": 12000, "components": 4, "minutes": 360},
+			"base:replace_braces": {"price_cr": 6000, "components": 2, "minutes": 180},
+		},
+	},
 	"command": {
 		"base": 5, "group_cost": 1,
 		"weights": {"frigate": 3, "destroyer": 4, "cruiser": 7, "freighter": 2, "tanker": 2, "salvage": 2},
@@ -40,15 +53,15 @@ const SHIPS := {
 }
 
 
-static func create() -> Dictionary:
+static func create(fresh: bool = true) -> Dictionary:
 	var world := World.new(42)
-	if not populate(world) or not world.finish_setup():
+	if not populate(world, fresh) or not world.finish_setup():
 		return {"error_code": "invalid_shipyard"}
 	return {"error_code": "", "world": world}
 
 
 ## Rebuild this same opening before replaying saved title changes.
-static func populate(world: World) -> bool:
+static func populate(world: World, fresh: bool, legacy_battles: int = 0) -> bool:
 	var registry := Galaxy.Registry.new()
 	if not registry.load_file(Galaxy.SHIPS).is_empty():
 		return false
@@ -66,4 +79,4 @@ static func populate(world: World) -> bool:
 		if world.assign_ship(world.create_ship(spec[1], id), spec[2]) != OK:
 			return false
 		definitions[id] = spec[0]
-	return world.configure_yard(CONFIG, definitions, registry)
+	return world.configure_yard(CONFIG, definitions, registry, fresh, legacy_battles)

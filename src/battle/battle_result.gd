@@ -32,6 +32,8 @@ static func ammo(mounts: Dictionary) -> Dictionary:
 ## Persistent battle wear cannot be reset by supplying a new fixture.
 static func initial(ship: Dictionary, fit: Dictionary) -> Dictionary:
 	var state := {"hull": int(fit.hull), "armour": int(fit.armour), "ammo": ammo(fit.mounts)}
+	if ship.get("service_hull", state.hull) != state.hull:
+		return {}
 	return state if ship.get("condition", state) == state else {}
 
 
@@ -149,7 +151,8 @@ static func valid(data: Variant, entities: Dictionary, latest: Dictionary) -> bo
 			return false
 		if latest.has(id):
 			var prior: Dictionary = latest[id]
-			if prior.hull != row.initial_hull or prior.armour != row.initial_armour or prior.ammo != row.initial_ammo:
+			if prior.hull != row.initial_hull or (prior.has("armour") and (
+					prior.armour != row.initial_armour or prior.ammo != row.initial_ammo)):
 				return false
 	for side in sides.values():
 		if not deployed.has(side):
