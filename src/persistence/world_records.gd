@@ -226,7 +226,10 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 	if yard_schema:
 		var yard: Dictionary = data.history.yard
 		var personnel: bool = YardScenario.PERSONNEL in data.content_manifest
+		var plans: bool = YardScenario.COMMAND in data.content_manifest
 		var keys := ["balances", "moves"]
+		if plans:
+			keys.append("command_hash")
 		if personnel:
 			keys.append("personnel_hash")
 		if (not _shape(yard, keys) or not yard.moves is Array
@@ -239,7 +242,8 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 			if (not move is Dictionary or not move.get("id") is String
 					or not move.get("type") is String or not move.get("payload") is Dictionary):
 				return {"error_code": "invalid_move"}
-			if personnel and move.type in World.Yard.Personnel.ACTIONS:
+			if ((personnel and move.type in World.Yard.Personnel.ACTIONS)
+					or (plans and move.type in World.Yard.Fleet.ACTIONS)):
 				if not _shape(move, World.Yard.ORDER_FIELDS) or not _convert(move, ["after_battles"]):
 					return {"error_code": "invalid_order"}
 			elif (move.type not in World.Yard.TRADES or not _shape(move, World.Yard.MOVE_FIELDS)

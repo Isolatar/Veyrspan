@@ -1,0 +1,193 @@
+{
+	"build_id": "4.7.2.stable.official.ed1daf0bf",
+	"campaign_id": "shipyard",
+	"checksum": "0424fbcdc25530ff740a290dece37b31914ef012159edb622fd68db5ad6a1d45",
+	"content_manifest": [
+		"base:shipyard@1",
+		"base:personnel@1",
+		"base:fleet_command@1"
+	],
+	"format": "veyrspan",
+	"history": {
+		"battles": [],
+		"yard": {
+			"balances": {
+				"exchange": "50000",
+				"player": "100000"
+			},
+			"command_hash": "7a333c21b01f16d2631137d7d715507b674022baf9b4cec5f5bd0fc55babada2",
+			"moves": [
+				{
+					"after_battles": "0",
+					"id": "plan_0",
+					"payload": {
+						"fleet_id": "aurora",
+						"group_id": "aurora_line",
+						"name": "Vanguard",
+						"stance": "engage"
+					},
+					"type": "edit_group"
+				},
+				{
+					"after_battles": "0",
+					"id": "plan_1",
+					"payload": {
+						"fleet_id": "aurora",
+						"group_id": "aurora_line",
+						"ship_ids": [
+							"sentinel",
+							"wren"
+						]
+					},
+					"type": "assign_group"
+				},
+				{
+					"after_battles": "0",
+					"id": "plan_2",
+					"payload": {
+						"fleet_id": "aurora",
+						"slot": "alpha"
+					},
+					"type": "store_fleet_template"
+				},
+				{
+					"after_battles": "0",
+					"id": "plan_3",
+					"payload": {
+						"fleet_id": "aurora",
+						"group_id": "",
+						"ship_ids": [
+							"wren"
+						]
+					},
+					"type": "assign_group"
+				},
+				{
+					"after_battles": "0",
+					"id": "plan_4",
+					"payload": {
+						"fleet_id": "aurora",
+						"slot": "alpha"
+					},
+					"type": "apply_fleet_template"
+				}
+			],
+			"personnel_hash": "cca8e59f0807138ed6db0b4467267cc05d5f6e6b052da72ecc553b8915997b25"
+		}
+	},
+	"rng": {
+		"seed": "42",
+		"states": {
+			"ai": "-1602857801854477512",
+			"battles": "-8340589658607193190",
+			"economy": "-9046284885624229928",
+			"events": "-1895649710992722626",
+			"generation": "-8939689295751364546"
+		}
+	},
+	"scheduler": {
+		"now_min": "0",
+		"paused": false,
+		"queue": [],
+		"sequence": "0",
+		"target_min": "0"
+	},
+	"schema_version": 11,
+	"world": {
+		"committed_ids": [
+			"plan_0",
+			"plan_1",
+			"plan_2",
+			"plan_3",
+			"plan_4"
+		],
+		"entities": [
+			{
+				"fleet_id": "stock",
+				"id": "argent",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "stock",
+				"id": "atlas",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"controller_id": "player",
+				"id": "aurora",
+				"kind": "fleet",
+				"legal_owner_id": "player"
+			},
+			{
+				"id": "exchange",
+				"kind": "organisation"
+			},
+			{
+				"id": "government",
+				"kind": "organisation"
+			},
+			{
+				"controller_id": "exchange",
+				"id": "haven",
+				"kind": "holding",
+				"legal_owner_id": "exchange",
+				"territory_id": "reach"
+			},
+			{
+				"fleet_id": "stock",
+				"id": "kite",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "stock",
+				"id": "lumen",
+				"kind": "ship",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"controller_id": "player",
+				"id": "meridian",
+				"kind": "fleet",
+				"legal_owner_id": "player"
+			},
+			{
+				"id": "player",
+				"kind": "character"
+			},
+			{
+				"id": "reach",
+				"kind": "territory",
+				"sovereign_id": "government"
+			},
+			{
+				"fleet_id": "aurora",
+				"id": "sentinel",
+				"kind": "ship",
+				"legal_owner_id": "government"
+			},
+			{
+				"fleet_id": "meridian",
+				"id": "solace",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			},
+			{
+				"controller_id": "exchange",
+				"id": "stock",
+				"kind": "fleet",
+				"legal_owner_id": "exchange"
+			},
+			{
+				"fleet_id": "aurora",
+				"id": "wren",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			}
+		],
+		"next_id": "1",
+		"revision": "5"
+	}
+}

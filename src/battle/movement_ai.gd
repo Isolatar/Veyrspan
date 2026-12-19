@@ -3,7 +3,7 @@ extends RefCounted
 ## before entering this module. Only the motion runtime receives thrust.
 
 const Motion := preload("res://src/battle/tactical_motion.gd")
-const PERIOD := 6
+const PERIOD := preload("res://src/core/fleet_command.gd").BASE_PERIOD
 const DEFAULTS := {"stance": "hold", "priority": "nearest", "range_m": 80.0, "tolerance_m": 1.0}
 const FRIENDLY := ["escort", "screen"]
 const HOSTILE := ["attack", "focus_fire", "intercept", "flank", "maintain_range"]

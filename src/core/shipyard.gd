@@ -2,12 +2,13 @@ extends RefCounted
 ## One local market. Entity records are the only stock and title ledger.
 ## Trusted setup supplies the participants, berths, price list and opening cash.
 
+const Fleet := preload("res://src/core/fleet_command.gd")
 const Personnel := preload("res://src/core/fleet_personnel.gd")
 const BUY := "buy_ship"
 const SELL := "sell_ship"
 const TRANSFER := "transfer_ship"
 const TRADES := [BUY, SELL, TRANSFER]
-const ACTIONS := TRADES + Personnel.ACTIONS
+const ACTIONS := TRADES + Personnel.ACTIONS + Fleet.ACTIONS
 const FIELDS := ["station_id", "ship_id", "from_id", "to_id"]
 const ORDER_FIELDS := ["id", "type", "payload", "after_battles"]
 const MOVE_FIELDS := ORDER_FIELDS + ["price_cr", "hull_id"]
@@ -21,10 +22,12 @@ var hulls: Dictionary
 var balances: Dictionary
 var moves: Array = []
 var personnel: Personnel
+var command: Fleet
+var _has_plans := false
 var _has_orders := false
 
 
-func _init(config: Dictionary, profiles: Dictionary) -> void:
+func _init(config: Dictionary, profiles: Dictionary, fits: Dictionary) -> void:
 	station_id = config.station_id
 	customer = config.customer
 	dealer = config.dealer
@@ -32,7 +35,42 @@ func _init(config: Dictionary, profiles: Dictionary) -> void:
 	berths = config.berths.duplicate()
 	hulls = profiles.duplicate(true)
 	balances = config.balances.duplicate()
+	command = Fleet.new(config.command, hulls, fits)
 	personnel = Personnel.new(config.personnel, hulls, berths.keys())
+
+
+func preview(actor: String, kind: String, payload: Dictionary, entities: Dictionary,
+		condition: Dictionary, reserved: Dictionary) -> Dictionary:
+	if actor != customer:
+		return {"error_code": "not_customer"}
+	var proposal := command.prepare(kind, payload, actor, entities, condition, reserved)
+	if proposal.error_code != "":
+		return proposal
+	var fleet: String = payload.fleet_id
+	var report := command.view(fleet, proposal.ids, personnel.fleet_view(fleet), proposal.plan)
+	return {"error_code": "", "report": report}
+
+
+func organise(id: String, kind: String, payload: Dictionary, actor: String, entities: Dictionary,
+		condition: Dictionary, reserved: Dictionary, battle_count: int) -> Dictionary:
+	if actor != customer:
+		return {"error_code": "not_customer"}
+	var proposal := command.prepare(kind, payload, actor, entities, condition, reserved)
+	if proposal.error_code != "":
+		return proposal
+	command.commit(payload.fleet_id, proposal.plan)
+	_has_orders = true
+	_has_plans = true
+	moves.append({"id": id, "type": kind, "payload": payload.duplicate(true), "after_battles": battle_count})
+	return {"type": kind, "entity_ids": [payload.fleet_id], "payload": payload.duplicate(true)}
+
+
+func settle_battle(result: Dictionary) -> void:
+	personnel.settle_battle(result, customer)
+	for id in result.ships:
+		var row: Dictionary = result.ships[id]
+		if row.hull == 0:
+			command.departure(row.fleet_id, id)
 
 
 func order(id: String, kind: String, payload: Dictionary, actor: String, entities: Dictionary,
@@ -93,6 +131,7 @@ func settle(id: String, kind: String, payload: Dictionary, battle_count: int) ->
 	var seller := dealer if kind == BUY else customer
 	var buyer := dealer if kind == SELL else customer
 	var price: int = 0 if kind == TRANSFER else hulls[payload.ship_id].price_cr
+	command.departure(payload.from_id, payload.ship_id)
 	personnel.departure(payload.ship_id, payload.from_id, kind == SELL)
 	balances[buyer] -= price
 	balances[seller] += price
@@ -106,4 +145,6 @@ func snapshot() -> Dictionary:
 	var state := {"balances": balances.duplicate(), "moves": moves.duplicate(true)}
 	if _has_orders:
 		state.personnel_hash = personnel.digest()
+	if _has_plans:
+		state.command_hash = command.digest()
 	return state

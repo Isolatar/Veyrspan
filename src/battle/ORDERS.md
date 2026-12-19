@@ -34,7 +34,7 @@ For `scope = "selection"`, `subject_id` is a nonempty array of distinct deployed
 
 ## How precedence works
 
-1. A ship override takes priority over its group, then its fleet, then its fleet's doctrine. Updating a broader order preserves narrower instructions.
+1. A ship override takes priority over its group, then its fleet, then the group's default stance or fleet doctrine. Updating a broader order preserves narrower instructions.
 2. `clear` removes only the selected layer. A released ship follows the latest applicable instruction. Explicit `hold` anchors at the position when issued. The default hold doctrine uses the deployment position.
 3. Safety can interrupt any order. The [motion runtime](MOTION.md) checks clearance and arena limits at 60 Hz. Once clear, the ship replans from its actual position. It retains the order ID unless the controller issues a replacement.
 4. The read-only projection reports each controlled ship's source, order ID, kind, current and desired heading, visible target, destination, position, velocity, state and reason. `last_interruption` keeps the latest safety reason, start tick and resumption tick (−1 while interrupted). States are `active`, `blocked` or `interrupted`. An active order can remain in force at rest.
@@ -55,6 +55,6 @@ For `scope = "selection"`, `subject_id` is a nonempty array of distinct deployed
 
 Only trusted simulation code calls `set_contacts(actor, expected_tick, ids)`. Supply the complete set of current contacts whenever visibility changes. The set starts empty and remains valid until replaced. Other controlled ships are always known. A missing explicit contact removes the cached goal and facing immediately, reports `contact_lost` and commands braking. Reacquisition restores the same order. Automatic selection can switch to a remaining contact and reports `no_visible_target` if none exists. Physical separation still considers every moving body. Enemy orders and hidden positions never enter the controller projection.
 
-The [movement planner](movement_ai.gd) normally replans each ship every sixth tick (10 Hz), staggered in stable ID order. New intent, changed contacts and safety release invalidate plans. Guidance recalculates braking and velocity matching every tick. A controller's preferred target is the nearest or slowest visible opponent, with stable ship ID breaking ties.
+The [movement planner](movement_ai.gd) normally replans each ship every sixth tick (10 Hz), staggered in stable ID order. An overloaded [Haven fleet](../../docs/fleet-command.md) adds up to three ticks to routine replanning. Its frozen group assignments and stances also apply to reserves when they enter. New intent, changed contacts and safety release invalidate plans. Guidance recalculates braking and velocity matching every tick. A controller's preferred target is the nearest or slowest visible opponent, with stable ship ID breaking ties.
 
 Provisional fleet settings are `stance` (default `hold` or optional `engage`), `priority` (default `nearest` or optional `slowest`), `range_m` (80 m) and `tolerance_m` (1 m). The fixture uses three times the fleet's largest radius for spacing between target-relative slots. These values are test assumptions. Tactical sensor integration, persistent group editing and fighter control remain future work. No campaign save format changes.

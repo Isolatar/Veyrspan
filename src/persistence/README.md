@@ -53,6 +53,20 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**Version 11 · M04.04** adds `base:fleet_command@1` to the two version 10
+manifest entries on the first accepted [fleet plan](../../docs/fleet-command.md)
+order. Versions 9 and 10 start with empty group assignments and template
+slots and retain their encoding until a new plan order commits. Earlier
+schemas reject plan commands. The [reference save](../../tests/fixtures/saves/v11.json)
+edits a group, assigns two ships, stores Alpha, removes one ship and applies Alpha.
+
+Replay validates each `assign_group`, `edit_group`, `store_fleet_template`
+and `apply_fleet_template` against the fleet at that point in the journal.
+Trade and battle results remove departed or disabled members. The loader
+compares both the personnel digest and `history.yard.command_hash`, a SHA-256
+of sorted JSON for fleet assignments, group definitions and template slots.
+Capacity, planning intervals and endurance are recomputed on demand.
+
 **Version 10 · M04.03** adds `base:personnel@1` after `base:shipyard@1`
 on the first accepted [personnel order](../../docs/crew.md). The
 [reference save](../../tests/fixtures/saves/v10.json) includes recruitment,
@@ -190,7 +204,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 11.
+Reject unknown versions, including 0 and 12.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

@@ -1,4 +1,4 @@
-extends Control
+extends "res://src/ui/shipyard/yard_widgets.gd"
 ## A separate practice session. Never adopt this world into the live voyage.
 
 const Session := preload("res://src/app/campaign_session.gd")
@@ -9,15 +9,8 @@ const Portrait := preload("res://src/ui/shipyard/hull_portrait.gd")
 const SKY := preload("res://src/ui/campaign/nebula.gdshader")
 const MENU := "res://src/ui/main_menu/main_menu.tscn"
 
-const NAVY := Color("081420")
-const PANEL := Color("102337")
-const TEXT := Color("edf7ff")
-const DIM := Color("a4bfd3")
-const TEAL := Color("6ce6d5")
-const GOLD := Color("ffcf8c")
-const BLUE := Color("9ccdf9")
 const STAFF_HINT := "Command = flagship +%d, plus the skill of its captain and fleet commander." % P.BASE_BONUS
-const LINE := Color("2b465f")
+const PanelView := preload("res://src/ui/shipyard/fleet_panel.gd")
 const NAMES := {"stock": "Yard stock", "aurora": "Aurora", "meridian": "Meridian"}
 const REASONS := {"not_owner": "Government property. You have command only.",
 		"dealer_funds": "The yard cannot afford this ship.", "insufficient_funds": "Insufficient credits.",
@@ -27,6 +20,8 @@ var slot := "yard_practice"
 var session := Session.new()
 var view := {}
 var selected := "lumen"
+var _organising := false
+var _fleet := "aurora"
 var _staffing := false
 var _rows := Control.new()
 var _detail := Control.new()
@@ -72,54 +67,6 @@ func _ready() -> void:
 	_refresh("Select a stock ship to buy, or a fleet ship to sell or transfer.")
 
 
-func _rect(parent: Control, area: Rect2, colour: Color) -> ColorRect:
-	var rect := ColorRect.new()
-	rect.position = area.position
-	rect.size = area.size
-	rect.color = colour
-	rect.mouse_filter = MOUSE_FILTER_IGNORE
-	parent.add_child(rect)
-	return rect
-
-
-func _label(parent: Control, x: int, y: int, value: String, px: int, colour: Color) -> Label:
-	var label := Label.new()
-	label.position = Vector2(x, y)
-	label.text = value
-	label.add_theme_font_size_override("font_size", px)
-	label.add_theme_color_override("font_color", colour)
-	label.mouse_filter = MOUSE_FILTER_IGNORE
-	parent.add_child(label)
-	return label
-
-
-func _style(fill: Color, edge: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = edge
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
-	return style
-
-
-func _button(parent: Control, id: String, area: Rect2, title: String, action: Callable, active: bool = false) -> Button:
-	var button := Button.new()
-	button.name = id
-	button.text = title
-	button.position = area.position
-	button.size = area.size
-	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 16)
-	button.add_theme_color_override("font_color", TEAL if active else TEXT)
-	button.add_theme_stylebox_override("normal", _style(Color("124149") if active else PANEL, TEAL if active else LINE))
-	button.add_theme_stylebox_override("hover", _style(Color("214965"), BLUE))
-	button.add_theme_stylebox_override("pressed", _style(Color("20525b"), TEAL))
-	button.add_theme_stylebox_override("disabled", _style(NAVY, LINE))
-	button.pressed.connect(action)
-	parent.add_child(button)
-	return button
-
-
 static func _credits(amount: int) -> String:
 	var value := str(amount)
 	for i in range(value.length() - 3, 0, -3):
@@ -136,8 +83,17 @@ func _refresh(message: String) -> void:
 		for child in panel.get_children():
 			panel.remove_child(child)
 			child.queue_free()
-	_button(_rows, "Trade", Rect2(383, 99, 114, 38), "Trade", _mode.bind(false), not _staffing)
-	_button(_rows, "Crew", Rect2(506, 99, 191, 38), "Crew & officers", _mode.bind(true), _staffing)
+	_button(_rows, "Trade", Rect2(237, 99, 95, 38), "Trade", _mode.bind(false), not _staffing and not _organising)
+	_button(_rows, "Crew", Rect2(341, 99, 181, 38), "Crew & officers", _mode.bind(true), _staffing)
+	_button(_rows, "Fleet", Rect2(531, 99, 166, 38), "Fleet command", _show_fleet.bind(_fleet), _organising)
+	if _organising:
+		var panel := PanelView.new()
+		panel.name = "Command"
+		_rows.add_child(panel)
+		panel.switch_fleet.connect(_show_fleet)
+		panel.proposed.connect(_preview)
+		panel.build(view, _fleet)
+		return
 	if _staffing:
 		_crew_rows()
 		return
@@ -172,6 +128,7 @@ func _select(id: String) -> void:
 
 
 func _mode(crew: bool) -> void:
+	_organising = false
 	_staffing = crew
 	_refresh(STAFF_HINT if crew else "Choose a ship to buy, sell or transfer.")
 
@@ -390,7 +347,9 @@ func _confirm() -> void:
 		_:
 			var order: Dictionary = pending.order
 			result = session.yard_order(order.type, order.payload, pending.revision)
-			if pending.action == "staff":
+			if pending.action == "plan":
+				message = "Fleet plan updated."
+			elif pending.action == "staff":
 				message = STAFF_HINT
 			else:
 				message = "%s moved to %s." % [selected.capitalize(), NAMES[pending.action]]
@@ -407,8 +366,46 @@ func _input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_ESCAPE: _prompt("leave")
 		KEY_C: _mode(not _staffing)
+		KEY_G: _show_fleet(_fleet)
 		KEY_UP, KEY_DOWN:
+			if _organising:
+				return
 			var offset := 1 if event.keycode == KEY_DOWN else -1
 			_select(_order[posmod(_order.find(selected) + offset, _order.size())])
 		_: return
 	get_viewport().set_input_as_handled()
+
+
+func _show_fleet(fleet: String) -> void:
+	_organising = true
+	_staffing = false
+	_fleet = fleet
+	_refresh("Select ships, then assign a group. Edit a group to change its name or doctrine.")
+
+
+func _preview(kind: String, payload: Dictionary, description: String) -> void:
+	var result := session.preview_fleet(kind, payload)
+	if result.error_code != "":
+		_notice.text = result.error_code.capitalize()
+		return
+	var report: Dictionary = result.report
+	_pending = {"action": "plan", "order": {"type": kind, "payload": payload}, "revision": view.revision}
+	if kind == Yard.Fleet.APPLY:
+		for id in report.groups:
+			var group: Dictionary = report.groups[id]
+			var names := PackedStringArray()
+			for ship in report.assignments:
+				if report.assignments[ship] == id:
+					names.append(view.ships[ship].name)
+			names.sort()
+			var members := ", ".join(names) if names.size() <= 4 else "%d ships" % names.size()
+			description += "\n%s   /   %s     •     %s" % [group.name, group.stance.capitalize(),
+					"Empty" if names.is_empty() else members]
+	_dialog.title = "Review " + NAMES[_fleet] + " command"
+	_dialog.dialog_text = description + "\nCommand load   %d / %d     •     Planning every %d ticks     •     0 CR" % [
+			report.load, report.capacity, report.period]
+	if report.delay:
+		_dialog.dialog_text += "\nOverload slows routine planning from %d to %d ticks." % [Yard.Fleet.BASE_PERIOD, report.period]
+	_dialog.ok_button_text = "Confirm"
+	_dialog.reset_size()
+	_dialog.popup_centered()

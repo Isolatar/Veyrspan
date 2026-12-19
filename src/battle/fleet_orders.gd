@@ -52,6 +52,10 @@ func start(encounter: Dictionary, spawns: Dictionary, arena: Rect2, groups: Dict
 	participants.sort()
 	for id in participants:
 		var fleet: String = encounter.ships[id].fleet_id
+		var command: Dictionary = encounter.get("fleets", {}).get(fleet, {})
+		if command.has("battle_groups"):
+			if assigned.has(id) or groups.has(command.assignments.get(id, "")):
+				return "invalid_group"
 		spacing[fleet] = maxf(spacing.get(fleet, 0.0), 3.0 * participants[id].radius_m)
 	for fleet in doctrines:
 		if not fleet is String or not spacing.has(fleet) or not AI.valid_doctrine(doctrines[fleet]):
@@ -64,15 +68,21 @@ func start(encounter: Dictionary, spawns: Dictionary, arena: Rect2, groups: Dict
 		var fleet: String = ship.fleet_id
 		var group: String = assigned.get(id, "")
 		var actor: String = ship.controller_id
+		var command: Dictionary = encounter.get("fleets", {}).get(fleet, {})
 		var policy := AI.DEFAULTS.duplicate()
 		policy.merge(doctrines.get(fleet, {}), true)
+		if command.has("battle_groups"):
+			# Locked campaign groups also follow reserves when they enter.
+			group = command.assignments.get(id, "")
+			if group != "":
+				policy.stance = command.battle_groups[group].stance
 		var body: Dictionary = participants[id]
 		var profile := {"mass_kg": body.mass_kg, "radius_m": body.radius_m, "speed_cap_mps": body.speed_cap_mps,
 				"accel": Motion.acceleration_limit(body), "spacing_m": spacing[fleet]}
 		_controllers.get_or_add(actor,
 				{"revision": 0, "accepted": {}, "ships": [], "contacts": [], "side": ship.side})
 		var record := {"ship": id, "fleet": fleet, "group": group, "actor": actor, "side": ship.side,
-				"policy": policy, "profile": profile,
+				"policy": policy, "profile": profile, "period": AI.PERIOD + command.get("coordination_delay", 0),
 				"default": {"kind": policy.stance, "point_m": body.position_m, "source": "doctrine", "id": ""}}
 		if reserves.has(id):
 			_reserves[id] = {"record": record, "spawn": body.duplicate(true)}
@@ -83,7 +93,7 @@ func start(encounter: Dictionary, spawns: Dictionary, arena: Rect2, groups: Dict
 
 func _join(id: String, record: Dictionary) -> void:
 	var controller: Dictionary = _controllers[record.actor]
-	record.stagger = controller.ships.size() % AI.PERIOD
+	record.stagger = controller.ships.size() % record.period
 	_ships[id] = record
 	_members.ship[id] = [id]
 	_members.fleet.get_or_add(record.fleet, []).append(id)
@@ -291,7 +301,7 @@ func step(expected_tick: int) -> String:
 	var requests := {}
 	for id in _ships:
 		var ship: Dictionary = _ships[id]
-		if not _plans.has(id) or expected_tick % AI.PERIOD == ship.stagger:
+		if not _plans.has(id) or expected_tick % ship.period == ship.stagger:
 			_plans[id] = _plan(id)
 		requests[id] = AI.steer(_frame.ships[id], _plans[id], ship.profile, ship.policy.tolerance_m)
 	var error := _motion.step(expected_tick, requests)
@@ -332,6 +342,7 @@ func observe(actor: String) -> Dictionary:
 		var row := {"position_m": body.position_m, "velocity_mps": body.velocity_mps, "heading_rad": body.heading_rad,
 				"order_id": order.id, "source": order.source, "kind": order.kind, "target_id": plan.get("target_id", ""),
 				"goal_m": plan.get("goal_m"), "desired_heading_rad": plan.get("facing"),
+				"group_id": _ships[id].group, "planning_ticks": _ships[id].period,
 				"state": state, "reason": reason, "last_interruption": history}
 		row.make_read_only()
 		rows[id] = row
