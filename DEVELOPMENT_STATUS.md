@@ -1,6 +1,6 @@
 # Development status
 
-**M04.03 is in review.** M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M04.04 is in review.** M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-06) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -10,8 +10,16 @@
 | --- | --- | --- |
 | M04.01 | [Merged in PR #21](https://github.com/Isolatar/Veyrspan/pull/21) | [Prototype catalogue and fit validation](docs/ship-catalogue.md), default Kestrel equipment at start and reload. |
 | M04.02 | [Merged in PR #22](https://github.com/Isolatar/Veyrspan/pull/22) | [Haven shipyard](docs/shipyard.md), atomic purchases, sales, transfers, ownership, roster and separate yard saves. |
-| M04.03 | In review | [Crew and officers](docs/crew.md), recruitment, experience, morale, appointments, flagship bonuses and loss. |
-| M04.04 | Next after approval | Command load, battle groups, templates and fuel and supply endurance. |
+| M04.03 | [Merged in PR #23](https://github.com/Isolatar/Veyrspan/pull/23) | [Crew and officers](docs/crew.md), recruitment, experience, morale, appointments, flagship bonuses and loss. |
+| M04.04 | In review | [Fleet command](docs/fleet-command.md), weighted load, planning delay, battle groups, templates and endurance. |
+| M04.05 | Next after approval | Routine repair, persistent structural faults and specialist restoration jobs. |
+
+## M04.04 verification · 2026-12-19
+
+- Base `865a673`, branch `feat/M04-04-fleet-command`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed 2,043 core and 2,165 full checks. Five original document hashes matched. Both catalogues validated and the Windows x86-64 release exported.
+- [68 simulation checks](tests/core/test_fleet_command.gd) cover the overload cap, authority, tactical handoff, endurance, disabled ships, [schema 11](src/persistence/README.md#schema-and-migration-log) and a 100-ship group and template. [19 viewport checks](tests/ui/test_fleet_panel.gd) cover selection, filters, preview, cancellation, doctrine, transfer and reload.
+- All 87 additions passed on a virtual X11 display. Mesa llvmpipe reported unsupported V-Sync control. Source and exported pack runs agreed on command load, planning interval, group assignment and campaign hashes through save, edits, template application and reload.
+- Review the [exercise values](docs/fleet-command.md#command-and-endurance) and two group and template slots per fleet. Endurance uses fixed yard stores. The tactical planning penalty is exercised through simulation tests. Haven has no battle launcher or travel clock.
 
 ## M04.03 verification · 2026-12-15
 

@@ -149,6 +149,12 @@ func player_yard() -> Dictionary:
 	return _world.yard_view("player") if _world != null else {}
 
 
+func preview_fleet(kind: String, payload: Dictionary) -> Dictionary:
+	if _world == null:
+		return {"error_code": "yard_unavailable"}
+	return _world.preview_fleet("player", kind, payload)
+
+
 func yard_order(kind: String, payload: Dictionary, revision: int) -> Dictionary:
 	if kind not in World.Yard.ACTIONS:
 		return World.Command.rejected(revision, "unknown_command")

@@ -137,13 +137,16 @@ func ship_view(id: String) -> Dictionary:
 
 func fleet_view(fleet: String) -> Dictionary:
 	var flagship: String = _flags.get(fleet, "")
-	var bonus := 0
-	if flagship != "":
-		bonus = BASE_BONUS
-		for post in [fleet, flagship]:
-			if _posts.has(post):
-				bonus += _officers[_posts[post]].skill
-	return {"flagship_id": flagship, "commander_id": _posts.get(fleet, ""), "command_bonus": bonus}
+	var flag := BASE_BONUS if flagship != "" else 0
+	var captain := _skill(flagship) if flag else 0
+	var commander := _skill(fleet) if flag else 0
+	return {"flagship_id": flagship, "commander_id": _posts.get(fleet, ""),
+			"flagship_bonus": flag, "captain_bonus": captain, "commander_bonus": commander,
+			"command_bonus": flag + captain + commander}
+
+
+func _skill(post: String) -> int:
+	return _officers[_posts[post]].skill if _posts.has(post) else 0
 
 
 func roster() -> Dictionary:

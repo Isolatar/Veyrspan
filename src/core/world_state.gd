@@ -151,7 +151,7 @@ func configure_yard(config: Dictionary, hull_ids: Dictionary, registry: Registry
 		profiles[id] = registry.definition(hull_ids[id])
 		fits[id] = fit.installed
 	_ship_fits = fits
-	_yard = Yard.new(config, profiles)
+	_yard = Yard.new(config, profiles, fits)
 	return true
 
 
@@ -167,6 +167,9 @@ func yard_view(actor: String) -> Dictionary:
 		if _entities[fleet].controller_id == actor:
 			groups[fleet].merge(_yard.personnel.fleet_view(fleet))
 			groups[fleet].reserved = _reserved.has(fleet)
+			var live: Array = groups[fleet].ships.filter(func(id: String) -> bool:
+				return _condition.get(id, {}).get("hull", 1) > 0)
+			groups[fleet].command = _yard.command.view(fleet, live, groups[fleet])
 		for id in groups[fleet].ships:
 			var hull: Dictionary = _yard.hulls[id]
 			var owner: String = _entities[id].legal_owner_id
@@ -198,10 +201,20 @@ func yard_view(actor: String) -> Dictionary:
 	return result
 
 
+func preview_fleet(actor: String, kind: String, payload: Dictionary) -> Dictionary:
+	if _yard == null:
+		return {"error_code": "yard_unavailable"}
+	var proposal := _yard.preview(actor, kind, payload, _entities, _condition, _reserved)
+	_freeze(proposal)
+	return proposal
+
+
 func _yard_move(command_id: String, kind: String, payload: Dictionary, actor: String,
 		condition: Dictionary, battle_count: int) -> Dictionary:
 	if _yard == null:
 		return {"error_code": "yard_unavailable"}
+	if kind in Yard.Fleet.ACTIONS:
+		return _yard.organise(command_id, kind, payload, actor, _entities, condition, _reserved, battle_count)
 	if kind in Yard.Personnel.ACTIONS:
 		return _yard.order(command_id, kind, payload, actor, _entities, condition, _reserved, battle_count)
 	var error := _yard.validate(actor, kind, payload, _entities, _ships_by_fleet, condition, _reserved)
@@ -289,6 +302,10 @@ func _capture_fleets(record: Dictionary) -> String:
 				return "empty_fleet"
 			if _yard != null and controller == _yard.customer:
 				fleet.merge(_yard.personnel.fleet_view(fleet_id))
+				var report := _yard.command.view(fleet_id, fleet.ship_ids, fleet)
+				fleet.battle_groups = report.groups
+				fleet.assignments = report.assignments
+				fleet.coordination_delay = report.delay
 			record.fleets[fleet_id] = fleet
 			for ship_id in fleet.ship_ids:
 				if _reserved.has(ship_id) or record.ships.has(ship_id):
@@ -967,7 +984,7 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 		used[data.encounter_id] = true
 		elapsed += data.minutes
 		if _yard != null:
-			_yard.personnel.settle_battle(data, _yard.customer)
+			_yard.settle_battle(data)
 		latest.merge(data.ships, true)
 	if index != moves.size() or elapsed > clock.now_min:
 		return false
@@ -1038,7 +1055,7 @@ func commit_battle(result: Result, command_id: String, expected_revision: int) -
 		return {"error_code": "time_overflow"}
 
 	if _yard != null:
-		_yard.personnel.settle_battle(data, _yard.customer)
+		_yard.settle_battle(data)
 	_index_battle(command_id, data)
 	_committed_ids[command_id] = true
 	_revision += 1

@@ -7,7 +7,14 @@ const Galaxy := preload("res://src/core/galaxy.gd")
 const ID := "shipyard"
 const MANIFEST := "base:shipyard@1"
 const PERSONNEL := "base:personnel@1"
+const COMMAND := "base:fleet_command@1"
 const CONFIG := {
+	"command": {
+		"base": 5, "group_cost": 1,
+		"weights": {"frigate": 3, "destroyer": 4, "cruiser": 7, "freighter": 2, "tanker": 2, "salvage": 2},
+		"groups": {"line": {"name": "Line", "stance": "hold"}, "wing": {"name": "Wing", "stance": "engage"}},
+		"stores": {"aurora": {"fuel": 120, "supplies": 30}, "meridian": {"fuel": 80, "supplies": 20}},
+	},
 	"personnel": {
 		"counts": {"wren": 32, "sentinel": 90, "solace": 35}, "xp": 60, "morale": 90,
 		"reserve": {"count": 60, "xp_total": 600},

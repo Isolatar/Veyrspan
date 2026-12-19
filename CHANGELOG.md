@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M04.04 · Fleet command and endurance
+
+- Added [Fleet command](docs/fleet-command.md) at Haven. Filter the roster, assign batches, rename groups, choose default stances and preview compatible fleet templates.
+- Show weighted command load, officer and flagship contributions, a capped planning delay, clear-space range and days of supplies. Carry group assignments and stances into tactical orders.
+- Added [schema 11](src/persistence/README.md#schema-and-migration-log) and 87 regression checks. Existing yard saves start with ungrouped fleets and empty template slots.
+
 ### M04.03 · Crew, officers and flagship bonuses
 
 - Added [Crew & officers](docs/crew.md) to Haven. Recruit from a shared reserve, compare officers, fill captain and fleet command posts and change flagships.
