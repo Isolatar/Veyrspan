@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### M05.04 · Playable trade route
+
+- Added [Trade route](docs/trade-route.md) to the main menu. Trade eight commodities between Hearth and Pale Orchard with local stock, timestamps, fees, cargo previews, remote estimates and a separate tank refill.
+- Added 60 simulation checks and 25 interface checks for affordability, valid quantities, manual delivery, stale quotes, confirmation and voyage isolation. Practice resets when the player leaves.
+
 ### M05.03 · Physical freight and resupply
 
 - Added [courier shipments](docs/physical-freight.md) with paid loading, protected buyer funds and storage, timed delivery, cancellation and convoy loss. Committed battle defeats prevent delivery.
