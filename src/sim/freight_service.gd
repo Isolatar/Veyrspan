@@ -29,6 +29,10 @@ func _init(world: World) -> void:
 	_world = world
 
 
+func serves(world: World) -> bool:
+	return world == _world
+
+
 func register_site(market: Market, position: Vector2i) -> bool:
 	if _revision != 0 or now_min() != 0 or market == null:
 		return false
@@ -107,6 +111,10 @@ func shipment_view(actor: String, id: String) -> Dictionary:
 ## Only the simulation inspects all notices, including losses.
 func journal() -> Array:
 	return _log.duplicate(true)
+
+
+func event_at(index: int) -> Dictionary:
+	return _log[index].duplicate(true) if index >= 0 and index < _log.size() else {}
 
 
 func _record(kind: String, id: String, fleet_id: String, data: Dictionary) -> Dictionary:
@@ -225,14 +233,15 @@ func _cancel(fleet: Dictionary, payload: Dictionary) -> Dictionary:
 func destroy_convoy(id: String, expected_revision: int) -> Dictionary:
 	if expected_revision != _revision:
 		return Command.rejected(_revision, "stale_revision")
-	if not _shipments.has(id) or _shipments[id].status not in ["in_transit", "cancelled"]:
+	if not _shipments.has(id) or _shipments[id].status not in ["in_transit", "cancelled", "escorting"]:
 		return Command.rejected(_revision, "no_shipment")
 	var shipment: Dictionary = _shipments[id]
 	var fleet: Dictionary = _fleets[shipment.fleet_id]
 	if fleet.active_id != id:
 		return Command.rejected(_revision, "no_shipment")
 	_clock.cancel_type(id)
-	_markets[shipment.destination_id].release_delivery(id, "destroyed", now_min())
+	if not shipment.has("escort_of"):
+		_markets[shipment.destination_id].release_delivery(id, "destroyed", now_min())
 	var loss := {"cargo": fleet.account.cargo.duplicate(), "fuel": fleet.stores.fuel,
 			"supplies": fleet.stores.supplies, "position_mly": fleet.route.position_at(now_min()),
 			"fuel_debt_micro": fleet.route.debt_at(now_min()), "supply_debt_min": fleet.upkeep.debt_min}
@@ -324,6 +333,12 @@ func _arrive(event: Dictionary) -> void:
 	fleet.route.stop(event.tick)
 	fleet.account.site_id = shipment.destination_id
 	fleet.active_id = ""
+	if shipment.has("escort_of"):
+		var arrived: bool = _shipments[shipment.escort_of].status == "delivered"
+		shipment.status = "escorted" if arrived else "failed"
+		_record("escort_arrived" if arrived else "escort_failed", shipment.id, shipment.fleet_id,
+				{"shipment_id": shipment.escort_of, "destination_id": shipment.destination_id})
+		return
 	if shipment.status == "cancelled":
 		_record("carrier_docked", shipment.id, shipment.fleet_id, {"site_id": shipment.destination_id})
 		return
@@ -346,3 +361,34 @@ func shortage_report() -> Array[Dictionary]:
 		for gap: Dictionary in _markets[site].shortages():
 			report.append(gap.merged({"sponsor_id": operator, "site_id": site}))
 	return report
+
+
+## Trusted contract scheduler only. A second hull must leave with the
+## convoy, pay its own travel costs and survive to the same destination.
+func join_escort(actor: String, fleet_id: String, target_id: String, assignment: String) -> String:
+	var id := "escort_" + assignment
+	var target: Dictionary = _shipments.get(target_id, {})
+	if target.get("status") != "in_transit" or target.depart_min != now_min():
+		return "convoy_unavailable"
+	if not _access(actor, fleet_id) or _world.encounter_for(fleet_id) != "":
+		return "fleet_unavailable"
+	var fleet: Dictionary = _fleets[fleet_id]
+	if (fleet.destroyed or fleet.active_id != "" or fleet.account.site_id != target.origin_id
+			or _world.battle_state(fleet.ship_id).get("hull", 1) == 0 or _committed.has(id)):
+		return "fleet_unavailable"
+	var plan: Dictionary = fleet.route.plan([_positions[target.destination_id]], [], now_min(), fleet.stores.fuel)
+	if plan.error_code != "":
+		return plan.error_code
+	if plan.arrival_min != target.arrival_min or plan.arrival_min - now_min() > Logistics.supply_minutes(
+			fleet.stores, fleet.upkeep.debt_min):
+		return "insufficient_endurance"
+	if _clock.schedule(plan.arrival_min, Travel.PRIORITY, id) != OK:
+		return "schedule_failed"
+	fleet.route.start(now_min(), plan.legs)
+	fleet.active_id = id
+	fleet.account.site_id = ""
+	_shipments[id] = {"id": id, "fleet_id": fleet_id, "owner_id": actor, "escort_of": target_id,
+			"destination_id": target.destination_id, "arrival_min": plan.arrival_min, "status": "escorting"}
+	_committed[id] = true
+	_record("escort_departed", id, fleet_id, {"shipment_id": target_id})
+	return ""

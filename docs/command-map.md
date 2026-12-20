@@ -2,6 +2,8 @@
 
 [Implementation plan §04](design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-04) · [Interface specification §04](design/Veyrspan_UI_UX_Specification_V1.0.md#section-04) · [Sensor tests](../tests/sim/test_observations.gd) · [Input tests](../tests/ui/test_command_map.gd)
 
+Press **K** or choose **Contracts** to [practise a delivery or escort](contract-execution.md). The board holds the voyage clock. **Esc** cancels an abandonment confirmation or returns to the map.
+
 ## First trip
 
 1. Choose **New voyage** or press **Enter** on first launch. You start paused at Hearth Port with 60 fuel. The amber line to Pale Orchard is a free preview. Its 5 LY take five campaign hours and cost 15 fuel.

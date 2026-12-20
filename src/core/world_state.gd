@@ -1332,3 +1332,35 @@ func battle_state(ship_id: String) -> Dictionary:
 	for entry in _battles:
 		state.xp += entry.result.ships.get(ship_id, {}).get("xp", 0)
 	return state
+
+
+## Trusted settlement queries. Views never receive another fleet's history.
+func battle_count() -> int:
+	return _battles.size()
+
+
+func committed_battle(index: int) -> Dictionary:
+	if index < 0 or index >= _battles.size():
+		return {}
+	return _battles[index].result
+
+
+func frontier_status(actor: String, fleet: String, target: String) -> String:
+	if (_galaxy.is_empty() or _galaxy.player.id != actor or _galaxy.player.fleet_id != fleet
+			or not _galaxy.has("preset_id")):
+		return ""
+	for system in _galaxy.systems:
+		if system.id == target and system.role == "frontier":
+			return "surveyed" if target in _sensors.snapshot().get("discovered", []) else "unknown"
+	return ""
+
+
+func yard_move_count() -> int:
+	return _yard.moves.size() if _yard != null else 0
+
+
+func committed_strip(actor: String, index: int) -> Dictionary:
+	if _yard == null or actor != _yard.customer or index < 0 or index >= _yard.moves.size():
+		return {}
+	var move: Dictionary = _yard.moves[index]
+	return move.duplicate(true) if move.type == Yard.Salvage.STRIP else {}
