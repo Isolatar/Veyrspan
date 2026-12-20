@@ -52,4 +52,4 @@ The [price calculation](../src/core/market_prices.gd) uses the technical design'
 
 This fixture runs independently of the voyage and Haven. It adds no campaign save fields or screens. The inspection snapshot is for trusted simulation tests. Campaign integration will need versioned state for stock, accounts and replay guards. The existing Haven salvage item `base:ship_components` keeps its earlier ID and save semantics. It cannot yet be exchanged for `base:components`. Fuel and supplies retain their existing fleet roles.
 
-[M05.02](daily-economy.md) adds optional daily production, consumption, reservations, budgets and the ledger. [M05.03](physical-freight.md) adds physical shipments and protects buyer commitments. M05.04 connects the trade interface and safe route. The month-long reconciliation gate remains open.
+[M05.02](daily-economy.md) adds optional daily production, consumption, reservations, budgets and the ledger. [M05.03](physical-freight.md) adds physical shipments and protects buyer commitments. [M05.04](trade-route.md) connects the trade interface and safe route. The month-long reconciliation gate remains open.

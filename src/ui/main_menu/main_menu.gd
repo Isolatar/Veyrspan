@@ -21,6 +21,8 @@ func _ready() -> void:
 	%CarrierButton.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://src/ui/battle/carrier_drill.tscn"))
 	%YardButton.tooltip_text = "Practise ownership and transfers with a separate budget and save."
 	%YardButton.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://src/ui/shipyard/shipyard.tscn"))
+	%TradeButton.tooltip_text = "Try a safe trade run with a separate Kestrel and wallet. Leaving resets the run."
+	%TradeButton.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://src/ui/trade/exchange.tscn"))
 	%LoadButton.disabled = not _session.has_quicksave()
 	%LoadButton.tooltip_text = "No navigation quicksave yet" if %LoadButton.disabled else "Load the navigation quicksave"
 	if live:
