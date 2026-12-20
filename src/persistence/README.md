@@ -53,6 +53,20 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**Version 15 · M06.01** adds `base:progression@1` after the first skill
+purchase. `history.previous_schema` identifies observation history (`"7"`)
+or battle history (`"8"`), preserved in `history.previous`. The nonempty
+`history.choices` array stores only `command_id` and `skill_id` in purchase
+order. The loader validates the underlying records, derives XP from unique
+discoveries and battle results and replays purchases against the catalogue.
+Each command must be committed, unique and unused by battle history.
+Invalid prerequisites, insufficient points or extra balances fail the load.
+
+The [reference save](../../tests/fixtures/saves/v15.json) records Market
+literacy and leaves one point unspent. Unspent v7 and v8 saves round-trip
+unchanged. Versions 9–14 describe separate yard sessions. Retain a copy
+before spending a point if you need to return to an older build.
+
 **Version 14 · M04 gate** appends `base:ship_refits@1` to the existing yard
 manifest on the first weapon exchange. The validated prefix identifies the
 earlier yard schema (9–13). Refitting alone adds no intake faults or wrecks.
@@ -252,7 +266,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 15.
+Reject unknown versions, including 0 and 16.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

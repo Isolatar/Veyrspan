@@ -23,7 +23,9 @@ static func _public(system: Dictionary) -> bool:
 	return system.role != "frontier"
 
 
-func scan_route(systems: Array, travel: Travel, first: int, last: int) -> void:
+## Return true only when a scan adds a new discovery.
+func scan_route(systems: Array, travel: Travel, first: int, last: int) -> bool:
+	var before := _discoveries.size()
 	# Sample the same campaign minutes for short and long advances. The fuel
 	# budget bounds this interval to the lifetime of one hyperspace order.
 	var unknown := []
@@ -31,19 +33,22 @@ func scan_route(systems: Array, travel: Travel, first: int, last: int) -> void:
 		if not _public(system) and not _discoveries.has(system.id):
 			unknown.append(system)
 	if unknown.is_empty():
-		return
+		return false
 	for offset in range(last - first + 1):
 		var point := travel.position_at(first + offset)
 		for system in unknown:
 			if point.distance_squared_to(_position(system)) <= SURVEY_MLY * SURVEY_MLY:
 				_discoveries[system.id] = true
+	return _discoveries.size() > before
 
 
 static func _covered(point: Vector2i) -> bool:
 	return point.distance_squared_to(Local.RAID_CENTRE) <= RANGE_KM * RANGE_KM
 
 
-func scan_local(system_id: String, local: Local, first: int, last: int) -> void:
+## Updates the reading timestamp on every sighting. Only first contact returns true.
+func scan_local(system_id: String, local: Local, first: int, last: int) -> bool:
+	var unseen := _last_seen == -1
 	if _covered(local.position_at(last)):
 		_last_seen = last
 		_signal_system = system_id
@@ -54,6 +59,7 @@ func scan_local(system_id: String, local: Local, first: int, last: int) -> void:
 				_last_seen = minute
 				_signal_system = system_id
 				break
+	return unseen and _last_seen >= 0
 
 
 func stars(systems: Array) -> Array:

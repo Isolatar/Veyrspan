@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M06.01 · Player progression
+
+- Added [player XP](docs/player-progression.md) for first discoveries and committed battles, a mercenary starting skill and twelve skills across six branches. Skill selection is available through campaign commands. The character screen is planned for M06.04.
+- Added [save version 15](src/persistence/README.md#schema-and-migration-log) for skill purchases. Unspent points are derived from voyage history. Keep an earlier slot for rollback.
+- Added 92 checks and a headless Cinder example covering duplicate awards, prerequisites and save restoration.
+
 ### M05 verification · Monthly market reconciliation
 
 - Added a [30-day audit](docs/economy-gate.md) covering two ports, eight commodities, production, local trades, refuelling, shortages, cancelled cargo, convoy loss and a delivery crossing midnight.
