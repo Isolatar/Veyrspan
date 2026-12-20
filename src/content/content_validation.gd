@@ -2,6 +2,12 @@ extends RefCounted
 ## One staging area per load. Index the whole catalogue before resolving references.
 
 const Fitting := preload("res://src/content/ship_fitting.gd")
+const BRANCHES := ["warfare", "leadership", "engineering", "commerce", "exploration", "statecraft"]
+const PROGRESSION_FIELDS := {
+	"progression_rules": ["display_name", "level_step_xp", "points_per_level", "branch_cap_bps", "awards"],
+	"background": ["display_name", "hull_id", "playable", "advantage", "starting_skill"],
+	"skill": ["display_name", "branch", "requires", "cost", "bonus_bps"],
+}
 const RECIPE_FIELDS := ["source", "inputs", "output_id", "output_units", "workers", "cost_cr"]
 const COMMODITY_FIELDS := ["display_name", "base_price_cr", "half_spread_bps"]
 const SHIP_COMMON := ["display_name", "assets", "prerequisites"]
@@ -65,6 +71,8 @@ func parse(text: String, source: String) -> void:
 	if errors.is_empty():
 		for i in records.size():
 			var row: Dictionary = records[i]
+			if PROGRESSION_FIELDS.has(row.kind):
+				_validate_links(row, "$[%d]" % i)
 			if row.kind == "hull":
 				var fit := Fitting.preview(definitions, row.id, row.default_fit, true)
 				if not fit.error_code.is_empty():
@@ -82,7 +90,8 @@ func _validate_record(row: Dictionary, path: String) -> void:
 		return
 	row.schema = 1
 	var kind: Variant = row.get("kind")
-	if not kind is String or (kind not in ["commodity", "cargo_manifest", "production_recipe"] and not SHIP_FIELDS.has(kind)):
+	if not kind is String or (kind not in ["commodity", "cargo_manifest", "production_recipe"] and not SHIP_FIELDS.has(kind)
+			and not PROGRESSION_FIELDS.has(kind)):
 		_error(path + ".kind", "unknown_kind", "Unsupported definition kind.")
 		return
 	var priced: bool = kind == "commodity" and row.get("stage") is String and row.stage == "prototype"
@@ -91,6 +100,8 @@ func _validate_record(row: Dictionary, path: String) -> void:
 		fields.append("items")
 	elif kind == "production_recipe":
 		fields.append_array(RECIPE_FIELDS)
+	elif PROGRESSION_FIELDS.has(kind):
+		fields.append_array(PROGRESSION_FIELDS[kind])
 	elif priced:
 		fields.append_array(COMMODITY_FIELDS)
 	elif SHIP_FIELDS.has(kind):
@@ -105,7 +116,7 @@ func _validate_record(row: Dictionary, path: String) -> void:
 		var value: Variant = row.get(field)
 		if not value is String or _key_pattern.search(value) == null:
 			_error(path + "." + field, "invalid_key", "Expected a dotted localisation key.")
-	if priced or kind == "production_recipe" or SHIP_FIELDS.has(kind):
+	if priced or kind == "production_recipe" or SHIP_FIELDS.has(kind) or PROGRESSION_FIELDS.has(kind):
 		_validate_prototype(row, path)
 		return
 	if not row.get("stage") is String or row.stage != "fixture":
@@ -171,6 +182,9 @@ func _validate_prototype(row: Dictionary, path: String) -> void:
 	if (not row.get("display_name") is String or row.display_name.is_empty()
 			or row.display_name.strip_edges() != row.display_name):
 		_error(path + ".display_name", "invalid_name", "Expected a nonempty display name.")
+	if PROGRESSION_FIELDS.has(row.kind):
+		_validate_progression(row, path)
+		return
 	if row.kind == "commodity":
 		_points(row, path, "base_price_cr", 10, 1000000)
 		_points(row, path, "half_spread_bps", 1, 2500)
@@ -246,3 +260,40 @@ func _validate_recipe(row: Dictionary, path: String) -> void:
 			_error(path + ".inputs." + key, "invalid_input", "Expected a distinct commodity ID.")
 		_points(row.inputs, path + ".inputs", key, 1, 1000000)
 	row.inputs.sort()
+
+
+func _validate_progression(row: Dictionary, path: String) -> void:
+	match row.kind:
+		"progression_rules":
+			_points(row, path, "level_step_xp", 1, 100000)
+			_points(row, path, "points_per_level", 1, 100)
+			_points(row, path, "branch_cap_bps", 1, 1000)
+			var outcomes := ["frontier", "signal", "battle"]
+			if (not row.get("awards") is Dictionary or row.awards.size() != outcomes.size()
+					or not row.awards.has_all(outcomes)):
+				_error(path + ".awards", "invalid_awards", "Expected one value for each supported outcome.")
+				return
+			for outcome in outcomes:
+				_points(row.awards, path + ".awards", outcome, 1, 100000)
+		"background":
+			if (not _valid_id(row.get("hull_id")) or not row.get("playable") is bool
+					or not row.get("advantage") is String or row.advantage.strip_edges().is_empty()
+					or not row.get("starting_skill") is String):
+				_error(path, "invalid_background", "Expected hull, availability, advantage and starting skill.")
+		"skill":
+			if row.get("branch") not in BRANCHES or not row.get("requires") is String:
+				_error(path, "invalid_skill", "Expected a supported branch and prerequisite ID.")
+			_points(row, path, "cost", 1, 100)
+			_points(row, path, "bonus_bps", 1, 1000)
+
+
+func _validate_links(row: Dictionary, path: String) -> void:
+	if row.kind == "progression_rules":
+		return
+	var field := "requires" if row.kind == "skill" else "starting_skill"
+	var key: String = row[field]
+	if key.is_empty():
+		return
+	var parent: Dictionary = definitions.get(key, {})
+	if parent.get("kind") != "skill" or parent.requires != "" or (row.kind == "skill" and parent.branch != row.branch):
+		_error(path + "." + field, "invalid_prerequisite", "Expected an entry skill in the same branch.")

@@ -38,6 +38,8 @@ static func pack(world: World) -> Dictionary:
 			event[key] = str(event[key])
 	var payload := {"entities": records, "next_id": str(state.next_id),
 			"revision": str(state.revision), "committed_ids": commands}
+	if state.has("skills"):
+		payload.skills = state.skills
 	if state.has("galaxy"):
 		payload.galaxy = Galaxy.for_save(state.galaxy)
 	if state.has("supply_debt_min"):
@@ -194,7 +196,8 @@ static func _read_entities(world: World, records: Array) -> bool:
 
 
 ## Consume a freshly parsed document. The caller never passes an active world.
-static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: bool = false) -> Dictionary:
+static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: bool = false,
+		skills: Array = []) -> Dictionary:
 	var state: Variant = data.world
 	var fields := ["next_id", "revision", "committed_ids", "entities"]
 	if data.schema_version >= 2:
@@ -356,7 +359,7 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 		return {"error_code": "invalid_history"}
 	if not candidate.finish_restoration(state.next_id, state.committed_ids, data.scheduler,
 			rng.states, components, travel, logistics, state.get("local", {}), state.get("observations", {}),
-			entries, catalogue, moves, salvage_times):
+			entries, catalogue, moves, salvage_times, skills):
 		return {"error_code": "invalid_continuation"}
 	if yard_schema:
 		var rebuilt := pack(candidate)

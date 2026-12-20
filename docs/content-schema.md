@@ -1,7 +1,7 @@
 # Content catalogue · schema 1
 
 The registry validates trusted JSON content without creating a world. It supports
-cargo fixtures, the [ship catalogue](ship-catalogue.md), [commodity markets](commodity-markets.md) and [daily recipes](daily-economy.md).
+cargo fixtures, the [ship catalogue](ship-catalogue.md), [commodity markets](commodity-markets.md), [daily recipes](daily-economy.md) and [player progression](player-progression.md).
 
 [Valid sample](../tests/fixtures/content/valid.json) · [Invalid sample](../tests/fixtures/content/invalid.json) · [Registry](../src/content/content_registry.gd) · [Tests](../tests/content/test_content_registry.gd)
 
@@ -40,10 +40,10 @@ All common fields are required. Unknown fields are errors.
 | --- | --- |
 | `schema` | Numeric version 1 |
 | `id` | Unique across all kinds in the catalogue. Use `namespace:local_id`. Each part begins with a lowercase ASCII letter followed by lowercase letters, digits or underscores. Reserve `base:` for first-party content and use `fixture:` for examples. |
-| `kind` | `commodity`, `cargo_manifest`, `production_recipe`, `hull`, `weapon` or `system` |
+| `kind` | `commodity`, `cargo_manifest`, `production_recipe`, `background`, `skill`, `progression_rules`, `hull`, `weapon` or `system` |
 | `name_key`, `description_key` | Localisation keys with at least two dot-separated parts using the same character rules as ID parts. Translation availability is outside this check. |
-| `stage` | `fixture` for cargo fixtures, `prototype` for ships, priced commodities and production recipes |
-| `status` | `placeholder` for cargo fixtures, `provisional` for ships, priced commodities and production recipes |
+| `stage` | `fixture` for cargo fixtures, `prototype` for ships, priced commodities, recipes and progression |
+| `status` | `placeholder` for cargo fixtures, `provisional` for ships, priced commodities, recipes and progression |
 
 A fixture commodity has only the common fields. A prototype commodity
 also requires a trimmed, nonempty `display_name`, a whole `base_price_cr`
@@ -87,3 +87,11 @@ scripts or load assets. Add domain-specific schemas, asset and prerequisite
 checks when the corresponding content is approved.
 
 [Technical Design §13](design/Veyrspan_Technical_Design_V1.0.md#section-13) · [Content Bible §15](design/Veyrspan_Game_Content_Bible_V1.0.md#section-15) · [Implementation Plan §03](design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-03)
+
+## Player progression
+
+The [prototype catalogue](../content/base/progression.json) has 21 records. Each has a `display_name` and the common schema fields.
+
+- `background` declares a `hull_id`, boolean `playable`, descriptive `advantage` and `starting_skill` (empty or an entry skill). Voyage setup resolves every hull against the ship catalogue and checks the active background against the starting hull.
+- `skill` declares a `branch`, `cost` (1–100 points), `bonus_bps` (1–1,000) and `requires` (empty or an entry skill in that branch). Links resolve after parsing so definition order is irrelevant. Voyage setup requires an entry for each of the [six branches](player-progression.md#backgrounds-and-skills).
+- `progression_rules` at `base:progression` sets `level_step_xp` (1–100,000), `points_per_level` (1–100), `branch_cap_bps` (1–1,000) and an `awards` object with exactly `frontier`, `signal` and `battle` (1–100,000 XP each). All numeric fields require whole values.

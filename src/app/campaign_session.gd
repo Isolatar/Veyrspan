@@ -146,6 +146,15 @@ func _bulletin() -> Array:
 	return CHARTED_STORMS if _campaign_id == VOYAGE else []
 
 
+func player_progression() -> Dictionary:
+	return _world.player_progression("player") if _world != null else {}
+
+
+func learn_skill(skill_id: String, revision: int) -> Dictionary:
+	return submit("player", {"id": "skill_%d" % revision, "type": World.Progression.LEARN,
+			"actor_id": "player", "expected_revision": revision, "payload": {"skill_id": skill_id}})
+
+
 func player_yard() -> Dictionary:
 	return _world.yard_view("player") if _world != null else {}
 

@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Progression := preload("res://src/core/player_progression.gd")
 const Yard := preload("res://src/core/shipyard.gd")
 const Registry := preload("res://src/content/content_registry.gd")
 const Result := preload("res://src/battle/battle_result.gd")
@@ -16,6 +17,7 @@ const Local := preload("res://src/core/local_navigation.gd")
 const Logistics := preload("res://src/core/fleet_logistics.gd")
 const Command := preload("res://src/core/command.gd")
 
+var _progression: Progression
 var _battles := []
 var _resolved := {}
 var _condition := {}
@@ -288,6 +290,14 @@ func finish_setup(components: Dictionary = {}, catalogue: Registry = null) -> bo
 		var fit := catalogue.default_fit(components.player.hull_id)
 		if not fit.error_code.is_empty():
 			return false
+		var rules := Registry.new()
+		var profile := Progression.new()
+		if not rules.load_file(Progression.FILE).is_empty() or not profile.configure(components.player, catalogue, rules):
+			return false
+		profile.observe(_sensors.snapshot())
+		for entry in _battles:
+			profile.battle(components.player.id, entry.result)
+		_progression = profile
 		_ship_fits[components.player.ship_id] = fit.installed
 	_galaxy = components.duplicate(true)
 	_setup_complete = true
@@ -297,6 +307,14 @@ func finish_setup(components: Dictionary = {}, catalogue: Registry = null) -> bo
 ## Trusted query. Return slot IDs mapped to authored definitions only.
 func ship_fit(ship_id: String) -> Dictionary:
 	return _ship_fits.get(ship_id, {}).duplicate()
+
+
+func player_progression(actor: String) -> Dictionary:
+	if _progression == null or actor != _galaxy.player.id:
+		return {}
+	var result := _progression.view(_revision)
+	_freeze(result)
+	return result
 
 
 func galaxy() -> Dictionary:
@@ -494,6 +512,16 @@ func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dic
 	# Validate the entire batch. Nothing may yield or call out during commit.
 	var event: Dictionary
 	match request.type:
+		Progression.LEARN:
+			if _progression == null or actor_id != _galaxy.player.id:
+				return Command.rejected(_revision, "invalid_actor")
+			if _clock.is_advancing() or not _encounters.is_empty():
+				return Command.rejected(_revision, "not_at_boundary")
+			error = _progression.learn(request.id, request.payload)
+			if error != "":
+				return Command.rejected(_revision, error)
+			event = {"type": "skill_learned", "entity_ids": [actor_id],
+					"payload": {"command_id": request.id, "skill_id": request.payload.skill_id}}
 		_ when request.type in Yard.ACTIONS:
 			if _clock.is_advancing():
 				return Command.rejected(_revision, "not_at_boundary")
@@ -843,10 +871,11 @@ func _progress(from_min: int, to_min: int) -> void:
 		_logistics = Logistics.new()
 	_logistics.advance(_galaxy.player, to_min - from_min)
 	if _travel != null and _travel.active():
-		if _galaxy.has("preset_id"):
-			_sensors.scan_route(_galaxy.systems, _travel, from_min, to_min)
+		if _galaxy.has("preset_id") and _sensors.scan_route(_galaxy.systems, _travel, from_min, to_min):
+			_progression.observe(_sensors.snapshot())
 	elif _local != null and _system_id() == _galaxy.hostile.system_id:
-		_sensors.scan_local(_galaxy.hostile.system_id, _local, from_min, to_min)
+		if _sensors.scan_local(_galaxy.hostile.system_id, _local, from_min, to_min):
+			_progression.observe(_sensors.snapshot())
 	if _local != null and _local.active() and to_min == _local.deadline:
 		_local.reset(_local.position_at(to_min))
 	if _travel == null or not _travel.active():
@@ -960,6 +989,9 @@ func _canonical_state() -> Dictionary:
 		state.encounters = _encounters
 	if not _galaxy.is_empty():
 		state.galaxy = _galaxy
+		var choices := _progression.choices()
+		if not choices.is_empty():
+			state.skills = choices
 	if _logistics != null:
 		state.supply_debt_min = _logistics.debt_min
 	var observations := _sensors.snapshot()
@@ -981,7 +1013,8 @@ func campaign_hash() -> String:
 func finish_restoration(next_id: int, commands: Array, clock: Dictionary, streams: Dictionary,
 		components: Dictionary = {}, travel: Travel = null, logistics: Logistics = null,
 		local_data: Dictionary = {}, observations: Dictionary = {}, battles: Array = [],
-		catalogue: Registry = null, moves: Array = [], salvage_times: Array = []) -> bool:
+		catalogue: Registry = null, moves: Array = [], salvage_times: Array = [],
+		skills: Array = []) -> bool:
 	if _setup_complete or _clock.is_advancing() or next_id < 1 or next_id > _entities.size() + 1:
 		return false
 	for i in range(1, next_id):
@@ -1083,7 +1116,17 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 	_next_id = next_id
 	_committed_ids = committed
 	_revision = committed.size()
-	return finish_setup(components, catalogue)
+	if not finish_setup(components, catalogue):
+		return false
+	# A candidate is never published if any replayed purchase is invalid.
+	for choice in skills:
+		if (_progression == null or not choice is Dictionary or choice.size() != 2
+				or not choice.get("command_id") is String or not choice.get("skill_id") is String
+				or not committed.has(choice.command_id) or used.has(choice.command_id)
+				or _progression.learn(choice.command_id, {"skill_id": choice.skill_id}) != ""):
+			return false
+		used[choice.command_id] = true
+	return true
 
 
 func _is_kind(id: String, kind: Kind) -> bool:
@@ -1144,6 +1187,8 @@ func commit_battle(result: Result, command_id: String, expected_revision: int) -
 			return {"error_code": "invalid_result"}
 		_yard.settle_battle(data, _battles.size(), now_min() + _pending_minutes + data.minutes)
 	_index_battle(command_id, data)
+	if _progression != null:
+		_progression.battle(_galaxy.player.id, data)
 	_committed_ids[command_id] = true
 	_revision += 1
 	for participant in encounter.fleets.keys() + encounter.ships.keys():

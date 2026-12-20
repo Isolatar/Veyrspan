@@ -71,6 +71,11 @@ static func encode(world: World, campaign_id: String) -> Dictionary:
 		data.history.base_schema = str(version)
 		version = 8
 		manifest.append(BATTLE_CONTENT)
+	if data.world.has("skills"):
+		data.history = {"previous_schema": str(version), "previous": data.history, "choices": data.world.skills}
+		data.world.erase("skills")
+		version = 15
+		manifest.append(World.Progression.MANIFEST)
 	data.merge({
 		"format": "veyrspan", "schema_version": version, "build_id": _build_id(),
 		"campaign_id": campaign_id, "content_manifest": manifest,
@@ -91,7 +96,7 @@ static func decode(text: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not data.get("format") is String or data.format != "veyrspan":
 		return {"error_code": "invalid_format"}
-	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0]:
+	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0]:
 		return {"error_code": "unsupported_schema"}
 	if data.size() != FIELDS.size() or not data.has_all(FIELDS) or not data.checksum is String:
 		return {"error_code": "invalid_envelope"}
@@ -104,6 +109,18 @@ static func decode(text: String) -> Dictionary:
 		return {"error_code": "checksum_mismatch"}
 	if not data.build_id is String or data.build_id != _build_id():
 		return {"error_code": "incompatible_build"}
+	# XP comes from prior validated observations and battle outcomes. Only the
+	# first point purchase upgrades a voyage. Legacy records stay byte-stable.
+	var skills: Array = []
+	if data.schema_version == 15:
+		var progress: Variant = data.history
+		if (not progress is Dictionary or progress.size() != 3 or not progress.get("previous") is Dictionary
+				or progress.get("previous_schema") not in ["7", "8"]
+				or not progress.get("choices") is Array or progress.choices.is_empty()):
+			return {"error_code": "invalid_history"}
+		skills = progress.choices
+		data.schema_version = progress.previous_schema.to_int()
+		data.history = progress.previous
 	# Refitting can upgrade any prior yard without adding intake damage or wrecks.
 	var refits: bool = data.schema_version == 14
 	if refits:
@@ -158,8 +175,10 @@ static func decode(text: String) -> Dictionary:
 			expected.append(YardScenario.REFIT)
 	elif battles:
 		expected.append(BATTLE_CONTENT)
+	if not skills.is_empty():
+		expected.append(World.Progression.MANIFEST)
 	if not data.content_manifest is Array or data.content_manifest != expected:
 		return {"error_code": "missing_content"}
 	if not valid_campaign_id(data.campaign_id):
 		return {"error_code": "invalid_campaign_id"}
-	return Records.unpack(data, battles, yard)
+	return Records.unpack(data, battles, yard, skills)

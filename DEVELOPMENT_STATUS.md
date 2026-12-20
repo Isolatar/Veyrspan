@@ -1,8 +1,24 @@
 # Development status
 
-**The M05 economy gate is in review.** M05.04 merged at `0491b41` in [PR #32](https://github.com/Isolatar/Veyrspan/pull/32). M05.03 merged at `afcbd9b` in [PR #31](https://github.com/Isolatar/Veyrspan/pull/31). M05.02 merged at `d7767b7` in [PR #30](https://github.com/Isolatar/Veyrspan/pull/30). M05.01 merged at `df27374` in [PR #29](https://github.com/Isolatar/Veyrspan/pull/29). M04 merged at `901e8c8` in [PR #28](https://github.com/Isolatar/Veyrspan/pull/28). M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M06.01 is in review.** The M05 economy gate merged at `e6d3698` in [PR #33](https://github.com/Isolatar/Veyrspan/pull/33). M05.04 merged at `0491b41` in [PR #32](https://github.com/Isolatar/Veyrspan/pull/32). M05.03 merged at `afcbd9b` in [PR #31](https://github.com/Isolatar/Veyrspan/pull/31). M05.02 merged at `d7767b7` in [PR #30](https://github.com/Isolatar/Veyrspan/pull/30). M05.01 merged at `df27374` in [PR #29](https://github.com/Isolatar/Veyrspan/pull/29). M04 merged at `901e8c8` in [PR #28](https://github.com/Isolatar/Veyrspan/pull/28). M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-07) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
+
+## Player progression and recovery
+
+| Task | State | Scope |
+| --- | --- | --- |
+| M06.01 | In review | [Backgrounds, player XP and skill prerequisites](docs/player-progression.md) across six branches. |
+| M06.02 | Next after acceptance | Faction reputation, commercial standing and personal relationships. |
+| M06.03 | Pending | Defeat recovery presets and Ironman policy. |
+| M06.04 | Pending | Character UI and skippable opening tutorial. |
+| M06 gate | Pending | Verify XP, skill selection, defeat recovery and saves with completed and pending progression. |
+
+## M06.01 verification · 2026-12-20
+
+- Base `e6d3698`, branch `feat/M06-01-player-progression`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed 2,932 core and 3,135 full checks including [92 progression checks](tests/core/test_player_progression.gd). All five original hashes matched. Smoke checks validated the existing catalogues and 21 progression definitions.
+- The [Cinder example](tests/progression_example.gd) reached level 3 with 300 XP. The player learned Market literacy, reloaded with one point left and learned Trade administration. A repeated battle and an early specialist purchase were rejected. Versions 7 and 8 retained their original bytes until the first purchase.
+- Review the proposed XP curve, opening skill, branch coverage and projected caps. The mercenary remains the only playable background. No changes to the interface or ownership rules. Version 15 requires this build or a compatible successor.
 
 ## Economy
 
@@ -12,7 +28,7 @@
 | M05.02 | [Merged in PR #30](https://github.com/Isolatar/Veyrspan/pull/30) | [Daily economy](docs/daily-economy.md), reserved inputs, budgets and transaction accounting. |
 | M05.03 | [Merged in PR #31](https://github.com/Isolatar/Veyrspan/pull/31) | [Physical freight](docs/physical-freight.md), delivery, cancellation, convoy loss and resupply. |
 | M05.04 | [Merged in PR #32](https://github.com/Isolatar/Veyrspan/pull/32) | [Trade route](docs/trade-route.md), local quotes, cargo, payment, safe passage and refuelling. |
-| M05 gate | In review | [Reconcile 30 days of market activity](docs/economy-gate.md) across both ports and fleets. |
+| M05 gate | [Merged in PR #33](https://github.com/Isolatar/Veyrspan/pull/33) | [Reconcile 30 days of market activity](docs/economy-gate.md) across both ports and fleets. |
 
 ## M05 gate verification · 2026-12-20
 
