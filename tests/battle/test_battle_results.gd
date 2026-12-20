@@ -13,24 +13,25 @@ const GOLDEN := "res://tests/fixtures/saves/v8.json"
 
 ## Save and reload the registered patrol before detection. The playable
 ## voyage still contains only the signal until production opponents exist.
-static func cinder(session: Session, defeat: bool = false) -> Dictionary:
+static func cinder(session: Session, defeat: bool = false, preset: String = World.Recovery.STANDARD,
+		ironman: bool = false, campaign_id: String = "contact") -> Dictionary:
 	var world := World.new(42)
 	var data: Dictionary = Session.Starter.read_template().data
 	Session.Starter._populate(world, data)
 	Encounters._fleet(world, "test_patrol", data.hostile.id, 3)
-	world.finish_setup(data, Session.Starter.Galaxy.starting_catalogue().registry)
-	session.activate("contact", world)
+	world.finish_setup(data, Session.Starter.Galaxy.starting_catalogue().registry, preset, ironman)
+	session.activate(campaign_id, world)
 	session.player_order("set_course", {"waypoints_mly": [Vector2i(7000, 13000)]}, 0, 0)
 	session.advance_time(886)
 	session.player_order("move_local", {"target_km": Vector2i(6000, 0)}, 1, 886)
 	session.advance_time(3)
 	session.pause_campaign(true)
-	var save := Codec.encode(world, "contact")
+	var save := Codec.encode(world, campaign_id)
 	var loaded := Codec.decode(save.text)
 	if loaded.error_code != "" or loaded.world.campaign_hash() != world.campaign_hash():
 		return {}
 	world = loaded.world
-	session.activate("contact", world)
+	session.activate(campaign_id, world)
 	var position: Vector2i = session.player_map().local.position_km
 	var sides := {"blue": ["player_fleet"], "red": ["test_patrol"]}
 	world.reserve_encounter("contact_1", data.hostile.system_id, position, sides, 2, 889, 1)

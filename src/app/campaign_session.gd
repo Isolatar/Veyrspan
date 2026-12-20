@@ -36,6 +36,9 @@ func activate(id: String, candidate: World) -> String:
 		return "invalid_campaign_id"
 	if candidate == null or not candidate.can_save() or (_world != null and not _world.can_save()):
 		return "not_at_boundary"
+	if (_world != null and _world.is_ironman() and _campaign_id == id
+			and not candidate.continues_ironman(_world)):
+		return "ironman_rollback"
 	_campaign_id = id
 	_recovery_error = ""
 	_reports.clear()
@@ -44,17 +47,26 @@ func activate(id: String, candidate: World) -> String:
 
 
 ## Explicit scenario start. The title screen never calls this automatically.
-func start_fixture(id: String) -> Dictionary:
-	var result := Starter.load_fixture()
+func start_fixture(id: String, defeat: String = World.Recovery.STANDARD, ironman: bool = false) -> Dictionary:
+	if not World.Recovery.PRESETS.has(defeat):
+		return {"error_code": "invalid_defeat_preset"}
+	if ironman and Saves.load_slot(Saves.ironman_slot(id)).error_code != "not_found":
+		return {"error_code": "ironman_exists"}
+	var result := Starter.load_fixture(defeat, ironman)
 	if not result.error_code.is_empty():
 		return result
 	return {"error_code": activate(id, result.world)}
 
 
-func start_generated(id: String, preset_id: Variant, campaign_seed: Variant) -> Dictionary:
+func start_generated(id: String, preset_id: Variant, campaign_seed: Variant,
+		defeat: String = World.Recovery.STANDARD, ironman: bool = false) -> Dictionary:
+	if not World.Recovery.PRESETS.has(defeat):
+		return {"error_code": "invalid_defeat_preset"}
 	if not Saves.Codec.valid_campaign_id(id):
 		return {"error_code": "invalid_campaign_id"}
-	var result := Generator.generate(preset_id, campaign_seed)
+	if ironman and Saves.load_slot(Saves.ironman_slot(id)).error_code != "not_found":
+		return {"error_code": "ironman_exists"}
+	var result := Generator.generate(preset_id, campaign_seed, defeat, ironman)
 	if not result.error_code.is_empty():
 		return result
 	return {"error_code": activate(id, result.world)}
@@ -93,7 +105,10 @@ func take_recovery_error() -> String:
 func submit(actor_id: String, request: Variant, known_storms: Array = []) -> Dictionary:
 	if _world == null:
 		return World.Command.rejected(0, "no_campaign")
-	return _world.submit(actor_id, request, known_storms)
+	var receipt := _world.submit(actor_id, request, known_storms)
+	if receipt.accepted and request.type == World.Recovery.RESCUE and _world.is_ironman():
+		receipt.checkpoint_error = save_slot(Saves.ironman_slot(_campaign_id)).error_code
+	return receipt
 
 
 ## Service-only transfer. Views cannot supply the inventory.
@@ -144,6 +159,16 @@ func advance_time(minutes: int) -> Dictionary:
 ## the observer, a stock ledger or hidden chart data from the map.
 func _bulletin() -> Array:
 	return CHARTED_STORMS if _campaign_id == VOYAGE else []
+
+
+func player_recovery() -> Dictionary:
+	return _world.player_recovery("player") if _world != null else {}
+
+
+func rescue_flagship(result_id: String, revision: int, minute: int) -> Dictionary:
+	return submit("player", {"id": "rescue_%d" % revision, "type": World.Recovery.RESCUE,
+			"actor_id": "player", "expected_revision": revision,
+			"payload": {"result_id": result_id, "expected_min": minute}})
 
 
 func player_reputation() -> Dictionary:
@@ -235,6 +260,8 @@ func commit_battle(result: World.Result, command_id: String, expected_revision: 
 		var view := World.Result.report(result.record(), "player")
 		if not view.is_empty():
 			_world.set_paused(true)
+			if _world.is_ironman():
+				receipt.checkpoint_error = save_slot(Saves.ironman_slot(_campaign_id)).error_code
 			_reports.append(view)
 			report_ready.emit()
 	return receipt

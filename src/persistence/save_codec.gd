@@ -76,6 +76,11 @@ static func encode(world: World, campaign_id: String) -> Dictionary:
 		data.world.erase("skills")
 		version = 15
 		manifest.append(World.Progression.MANIFEST)
+	if data.world.has("recovery"):
+		data.history = {"previous_schema": str(version), "previous": data.history, "recovery": data.world.recovery}
+		data.world.erase("recovery")
+		version = 16
+		manifest.append(World.Recovery.MANIFEST)
 	data.merge({
 		"format": "veyrspan", "schema_version": version, "build_id": _build_id(),
 		"campaign_id": campaign_id, "content_manifest": manifest,
@@ -96,7 +101,7 @@ static func decode(text: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not data.get("format") is String or data.format != "veyrspan":
 		return {"error_code": "invalid_format"}
-	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0]:
+	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0]:
 		return {"error_code": "unsupported_schema"}
 	if data.size() != FIELDS.size() or not data.has_all(FIELDS) or not data.checksum is String:
 		return {"error_code": "invalid_envelope"}
@@ -109,6 +114,16 @@ static func decode(text: String) -> Dictionary:
 		return {"error_code": "checksum_mismatch"}
 	if not data.build_id is String or data.build_id != _build_id():
 		return {"error_code": "incompatible_build"}
+	var recovery := {}
+	if data.schema_version == 16:
+		var record: Variant = data.history
+		if (not record is Dictionary or record.size() != 3 or not record.get("previous") is Dictionary
+				or record.get("previous_schema") not in ["2", "3", "4", "5", "6", "7", "8", "15"]
+				or not record.get("recovery") is Dictionary or record.recovery.is_empty()):
+			return {"error_code": "invalid_history"}
+		recovery = record.recovery
+		data.schema_version = record.previous_schema.to_int()
+		data.history = record.previous
 	# XP comes from prior validated observations and battle outcomes. Only the
 	# first point purchase upgrades a voyage. Legacy records stay byte-stable.
 	var skills: Array = []
@@ -177,8 +192,10 @@ static func decode(text: String) -> Dictionary:
 		expected.append(BATTLE_CONTENT)
 	if not skills.is_empty():
 		expected.append(World.Progression.MANIFEST)
+	if not recovery.is_empty():
+		expected.append(World.Recovery.MANIFEST)
 	if not data.content_manifest is Array or data.content_manifest != expected:
 		return {"error_code": "missing_content"}
 	if not valid_campaign_id(data.campaign_id):
 		return {"error_code": "invalid_campaign_id"}
-	return Records.unpack(data, battles, yard, skills)
+	return Records.unpack(data, battles, yard, skills, recovery)

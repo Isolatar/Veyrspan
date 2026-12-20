@@ -18,8 +18,8 @@ with an empty `error_code` on success. The caller owns campaign identity.
   of `primary` or `backup`. Check the result and campaign ID before adopting
   it. Loading never changes a running world or writes to the slot.
 
-The [command map](../../docs/command-map.md) uses the navigation quicksave. There is no autosave policy, tactical
-runtime or mod loader in this step.
+The [command map](../../docs/command-map.md) uses the navigation quicksave. Optional Ironman checkpoints use a separate campaign slot.
+Active tactical runtime and mod loading remain outside this format.
 
 ## Storage and recovery
 
@@ -52,6 +52,22 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 | Directory, staging, write, verification, backup or replacement failure | Keep the running world. Check space and permissions, then retry or use a new slot. |
 
 ## Schema and migration log
+
+**Version 16 · [Defeat recovery](../../docs/defeat-recovery.md)** appends
+`base:defeat_recovery@1` for nonstandard presets, Ironman or the first completed
+rescue. The history wraps a voyage from versions 2–8 or 15 in `previous_schema`
+and `previous`. The `recovery` record contains `preset`, `ironman` and ordered
+`claims`. Each claim has a committed command ID, a disabling result ID and
+`credits_before_cr`. Reconstruct repairs between results before validating
+later battle inputs. Rebuild debt and check the closing balance against the
+voyage wallet. The current voyage has no other cash movements. Adding other
+transactions will require a versioned ledger. Navigation and stores remain
+in the existing world records.
+
+Default voyages retain their prior format until rescue. An unrecovered loss
+in old battle history becomes a pending Standard rescue. The [reference
+save](../../tests/fixtures/saves/v16.json) records a 2,000 CR rescue at Hearth.
+Older clients cannot read this version. Keep a pre-rescue copy for rollback.
 
 **M06.02 · [Player reputation](../../docs/player-reputation.md)** uses the existing
 battle and yard journals. Rebuild faction standing once per committed result.
@@ -272,7 +288,7 @@ array order. The file itself uses tab indentation. The checksum detects
 corruption. The loader also checks types, references and invariants and
 never deserialises executable objects.
 
-Reject unknown versions, including 0 and 16.
+Reject unknown versions, including 0 and 17.
 For each future version, retain its predecessor's fixture, document the
 change here and migrate one version at a time in memory. Validate the final
 candidate before adoption and leave the original file intact.

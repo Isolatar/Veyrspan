@@ -8,6 +8,16 @@ const DIRECTORY := "user://saves"
 const INCOMPATIBLE := ["unsupported_schema", "unsupported_preset", "incompatible_build", "missing_content", "too_large"]
 
 
+static func ironman_slot(campaign_id: String) -> String:
+	return "ironman_" + campaign_id.sha256_text()
+
+
+static func _allowed(slot: String, world: World, campaign_id: String) -> bool:
+	if world != null and world.is_ironman():
+		return slot == ironman_slot(campaign_id)
+	return true
+
+
 static func _path(slot: String) -> String:
 	return DIRECTORY.path_join("slot_" + slot + ".json")
 
@@ -41,6 +51,8 @@ static func load_slot(slot: String) -> Dictionary:
 	var path := _path(slot)
 	var main := _read(path)
 	if main.error_code.is_empty():
+		if not _allowed(slot, main.world, main.campaign_id):
+			return {"error_code": "ironman_slot"}
 		main.erase("text")
 		main.source = "primary"
 		return main
@@ -50,6 +62,8 @@ static func load_slot(slot: String) -> Dictionary:
 	if not backup.error_code.is_empty():
 		main.backup_error = backup.error_code
 		return main
+	if not _allowed(slot, backup.world, backup.campaign_id):
+		return {"error_code": "ironman_slot"}
 	backup.erase("text")
 	backup.source = "backup"
 	backup.primary_error = main.error_code
@@ -86,6 +100,8 @@ static func _replace(path: String) -> bool:
 static func save_slot(slot: String, world: World, campaign_id: String) -> Dictionary:
 	if not slot.is_valid_ascii_identifier():
 		return {"error_code": "invalid_slot"}
+	if not _allowed(slot, world, campaign_id):
+		return {"error_code": "ironman_slot"}
 	var encoded := Codec.encode(world, campaign_id)
 	if not encoded.error_code.is_empty():
 		return encoded
@@ -95,6 +111,12 @@ static func save_slot(slot: String, world: World, campaign_id: String) -> Dictio
 	var previous := _read(path)
 	if previous.error_code not in ["", "not_found"]:
 		return {"error_code": "existing_save_invalid", "primary_error": previous.error_code}
+	var prior := previous
+	if previous.error_code == "not_found" and FileAccess.file_exists(path + ".bak"):
+		prior = _read(path + ".bak")
+	if prior.error_code == "" and (world.is_ironman() or prior.world.is_ironman()):
+		if prior.campaign_id != campaign_id or not world.continues_ironman(prior.world):
+			return {"error_code": "ironman_rollback"}
 	var error := _stage(path + ".tmp", encoded.text)
 	if not error.is_empty():
 		return {"error_code": error}

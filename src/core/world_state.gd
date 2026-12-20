@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Recovery := preload("res://src/core/defeat_recovery.gd")
 const Reputation := preload("res://src/core/player_reputation.gd")
 const Progression := preload("res://src/core/player_progression.gd")
 const Yard := preload("res://src/core/shipyard.gd")
@@ -18,6 +19,7 @@ const Local := preload("res://src/core/local_navigation.gd")
 const Logistics := preload("res://src/core/fleet_logistics.gd")
 const Command := preload("res://src/core/command.gd")
 
+var _recovery: Recovery
 var _progression: Progression
 var _reputation: Reputation
 var _organisations := {}
@@ -284,11 +286,12 @@ func _yard_move(command_id: String, kind: String, payload: Dictionary, actor: St
 
 
 ## Close trusted construction permanently. The initial snapshot has revision zero.
-func finish_setup(components: Dictionary = {}, catalogue: Registry = null) -> bool:
+func finish_setup(components: Dictionary = {}, catalogue: Registry = null,
+		preset: String = Recovery.STANDARD, ironman: bool = false) -> bool:
 	if _setup_complete:
 		return false
 	if not components.is_empty():
-		if catalogue == null or _yard != null:
+		if catalogue == null or _yard != null or not Recovery.PRESETS.has(preset):
 			return false
 		var fit := catalogue.default_fit(components.player.hull_id)
 		if not fit.error_code.is_empty():
@@ -297,6 +300,8 @@ func finish_setup(components: Dictionary = {}, catalogue: Registry = null) -> bo
 		var profile := Progression.new()
 		if not rules.load_file(Progression.FILE).is_empty() or not profile.configure(components.player, catalogue, rules):
 			return false
+		if _recovery == null:
+			_recovery = Recovery.new(preset, ironman)
 		_reputation = Reputation.new()
 		for faction in components.factions:
 			_organisations[faction.id] = true
@@ -315,6 +320,71 @@ func finish_setup(components: Dictionary = {}, catalogue: Registry = null) -> bo
 ## Trusted query. Return slot IDs mapped to authored definitions only.
 func ship_fit(ship_id: String) -> Dictionary:
 	return _ship_fits.get(ship_id, {}).duplicate()
+
+
+func is_ironman() -> bool:
+	return _recovery != null and _recovery.ironman
+
+
+## Single-slot saves may advance the existing campaign, never discard its orders.
+func continues_ironman(previous: WorldState) -> bool:
+	if not is_ironman() or not previous.is_ironman():
+		return false
+	var prior: Array = previous._recovery.snapshot().claims
+	var choices := previous._progression.choices()
+	return (_recovery.preset == previous._recovery.preset
+			and _random.snapshot().seed == previous._random.snapshot().seed
+			and _galaxy.get("preset_id") == previous._galaxy.get("preset_id")
+			and now_min() >= previous.now_min() and _committed_ids.has_all(previous._committed_ids.keys())
+			and _battles.slice(0, previous._battles.size()) == previous._battles
+			and _progression.choices().slice(0, choices.size()) == choices
+			and _recovery.snapshot().claims.slice(0, prior.size()) == prior)
+
+
+func player_recovery(actor: String) -> Dictionary:
+	if not _setup_complete or _recovery == null or _galaxy.player.id != actor:
+		return {}
+	var view := _recovery.preview(_galaxy.player, _condition)
+	view.revision = _revision
+	view.minute = now_min()
+	if view.pending:
+		view.station_id = _rescue_station()
+	view.make_read_only()
+	return view
+
+
+## Prefer an accessible safe market. If every operator is hostile, the
+## emergency team repairs the ship in place and leaves docking rights intact.
+func _rescue_station() -> String:
+	for port in _galaxy.stations:
+		if port.safe_market and (_local == null or _entities[port.id].controller_id not in _local.hostile_controllers):
+			return port.id
+	return ""
+
+
+func _rescue(actor: String, request: Dictionary) -> Dictionary:
+	var quote := player_recovery(actor)
+	var payload: Dictionary = request.payload
+	if quote.is_empty():
+		return {"error_code": "invalid_actor"}
+	if not can_save() or (_travel != null and _travel.active()) or (_local != null and _local.active()):
+		return {"error_code": "not_at_boundary"}
+	if not quote.pending:
+		return {"error_code": "no_defeat"}
+	if payload.size() != 2 or not payload.get("result_id") is String or not payload.get("expected_min") is int:
+		return {"error_code": "invalid_payload"}
+	if payload.result_id != quote.result_id or payload.expected_min != quote.minute:
+		return {"error_code": "stale_rescue"}
+	var player: Dictionary = _galaxy.player
+	_recovery.settle(player, _condition, request.id, quote)
+	if quote.station_id != "":
+		player.station_id = quote.station_id
+		_travel = _navigator()
+		_travel.tow_to(_station_anchor(quote.station_id))
+		var local := _local_state()
+		local.reset(Local.port_position(quote.station_id))
+		_install_local(local)
+	return {"type": "flagship_recovered", "entity_ids": [actor, player.ship_id], "payload": quote}
 
 
 func player_reputation(actor: String) -> Dictionary:
@@ -530,6 +600,10 @@ func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dic
 	# Validate the entire batch. Nothing may yield or call out during commit.
 	var event: Dictionary
 	match request.type:
+		Recovery.RESCUE:
+			event = _rescue(actor_id, request)
+			if event.has("error_code"):
+				return Command.rejected(_revision, event.error_code)
 		Progression.LEARN:
 			if _progression == null or actor_id != _galaxy.player.id:
 				return Command.rejected(_revision, "invalid_actor")
@@ -610,11 +684,15 @@ func _route_access(actor_id: String, fleet_id: String) -> String:
 func _navigator() -> Travel:
 	if _travel != null:
 		return _travel
-	var system_id: String = _entities[_galaxy.player.station_id].territory_id
+	return Travel.new(_station_anchor(_galaxy.player.station_id))
+
+
+func _station_anchor(station_id: String) -> Vector2i:
+	var system_id: String = _entities[station_id].territory_id
 	for system in _galaxy.systems:
 		if system.id == system_id:
-			return Travel.new(Vector2i(system.x_ly, system.y_ly) * Travel.MLY_PER_LY)
-	return null
+			return Vector2i(system.x_ly, system.y_ly) * Travel.MLY_PER_LY
+	return Vector2i.ZERO
 
 
 func _system_id() -> String:
@@ -1007,6 +1085,9 @@ func _canonical_state() -> Dictionary:
 		state.encounters = _encounters
 	if not _galaxy.is_empty():
 		state.galaxy = _galaxy
+		var recovery := _recovery.snapshot()
+		if not recovery.is_empty():
+			state.recovery = recovery
 		var choices := _progression.choices()
 		if not choices.is_empty():
 			state.skills = choices
@@ -1032,7 +1113,7 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 		components: Dictionary = {}, travel: Travel = null, logistics: Logistics = null,
 		local_data: Dictionary = {}, observations: Dictionary = {}, battles: Array = [],
 		catalogue: Registry = null, moves: Array = [], salvage_times: Array = [],
-		skills: Array = []) -> bool:
+		skills: Array = [], recovery: Dictionary = {}) -> bool:
 	if _setup_complete or _clock.is_advancing() or next_id < 1 or next_id > _entities.size() + 1:
 		return false
 	for i in range(1, next_id):
@@ -1076,6 +1157,11 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 	if not restored_clock.restore(clock) or not _random.restore_states(streams):
 		return false
 	var used := {}
+	var claims: Array = recovery.get("claims", [])
+	if not components.is_empty():
+		_recovery = Recovery.new(recovery.get("preset", Recovery.STANDARD), recovery.get("ironman", false))
+	elif not recovery.is_empty():
+		return false
 	var latest := _condition.duplicate(true)
 	var elapsed := 0
 	# Reapply yard orders in their original position relative to battles.
@@ -1120,11 +1206,17 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 				elapsed = salvage_times[offset]
 			_yard.settle_battle(data, count, elapsed)
 		latest.merge(data.ships, true)
+		if _recovery != null:
+			_recovery.observe(data, components.player.ship_id)
+			if not _recovery.replay(claims, components.player, latest, committed, used):
+				return false
 	if index != moves.size() or elapsed > clock.now_min:
 		return false
 	for entry in battles:
 		_index_battle(entry.command_id, entry.result.duplicate(true))
-	if _yard != null:
+	if _recovery != null and not _recovery.matches(claims, components.player.credits_cr):
+		return false
+	if _yard != null or not claims.is_empty():
 		_condition = latest
 	_clock = restored_clock
 	_sensors = sensors
@@ -1206,6 +1298,7 @@ func commit_battle(result: Result, command_id: String, expected_revision: int) -
 		_yard.settle_battle(data, _battles.size(), now_min() + _pending_minutes + data.minutes)
 	_index_battle(command_id, data)
 	if _progression != null:
+		_recovery.observe(data, _galaxy.player.ship_id)
 		_progression.battle(_galaxy.player.id, data)
 		_reputation.battle(_galaxy.player.id, data, _organisations)
 	_committed_ids[command_id] = true
@@ -1230,7 +1323,7 @@ func _index_battle(command_id: String, data: Dictionary) -> void:
 
 
 ## Trusted inspection. A disabled hull retains its ID and title, but cannot
-## deploy again. Award totals derive from the immutable history.
+## deploy until recovery. Award totals derive from the immutable history.
 func battle_state(ship_id: String) -> Dictionary:
 	if not _condition.has(ship_id) or not _condition[ship_id].has("armour"):
 		return {}
