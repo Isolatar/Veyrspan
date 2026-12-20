@@ -6,6 +6,7 @@ const Registry := preload("res://src/content/content_registry.gd")
 const Command := preload("res://src/core/command.gd")
 const Prices := preload("res://src/core/market_prices.gd")
 const Production := preload("res://src/core/daily_production.gd")
+const FreightBook := preload("res://src/core/freight_book.gd")
 const Ledger := preload("res://src/core/market_ledger.gd")
 const CATALOGUE := "res://content/base/commodities.json"
 const BUY := "buy_commodity"
@@ -27,6 +28,7 @@ var _revision := 0
 var _committed := {}
 var _production: Production
 var _ledger := Ledger.new()
+var _inbound := FreightBook.new()
 
 
 static func _within(value: Variant, maximum: int) -> bool:
@@ -76,7 +78,27 @@ func open(registry: Registry, market_id: String, site_id: String, stock: Diction
 
 func _free_storage(key: String) -> int:
 	var held := _production.storage_held(key) if _production != null else 0
-	return MAX_STOCK - _rows[key].on_hand - held
+	return MAX_STOCK - _rows[key].on_hand - held - _inbound.space.get(key, 0)
+
+
+func _spendable() -> int:
+	return _cash_cr - _inbound.cash_cr - (_production.held_cr() if _production != null else 0)
+
+
+func site_id() -> String:
+	return _site_id
+
+
+func market_id() -> String:
+	return _id
+
+
+func revision() -> int:
+	return _revision
+
+
+func next_settlement() -> int:
+	return _production.due_min if _production != null else Production.MAX_MINUTE
 
 
 func _access(actor: String, account: Dictionary) -> String:
@@ -175,9 +197,9 @@ func _prepare(actor: String, account: Dictionary, kind: String, payload: Diction
 	var till: int = _cash_cr + plan.gross_cr if buying else _cash_cr - plan.gross_cr
 	if plan.credits_after_cr < 0:
 		return {"error_code": "insufficient_funds"}
-	if till < (_production.held_cr() if _production != null else 0):
+	if not buying and plan.gross_cr > _spendable():
 		return {"error_code": "market_funds"}
-	if plan.credits_after_cr > MAX_CR or till > MAX_CR or plan.tariff_cr > MAX_CR - _tariffs_cr:
+	if plan.credits_after_cr > MAX_CR or till > MAX_CR or plan.tariff_cr > MAX_CR - _tariffs_cr - _inbound.tariff_cr:
 		return {"error_code": "balance_limit"}
 	plan.merge({"error_code": "", "market_id": _id, "commodity_id": key, "quantity": units,
 			"type": kind, "revision": _revision, "cargo_after": held + change, "on_hand_after": row.on_hand - change})
@@ -196,29 +218,141 @@ func submit(actor: String, account: Dictionary, request: Variant, minute: int) -
 		return Command.rejected(_revision, "stale_revision")
 	if minute < _updated_min:
 		return Command.rejected(_revision, "stale_time")
+	if _inbound.due(minute):
+		return Command.rejected(_revision, "arrival_due")
 	if _production != null and minute >= _production.due_min:
 		return Command.rejected(_revision, "settlement_due")
 	var plan := _prepare(actor, account, request.type, request.payload)
 	if plan.error_code != "":
 		return Command.rejected(_revision, plan.error_code)
 
+	_committed[request.id] = true
+	_commit_trade(actor, account, plan, request.id, minute)
+	return Command.accepted(_revision, {"type": request.type, "command_id": request.id,
+			"entity_ids": [_id, actor], "minute": minute, "payload": plan})
+
+
+func _commit_trade(actor: String, account: Dictionary, plan: Dictionary, id: String, minute: int,
+		delivery_id: String = "") -> void:
 	# No callbacks or fallible operations after this point.
 	var row: Dictionary = _rows[plan.commodity_id]
 	row.on_hand = plan.on_hand_after
 	row.updated_min = minute
 	_updated_min = minute
-	_cash_cr += plan.gross_cr if request.type == BUY else -plan.gross_cr
+	_cash_cr += plan.gross_cr if plan.type == BUY else -plan.gross_cr
 	_tariffs_cr += plan.tariff_cr
 	account.credits_cr = plan.credits_after_cr
 	account.cargo[plan.commodity_id] = plan.cargo_after
-	_committed[request.id] = true
 	_revision += 1
-	_ledger.record(Ledger.TRADE, _revision, minute, {"command_id": request.id, "actor_id": actor,
-			"commodity_id": plan.commodity_id, "quantity": plan.quantity, "to_trader": request.type == BUY,
-			"market_change_cr": plan.gross_cr if request.type == BUY else -plan.gross_cr,
-			"trader_change_cr": -plan.total_cr if request.type == BUY else plan.total_cr, "tariff_cr": plan.tariff_cr})
-	return Command.accepted(_revision, {"type": request.type, "command_id": request.id,
-			"entity_ids": [_id, actor], "minute": minute, "payload": plan})
+	_ledger.record(Ledger.TRADE, _revision, minute, {"command_id": id, "delivery_id": delivery_id, "actor_id": actor,
+			"commodity_id": plan.commodity_id, "quantity": plan.quantity, "to_trader": plan.type == BUY,
+			"market_change_cr": plan.gross_cr if plan.type == BUY else -plan.gross_cr,
+			"trader_change_cr": -plan.total_cr if plan.type == BUY else plan.total_cr, "tariff_cr": plan.tariff_cr})
+
+
+## Trusted freight scheduler. Quote against existing inbound commitments
+## without treating promised cargo as available to buyers or production.
+func inbound_quote(id: String, actor: String, key: String, units: int, minute: int, arrival: int) -> Dictionary:
+	if not _inbound.order_for(id).is_empty():
+		return {"error_code": "duplicate_shipment"}
+	if _inbound.due(minute):
+		return {"error_code": "arrival_due"}
+	if minute < _updated_min or arrival <= minute:
+		return {"error_code": "invalid_time"}
+	if _production != null and minute >= _production.due_min:
+		return {"error_code": "settlement_due"}
+	if not _rows.has(key) or not _rows[key].legal:
+		return {"error_code": "unavailable_goods"}
+	if units < 1 or units > MAX_ORDER or units > _free_storage(key):
+		return {"error_code": "stock_full"}
+	var projected: Dictionary = _rows[key].duplicate()
+	projected.on_hand += _inbound.space.get(key, 0)
+	var offer := Prices.order(projected, false, units, _tariff_bps)
+	if offer.gross_cr > _spendable():
+		return {"error_code": "market_funds"}
+	if offer.tariff_cr > MAX_CR - _tariffs_cr - _inbound.tariff_cr:
+		return {"error_code": "balance_limit"}
+	return {"error_code": "", "actor_id": actor, "commodity_id": key, "quantity": units,
+			"gross_cr": offer.gross_cr, "tariff_cr": offer.tariff_cr, "total_cr": offer.total_cr,
+			"arrival_min": arrival}
+
+
+## The scheduler applies its own successful quote synchronously with loading.
+func hold_delivery(id: String, offer: Dictionary, minute: int) -> void:
+	if not _inbound.order_for(id).is_empty():
+		return
+	_inbound.hold(id, offer)
+	_updated_min = minute
+	_revision += 1
+	_ledger.record(Ledger.BOOKED, _revision, minute, {"shipment_id": id, "order": offer})
+
+
+func release_delivery(id: String, reason: String, minute: int) -> void:
+	if _inbound.release(id).is_empty():
+		return
+	_updated_min = minute
+	_revision += 1
+	_ledger.record(Ledger.RELEASED, _revision, minute, {"shipment_id": id, "reason": reason})
+
+
+func receive_delivery(id: String, account: Dictionary, minute: int) -> bool:
+	var offer := _inbound.order_for(id)
+	if (offer.is_empty() or minute != offer.arrival_min or minute < _updated_min
+			or _access(offer.actor_id, account) != "" or _space(account) < 0):
+		return false
+	var key: String = offer.commodity_id
+	if account.cargo.get(key, 0) < offer.quantity or account.credits_cr > MAX_CR - offer.total_cr:
+		return false
+	_inbound.release(id)
+	offer.type = SELL
+	offer.on_hand_after = _rows[key].on_hand + offer.quantity
+	offer.cargo_after = account.cargo[key] - offer.quantity
+	offer.credits_after_cr = account.credits_cr + offer.total_cr
+	_commit_trade(offer.actor_id, account, offer, id, minute, id)
+	return true
+
+
+## Validate both store lines before spending anything. The scheduler has
+## already checked tank and hold limits with FleetLogistics.transfer.
+func buy_stores(actor: String, account: Dictionary, id: String, fuel: int, supplies: int,
+		budget: int, minute: int) -> Dictionary:
+	if _committed.has(id):
+		return {"error_code": "duplicate_command"}
+	if _inbound.due(minute):
+		return {"error_code": "arrival_due"}
+	if _space(account) < 0:
+		return {"error_code": "invalid_account"}
+	if minute < _updated_min or (_production != null and minute >= _production.due_min):
+		return {"error_code": "invalid_time"}
+	if not _within(fuel, MAX_ORDER) or not _within(supplies, MAX_ORDER) or fuel + supplies == 0:
+		return {"error_code": "invalid_quantity"}
+	# Stage outside the freight hold. Fuel enters the tank, supplies enter stores.
+	var stage := account.duplicate()
+	stage.cargo = {}
+	stage.capacity = fuel + supplies
+	var plans := []
+	var gross := 0
+	var tariff := 0
+	for key in ["base:fuel", "base:supplies"]:
+		var units := fuel if key == "base:fuel" else supplies
+		if units == 0:
+			continue
+		var plan := _prepare(actor, stage, BUY, {"market_id": _id, "commodity_id": key, "quantity": units})
+		if plan.error_code != "":
+			return plan
+		gross += plan.gross_cr
+		tariff += plan.tariff_cr
+		stage.credits_cr = plan.credits_after_cr
+		plans.append(plan)
+	if gross + tariff > budget:
+		return {"error_code": "budget_exceeded"}
+	if gross > MAX_CR - _cash_cr or tariff > MAX_CR - _tariffs_cr - _inbound.tariff_cr:
+		return {"error_code": "balance_limit"}
+	_committed[id] = true
+	for plan in plans:
+		_commit_trade(actor, stage, plan, id, minute)
+	account.credits_cr = stage.credits_cr
+	return {"error_code": "", "total_cr": gross + tariff, "fuel": fuel, "supplies": supplies}
 
 
 ## Trusted scheduler only. A cycle begins with explicit holds and ends exactly
@@ -238,6 +372,8 @@ func _advance_day(settle: bool, minute: int, expected_revision: int) -> Dictiona
 		return Command.rejected(_revision, "stale_revision")
 	if minute < _updated_min or minute > _production.due_min or (settle and minute != _production.due_min):
 		return Command.rejected(_revision, "invalid_time")
+	if _inbound.due(minute):
+		return Command.rejected(_revision, "arrival_due")
 	if settle and _production.pending.is_empty():
 		return Command.rejected(_revision, "no_reservation")
 	if not settle and not _production.pending.is_empty():
@@ -248,7 +384,7 @@ func _advance_day(settle: bool, minute: int, expected_revision: int) -> Dictiona
 		posting = _production.settle(_rows)
 		_cash_cr -= posting.cost_cr
 	else:
-		posting = _production.reserve(_rows, _cash_cr, minute)
+		posting = _production.reserve(_rows, _cash_cr - _inbound.cash_cr, minute, _inbound.space)
 	_updated_min = minute
 	_revision += 1
 	_ledger.record(kind, _revision, minute, posting)
@@ -266,14 +402,14 @@ func reconcile() -> Dictionary:
 		return {"balanced": false, "error_code": "not_open"}
 	var paid := _production.paid_cr if _production != null else 0
 	var deposits := _production.deposits if _production != null else {}
-	return _ledger.reconcile(_rows, _cash_cr, _tariffs_cr, paid, deposits)
+	return _ledger.reconcile(_rows, _cash_cr, _tariffs_cr, paid, deposits, _inbound.snapshot())
 
 
 ## Detached, trusted accounting inspection. Not a player view or a campaign save.
 func snapshot() -> Dictionary:
 	var state := {"market_id": _id, "site_id": _site_id, "revision": _revision, "updated_min": _updated_min,
 			"stock": _rows.duplicate(true), "cash_cr": _cash_cr, "tariffs_cr": _tariffs_cr,
-			"tariff_bps": _tariff_bps, "commands": _committed.keys()}
+			"tariff_bps": _tariff_bps, "commands": _committed.keys(), "inbound": _inbound.snapshot()}
 	if _production != null:
 		state.production = _production.snapshot()
 	return state

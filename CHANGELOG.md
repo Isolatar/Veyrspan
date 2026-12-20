@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### M05.03 · Physical freight and resupply
+
+- Added [courier shipments](docs/physical-freight.md) with paid loading, protected buyer funds and storage, timed delivery, cancellation and convoy loss. Committed battle defeats prevent delivery.
+- Added budgeted fuel and supply purchases, a headless comparison of three shipment outcomes and 104 checks including stock and credit conservation. Voyage screens and save files are unchanged.
+
 ### M05.02 · Daily production and accounting
 
 - Added [eight production recipes](content/base/production.json), finite deposits, input reservations, daily operating budgets and consumption with unmet demand.
