@@ -132,7 +132,7 @@ func _line(parent: Control, y: int) -> void:
 
 func _header() -> void:
 	var logo := TextureRect.new()
-	logo.texture = preload("res://src/ui/main_menu/mark.svg")
+	logo.texture = load("res://src/ui/main_menu/mark.svg")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.position = Vector2(24, 15)
 	logo.size = Vector2(42, 42)
