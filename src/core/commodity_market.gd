@@ -413,3 +413,15 @@ func snapshot() -> Dictionary:
 	if _production != null:
 		state.production = _production.snapshot()
 	return state
+
+
+## Trusted needs assessment. Only physical, unreserved stock resolves a shortage.
+## Inbound holds can cover a new request but are never saleable inventory.
+func shortages() -> Array[Dictionary]:
+	var gaps: Array[Dictionary] = []
+	for key: String in _rows:
+		var line: Dictionary = _rows[key]
+		var missing: int = line.target - (line.on_hand - line.reserved)
+		if line.legal and missing > 0:
+			gaps.append({"commodity_id": key, "quantity": missing, "inbound": _inbound.space.get(key, 0)})
+	return gaps

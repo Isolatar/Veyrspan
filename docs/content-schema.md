@@ -1,7 +1,7 @@
 # Content catalogue · schema 1
 
 The registry validates trusted JSON content without creating a world. It supports
-cargo fixtures, the [ship catalogue](ship-catalogue.md), [commodity markets](commodity-markets.md), [daily recipes](daily-economy.md) and [player progression](player-progression.md).
+cargo fixtures, the [ship catalogue](ship-catalogue.md), [commodity markets](commodity-markets.md), [daily recipes](daily-economy.md), [player progression](player-progression.md) and [contract templates](contracts.md).
 
 [Valid sample](../tests/fixtures/content/valid.json) · [Invalid sample](../tests/fixtures/content/invalid.json) · [Registry](../src/content/content_registry.gd) · [Tests](../tests/content/test_content_registry.gd)
 
@@ -40,10 +40,10 @@ All common fields are required. Unknown fields are errors.
 | --- | --- |
 | `schema` | Numeric version 1 |
 | `id` | Unique across all kinds in the catalogue. Use `namespace:local_id`. Each part begins with a lowercase ASCII letter followed by lowercase letters, digits or underscores. Reserve `base:` for first-party content and use `fixture:` for examples. |
-| `kind` | `commodity`, `cargo_manifest`, `production_recipe`, `background`, `skill`, `progression_rules`, `hull`, `weapon` or `system` |
+| `kind` | `commodity`, `cargo_manifest`, `production_recipe`, `contract_template`, `background`, `skill`, `progression_rules`, `hull`, `weapon` or `system` |
 | `name_key`, `description_key` | Localisation keys with at least two dot-separated parts using the same character rules as ID parts. Translation availability is outside this check. |
-| `stage` | `fixture` for cargo fixtures, `prototype` for ships, priced commodities, recipes and progression |
-| `status` | `placeholder` for cargo fixtures, `provisional` for ships, priced commodities, recipes and progression |
+| `stage` | `fixture` for cargo fixtures, `prototype` for ships, priced commodities, recipes, progression and contracts |
+| `status` | `placeholder` for cargo fixtures, `provisional` for ships, priced commodities, recipes, progression and contracts |
 
 A fixture commodity has only the common fields. A prototype commodity
 also requires a trimmed, nonempty `display_name`, a whole `base_price_cr`
@@ -95,3 +95,7 @@ The [prototype catalogue](../content/base/progression.json) has 21 records. Each
 - `background` declares a `hull_id`, boolean `playable`, descriptive `advantage` and `starting_skill` (empty or an entry skill). Voyage setup resolves every hull against the ship catalogue and checks the active background against the starting hull.
 - `skill` declares a `branch`, `cost` (1–100 points), `bonus_bps` (1–1,000) and `requires` (empty or an entry skill in that branch). Links resolve after parsing so definition order is irrelevant. Voyage setup requires an entry for each of the [six branches](player-progression.md#backgrounds-and-skills).
 - `progression_rules` at `base:progression` sets `level_step_xp` (1–100,000), `points_per_level` (1–100), `branch_cap_bps` (1–1,000) and an `awards` object with exactly `frontier`, `signal` and `battle` (1–100,000 XP each). All numeric fields require whole values.
+
+## Contract templates
+
+Each [contract template](../content/base/contracts.json) declares a `display_name`, an `objective` matching its supported template ID, an integer `fee_cr` from 1 to 1,000,000 and a `duration_min` from 1 to 525,600. The [contract book](contracts.md) requires all five prototype templates before accepting a sponsor budget. One delivery fee applies per requested unit. Every other offer reserves one fee. Runtime targets, quantities, deadlines and financial records belong to the simulation.

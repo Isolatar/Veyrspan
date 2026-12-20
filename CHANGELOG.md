@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### M07.01 · Funded contract offers
+
+- Added [five contract templates and a need registry](docs/contracts.md). Sponsors reserve the reward before publication. Expiry, withdrawal and independent resolution release unused funds.
+- Added 65 checks and a headless example comparing a successful fuel shipment with a lost convoy and a replacement delivery. The playable voyage remains unchanged.
+
 ### M06 · Progression and recovery verification
 
 - Added a [repeatable Cinder defeat and recovery test](docs/progression-gate.md) with nine save and load checkpoints across three difficulty presets. Each voyage must match an uninterrupted flight to Pale Orchard.

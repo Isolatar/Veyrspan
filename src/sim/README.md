@@ -4,4 +4,6 @@ The [seeded generator](../../docs/galaxy-generation.md) uses independent streams
 
 The [freight service](../../docs/physical-freight.md) schedules physical shipments between registered markets and tracks courier stores, losses and settlement.
 
+The [contract needs adapter](contract_needs.gd) gathers shortage, convoy, threat, site and wreck observations for one [funded offer assessment](../../docs/contracts.md).
+
 Domain services validate commands against core state and publish committed events. Keep these services executable without a window or any UI scene. Views and AI should receive only information available to their observer.

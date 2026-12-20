@@ -6,6 +6,8 @@ Reserve the `base:` namespace for immutable authored definitions. Keep IDs stabl
 
 [production.json](production.json) defines eight [daily batches](../../docs/daily-economy.md) from Content Bible §07. Input and output IDs reference the commodity catalogue. Worker requirements and operating costs are provisional.
 
+[contracts.json](contracts.json) contains five [M07.01 contract templates](../../docs/contracts.md). Fees and deadlines are provisional. The smoke check validates the catalogue and the Windows preset includes it.
+
 [starter.json](starter.json) is the M02.01 test scenario. It uses the [scenario loader](../../docs/starter-scenario.md) and ships as data in the smoke export.
 
 ## Asset provenance
