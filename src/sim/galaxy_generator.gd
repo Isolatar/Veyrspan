@@ -9,7 +9,8 @@ const World := preload("res://src/core/world_state.gd")
 const MAX_ATTEMPTS := 128
 
 
-static func generate(preset_id: Variant, campaign_seed: Variant) -> Dictionary:
+static func generate(preset_id: Variant, campaign_seed: Variant,
+		defeat: String = World.Recovery.STANDARD, ironman: bool = false) -> Dictionary:
 	if not preset_id is String or not Layout.PRESETS.has(preset_id):
 		return Galaxy.error("unsupported_preset", "preset_id")
 	if not campaign_seed is int:
@@ -31,7 +32,7 @@ static func generate(preset_id: Variant, campaign_seed: Variant) -> Dictionary:
 	issue = Galaxy.parse(data, false, true)
 	if not issue.is_empty():
 		return issue
-	return Starter.assemble(world, data)
+	return Starter.assemble(world, data, defeat, ironman)
 
 
 static func _stream(key: String, label: String) -> RandomNumberGenerator:

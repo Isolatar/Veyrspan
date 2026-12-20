@@ -168,6 +168,12 @@ func stop(now: int) -> void:
 	_storms = []
 
 
+## Rescue uses external propulsion. Keep fractional fuel already consumed.
+func tow_to(destination: Vector2i) -> void:
+	assert(not active())
+	_anchor = destination
+
+
 func start(now: int, legs: Array) -> void:
 	stop(now)
 	_legs = legs.duplicate(true)

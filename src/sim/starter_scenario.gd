@@ -9,9 +9,9 @@ const MAX_BYTES := 1024 * 1024
 const MAX_NEIGHBOUR_LY := 8
 
 
-static func load_fixture() -> Dictionary:
+static func load_fixture(preset: String = World.Recovery.STANDARD, ironman: bool = false) -> Dictionary:
 	var source := read_template()
-	return assemble(World.new(), source.data) if source.error_code.is_empty() else source
+	return assemble(World.new(), source.data, preset, ironman) if source.error_code.is_empty() else source
 
 
 static func read_template() -> Dictionary:
@@ -52,7 +52,8 @@ static func _parse_template(text: String) -> Dictionary:
 
 
 ## Consume a validated, detached source and seal the world only after all checks.
-static func assemble(world: World, data: Dictionary) -> Dictionary:
+static func assemble(world: World, data: Dictionary,
+		preset: String = World.Recovery.STANDARD, ironman: bool = false) -> Dictionary:
 	var issue := _populate(world, data)
 	if issue.is_empty():
 		issue = Galaxy.validate(world, data)
@@ -64,7 +65,7 @@ static func assemble(world: World, data: Dictionary) -> Dictionary:
 	var catalogue := Galaxy.starting_catalogue()
 	if not catalogue.error_code.is_empty():
 		return catalogue
-	if not world.finish_setup(data, catalogue.registry):
+	if not world.finish_setup(data, catalogue.registry, preset, ironman):
 		return Galaxy.error("invalid_setup", "player")
 	return {"error_code": "", "world": world, "neighbour": neighbour}
 

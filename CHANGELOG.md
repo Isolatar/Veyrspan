@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M06.03 · Defeat recovery
+
+- Added [Forgiving, Standard and Hardcore rescue](docs/defeat-recovery.md) through campaign commands. The captain keeps the same ship, XP and reputation. A shortfall becomes debt and never blocks recovery.
+- Added optional single-slot Ironman battle and rescue checkpoints and [save version 16](src/persistence/README.md#schema-and-migration-log). Keep an older save for rollback.
+- Added 94 checks and a headless flight after total loss for all three presets.
+
 ### M06.02 · Reputation and relationships
 
 - Added [player standing](docs/player-reputation.md) with participating factions, dealers, station operators and named officers. Practice sessions stay independent of the voyage.

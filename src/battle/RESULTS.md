@@ -27,7 +27,7 @@ The campaign checks the reservation, participants, controller and legal owner, c
 
 Each [schema 8](../persistence/README.md#schema-and-migration-log) entry has one stable result ID per encounter, ship IDs, operating fleets, controllers, legal owners, side, deployment status, starting and final hull, armour and slot ammo, XP delta and any wreck ID. It also records the system, resolution mode, winning side, elapsed ticks and campaign minutes. The latest condition and cumulative XP derive from committed entries. In Haven, [completed hull work](../../docs/ship-repairs.md) updates the starting hull for subsequent encounters while preserving the original result.
 
-Subsequent reservations exclude disabled ships. Other participants must start from the recorded hull, armour and ammo. Reserves that never entered must retain all three and receive no XP. A disabled hull retains its original identity, fleet and owner. Its unique wreck ID can support a [separate salvage claim at Haven](../../docs/salvage.md) for an eligible personal ship. Settlement alone grants no cargo or new title. A disabled Kestrel cannot move. Its character and map remain available.
+Subsequent reservations exclude disabled ships. Other participants must start from the recorded hull, armour and ammo. Reserves that never entered must retain all three and receive no XP. A disabled hull retains its original identity, fleet and owner. Its unique wreck ID can support a [separate salvage claim at Haven](../../docs/salvage.md) for an eligible personal ship. Settlement alone grants no cargo or new title. A disabled Kestrel cannot move until [rescue](../../docs/defeat-recovery.md). Its character and map remain available.
 
 ## Provisional rules for review
 
