@@ -2,6 +2,7 @@ extends RefCounted
 ## One staging area per load. Index the whole catalogue before resolving references.
 
 const Fitting := preload("res://src/content/ship_fitting.gd")
+const RECIPE_FIELDS := ["source", "inputs", "output_id", "output_units", "workers", "cost_cr"]
 const COMMODITY_FIELDS := ["display_name", "base_price_cr", "half_spread_bps"]
 const SHIP_COMMON := ["display_name", "assets", "prerequisites"]
 const SHIP_FIELDS := {
@@ -81,13 +82,15 @@ func _validate_record(row: Dictionary, path: String) -> void:
 		return
 	row.schema = 1
 	var kind: Variant = row.get("kind")
-	if not kind is String or (kind not in ["commodity", "cargo_manifest"] and not SHIP_FIELDS.has(kind)):
+	if not kind is String or (kind not in ["commodity", "cargo_manifest", "production_recipe"] and not SHIP_FIELDS.has(kind)):
 		_error(path + ".kind", "unknown_kind", "Unsupported definition kind.")
 		return
 	var priced: bool = kind == "commodity" and row.get("stage") is String and row.stage == "prototype"
 	var fields := FIELDS.duplicate()
 	if kind == "cargo_manifest":
 		fields.append("items")
+	elif kind == "production_recipe":
+		fields.append_array(RECIPE_FIELDS)
 	elif priced:
 		fields.append_array(COMMODITY_FIELDS)
 	elif SHIP_FIELDS.has(kind):
@@ -102,7 +105,7 @@ func _validate_record(row: Dictionary, path: String) -> void:
 		var value: Variant = row.get(field)
 		if not value is String or _key_pattern.search(value) == null:
 			_error(path + "." + field, "invalid_key", "Expected a dotted localisation key.")
-	if priced or SHIP_FIELDS.has(kind):
+	if priced or kind == "production_recipe" or SHIP_FIELDS.has(kind):
 		_validate_prototype(row, path)
 		return
 	if not row.get("stage") is String or row.stage != "fixture":
@@ -162,6 +165,9 @@ func _validate_prototype(row: Dictionary, path: String) -> void:
 		_error(path + ".stage", "invalid_stage", "Expected prototype stage.")
 	if not row.get("status") is String or row.status != "provisional":
 		_error(path + ".status", "invalid_status", "Expected provisional data.")
+	if row.kind == "production_recipe":
+		_validate_recipe(row, path)
+		return
 	if (not row.get("display_name") is String or row.display_name.is_empty()
 			or row.display_name.strip_edges() != row.display_name):
 		_error(path + ".display_name", "invalid_name", "Expected a nonempty display name.")
@@ -220,3 +226,23 @@ func _validate_hull(row: Dictionary, path: String) -> void:
 		_error(path + ".slots", "invalid_slots", "Expected at least one hardpoint.")
 	if row.get("hull_class") in ["frigate", "destroyer", "cruiser"] and not slots.has("shield"):
 		_error(path + ".slots.shield", "missing_slot", "Prototype military hull requires a shield.")
+
+
+## IDs are bound to the market's local assortment at setup.
+func _validate_recipe(row: Dictionary, path: String) -> void:
+	for field in ["output_units", "workers", "cost_cr"]:
+		_points(row, path, field, 1, 1000000)
+	if not _valid_id(row.get("output_id")):
+		_error(path + ".output_id", "invalid_id", "Expected a commodity ID.")
+		return
+	if not row.get("source") is String or row.source not in ["deposit", "renewable", "process"]:
+		_error(path + ".source", "invalid_source", "Expected deposit, renewable or process.")
+		return
+	if not row.get("inputs") is Dictionary or row.inputs.is_empty() == (row.source == "process"):
+		_error(path + ".inputs", "invalid_inputs", "Only processing recipes require input goods.")
+		return
+	for key in row.inputs:
+		if not _valid_id(key) or key == row.output_id:
+			_error(path + ".inputs." + key, "invalid_input", "Expected a distinct commodity ID.")
+		_points(row.inputs, path + ".inputs", key, 1, 1000000)
+	row.inputs.sort()

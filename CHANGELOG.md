@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### M05.02 · Daily production and accounting
+
+- Added [eight production recipes](content/base/production.json), finite deposits, input reservations, daily operating budgets and consumption with unmet demand.
+- Added a private transaction ledger that reconciles stock, deposits, operating payments, trade and tariffs. The [30-day example](docs/daily-economy.md) and 100 new checks run without changing the voyage, saves or menus.
+
 ### M05.01 · Commodity markets
 
 - Added [eight commodities and a local market simulation](docs/commodity-markets.md) with stock targets, protected reserves, trade restrictions, quantity-sensitive quotes, spreads and tariffs.

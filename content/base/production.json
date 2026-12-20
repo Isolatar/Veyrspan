@@ -1,0 +1,136 @@
+[
+  {
+    "schema": 1,
+    "kind": "production_recipe",
+    "id": "base:mine_ore",
+    "name_key": "base.recipe.mine_ore.name",
+    "description_key": "base.recipe.mine_ore.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "source": "deposit",
+    "inputs": {},
+    "output_id": "base:ore",
+    "output_units": 20,
+    "workers": 4,
+    "cost_cr": 40
+  },
+  {
+    "schema": 1,
+    "kind": "production_recipe",
+    "id": "base:extract_volatiles",
+    "name_key": "base.recipe.extract_volatiles.name",
+    "description_key": "base.recipe.extract_volatiles.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "source": "deposit",
+    "inputs": {},
+    "output_id": "base:volatiles",
+    "output_units": 20,
+    "workers": 4,
+    "cost_cr": 40
+  },
+  {
+    "schema": 1,
+    "kind": "production_recipe",
+    "id": "base:farm",
+    "name_key": "base.recipe.farm.name",
+    "description_key": "base.recipe.farm.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "source": "renewable",
+    "inputs": {},
+    "output_id": "base:food",
+    "output_units": 24,
+    "workers": 3,
+    "cost_cr": 24
+  },
+  {
+    "schema": 1,
+    "kind": "production_recipe",
+    "id": "base:refinery_metal",
+    "name_key": "base.recipe.refinery_metal.name",
+    "description_key": "base.recipe.refinery_metal.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "source": "process",
+    "inputs": {
+      "base:ore": 10
+    },
+    "output_id": "base:metals",
+    "output_units": 6,
+    "workers": 2,
+    "cost_cr": 30
+  },
+  {
+    "schema": 1,
+    "kind": "production_recipe",
+    "id": "base:refinery_fuel",
+    "name_key": "base.recipe.refinery_fuel.name",
+    "description_key": "base.recipe.refinery_fuel.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "source": "process",
+    "inputs": {
+      "base:volatiles": 10
+    },
+    "output_id": "base:fuel",
+    "output_units": 8,
+    "workers": 2,
+    "cost_cr": 32
+  },
+  {
+    "schema": 1,
+    "kind": "production_recipe",
+    "id": "base:plant_electronics",
+    "name_key": "base.recipe.plant_electronics.name",
+    "description_key": "base.recipe.plant_electronics.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "source": "process",
+    "inputs": {
+      "base:metals": 5,
+      "base:volatiles": 2
+    },
+    "output_id": "base:electronics",
+    "output_units": 3,
+    "workers": 3,
+    "cost_cr": 36
+  },
+  {
+    "schema": 1,
+    "kind": "production_recipe",
+    "id": "base:factory_supply",
+    "name_key": "base.recipe.factory_supply.name",
+    "description_key": "base.recipe.factory_supply.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "source": "process",
+    "inputs": {
+      "base:metals": 4,
+      "base:electronics": 1,
+      "base:fuel": 2
+    },
+    "output_id": "base:supplies",
+    "output_units": 8,
+    "workers": 3,
+    "cost_cr": 32
+  },
+  {
+    "schema": 1,
+    "kind": "production_recipe",
+    "id": "base:factory_components",
+    "name_key": "base.recipe.factory_components.name",
+    "description_key": "base.recipe.factory_components.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "source": "process",
+    "inputs": {
+      "base:metals": 6,
+      "base:electronics": 3
+    },
+    "output_id": "base:components",
+    "output_units": 4,
+    "workers": 3,
+    "cost_cr": 48
+  }
+]
