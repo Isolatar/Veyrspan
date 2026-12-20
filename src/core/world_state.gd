@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Reputation := preload("res://src/core/player_reputation.gd")
 const Progression := preload("res://src/core/player_progression.gd")
 const Yard := preload("res://src/core/shipyard.gd")
 const Registry := preload("res://src/content/content_registry.gd")
@@ -18,6 +19,8 @@ const Logistics := preload("res://src/core/fleet_logistics.gd")
 const Command := preload("res://src/core/command.gd")
 
 var _progression: Progression
+var _reputation: Reputation
+var _organisations := {}
 var _battles := []
 var _resolved := {}
 var _condition := {}
@@ -294,9 +297,14 @@ func finish_setup(components: Dictionary = {}, catalogue: Registry = null) -> bo
 		var profile := Progression.new()
 		if not rules.load_file(Progression.FILE).is_empty() or not profile.configure(components.player, catalogue, rules):
 			return false
+		_reputation = Reputation.new()
+		for faction in components.factions:
+			_organisations[faction.id] = true
+		_organisations[components.hostile.id] = true
 		profile.observe(_sensors.snapshot())
 		for entry in _battles:
 			profile.battle(components.player.id, entry.result)
+			_reputation.battle(components.player.id, entry.result, _organisations)
 		_progression = profile
 		_ship_fits[components.player.ship_id] = fit.installed
 	_galaxy = components.duplicate(true)
@@ -307,6 +315,16 @@ func finish_setup(components: Dictionary = {}, catalogue: Registry = null) -> bo
 ## Trusted query. Return slot IDs mapped to authored definitions only.
 func ship_fit(ship_id: String) -> Dictionary:
 	return _ship_fits.get(ship_id, {}).duplicate()
+
+
+func player_reputation(actor: String) -> Dictionary:
+	if not _setup_complete:
+		return {}
+	if _yard != null and actor == _yard.customer:
+		return _yard.reputation.view(_revision)
+	if _reputation != null and actor == _galaxy.player.id:
+		return _reputation.view(_revision)
+	return {}
 
 
 func player_progression(actor: String) -> Dictionary:
@@ -1189,6 +1207,7 @@ func commit_battle(result: Result, command_id: String, expected_revision: int) -
 	_index_battle(command_id, data)
 	if _progression != null:
 		_progression.battle(_galaxy.player.id, data)
+		_reputation.battle(_galaxy.player.id, data, _organisations)
 	_committed_ids[command_id] = true
 	_revision += 1
 	for participant in encounter.fleets.keys() + encounter.ships.keys():

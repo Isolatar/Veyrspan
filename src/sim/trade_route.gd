@@ -2,6 +2,7 @@ extends RefCounted
 ## A self-contained safe training run. The validated starter supplies identity and geography.
 ## Only this session owns the practice wallet, hold, markets and clock.
 
+const Reputation := preload("res://src/core/player_reputation.gd")
 const Starter := preload("res://src/sim/starter_scenario.gd")
 const Market := preload("res://src/core/commodity_market.gd")
 const Travel := preload("res://src/core/hyperspace.gd")
@@ -19,6 +20,7 @@ const STOCK := {
 	FUEL: [100, 100], SUPPLIES: [60, 45],
 }
 
+var _reputation := Reputation.new()
 var _ports := {}
 var _reports := {}
 var _opening_cr := 0
@@ -47,7 +49,8 @@ func start() -> String:
 	var ports := {}
 	var reports := {}
 	for site in [player.station_id, setup.neighbour.station_id]:
-		var system_id: String = setup.world.entity(site).territory_id
+		var station: Dictionary = setup.world.entity(site)
+		var system_id: String = station.territory_id
 		var market := Market.new()
 		var rows := {}
 		var bulletin := {}
@@ -66,6 +69,7 @@ func start() -> String:
 		for system in source.data.systems:
 			if system.id == system_id:
 				ports[site] = {"market": market, "name": system.name,
+						"operator_id": station.controller_id, "opening": rows,
 						"point": Vector2i(system.x_ly, system.y_ly) * Travel.MLY_PER_LY}
 	if ports.size() != 2:
 		return "invalid_ports"
@@ -110,6 +114,10 @@ func _refill() -> Dictionary:
 	tank.capacity = units
 	tank.cargo = {}
 	return _market().quote(_account.owner_id, tank, Market.BUY, _order(FUEL, units))
+
+
+func player_reputation(actor: String) -> Dictionary:
+	return _reputation.view(_revision) if _account.get("owner_id") == actor else {}
 
 
 func view(actor: String) -> Dictionary:
@@ -194,6 +202,9 @@ func submit(actor: String, request: Variant) -> Dictionary:
 			if not receipt.accepted:
 				return Command.rejected(_revision, receipt.error_code)
 			result = receipt.events[0].payload
+			if request.type == Market.SELL:
+				var port: Dictionary = _ports[_account.site_id]
+				_reputation.delivery(port.operator_id, result, port.opening[result.commodity_id])
 		FLY:
 			if payload.size() != 2 or payload.get("destination_id") != _other():
 				return Command.rejected(_revision, "invalid_destination")

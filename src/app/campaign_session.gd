@@ -146,6 +146,10 @@ func _bulletin() -> Array:
 	return CHARTED_STORMS if _campaign_id == VOYAGE else []
 
 
+func player_reputation() -> Dictionary:
+	return _world.player_reputation("player") if _world != null else {}
+
+
 func player_progression() -> Dictionary:
 	return _world.player_progression("player") if _world != null else {}
 

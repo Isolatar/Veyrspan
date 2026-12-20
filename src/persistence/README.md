@@ -53,6 +53,12 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**M06.02 · [Player reputation](../../docs/player-reputation.md)** uses the existing
+battle and yard journals. Rebuild faction standing once per committed result.
+Replay appointments and paid title changes in order, assessing officer trust
+before clearing posts on disabled ships. The projections are derived and add
+no fields or version bump. Trade route practice has no save slot.
+
 **Version 15 · M06.01** adds `base:progression@1` after the first skill
 purchase. `history.previous_schema` identifies observation history (`"7"`)
 or battle history (`"8"`), preserved in `history.previous`. The nonempty
