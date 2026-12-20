@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### M06.02 · Reputation and relationships
+
+- Added [player standing](docs/player-reputation.md) with participating factions, dealers, station operators and named officers. Practice sessions stay independent of the voyage.
+- Rebuild standing from validated battle and shipyard history without changing the save format. Added 61 checks and a headless example for Cinder, Pale Orchard and Haven.
+
 ### M06.01 · Player progression
 
 - Added [player XP](docs/player-progression.md) for first discoveries and committed battles, a mercenary starting skill and twelve skills across six branches. Skill selection is available through campaign commands. The character screen is planned for M06.04.

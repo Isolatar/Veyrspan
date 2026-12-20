@@ -2,6 +2,7 @@ extends RefCounted
 ## One local market. Entity records are the only stock and title ledger.
 ## Trusted setup supplies the participants, berths, price list and opening cash.
 
+const Reputation := preload("res://src/core/player_reputation.gd")
 const Refits := preload("res://src/core/ship_refits.gd")
 const Salvage := preload("res://src/core/salvage.gd")
 const Repairs := preload("res://src/core/ship_repairs.gd")
@@ -24,6 +25,7 @@ var berths: Dictionary
 var hulls: Dictionary
 var balances: Dictionary
 var moves: Array = []
+var reputation := Reputation.new()
 var personnel: Personnel
 var command: Fleet
 var repairs: Repairs
@@ -214,6 +216,7 @@ func organise(id: String, kind: String, payload: Dictionary, actor: String, enti
 func settle_battle(result: Dictionary, index: int, minute: int) -> void:
 	salvage.settle_battle(result, customer, index, minute)
 	repairs.settle_battle(result, index)
+	reputation.service(customer, result, personnel.roster().officers)
 	personnel.settle_battle(result, customer)
 	for id in result.ships:
 		var row: Dictionary = result.ships[id]
@@ -229,6 +232,8 @@ func order(id: String, kind: String, payload: Dictionary, actor: String, entitie
 	if error != "":
 		return {"error_code": error}
 	personnel.apply(kind, payload, entities)
+	if kind == Personnel.ASSIGN:
+		reputation.appoint(payload.officer_id)
 	_has_orders = true
 	moves.append({"id": id, "type": kind, "payload": payload.duplicate(), "after_battles": battle_count})
 	return {"type": kind, "entity_ids": [payload.target_id], "payload": payload.duplicate()}
@@ -285,6 +290,8 @@ func settle(id: String, kind: String, payload: Dictionary, battle_count: int) ->
 	personnel.departure(payload.ship_id, payload.from_id, kind == SELL)
 	balances[buyer] -= price
 	balances[seller] += price
+	if price > 0:
+		reputation.ship_trade(dealer, payload.ship_id)
 	moves.append({"id": id, "type": kind, "payload": payload.duplicate(), "after_battles": battle_count,
 			"price_cr": price, "hull_id": hulls[payload.ship_id].id})
 	return {"command_id": id, "ship_id": payload.ship_id, "from_id": payload.from_id, "to_id": payload.to_id,

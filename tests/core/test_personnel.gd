@@ -119,15 +119,21 @@ static func _loss(check: Callable) -> void:
 	check.call(view.fleets.aurora.command_bonus == 0 and view.fleets.aurora.flagship_id == ""
 			and view.officers.off_a.target_id == "" and view.ships.wren.personnel.count == 0,
 			"Disabling flagship removes bonuses and releases captain")
+	var reputation := world.player_reputation("player")
+	check.call(reputation.personal_trust == {"off_a": -1, "off_b": -1},
+			"Record the lost ship against captain and commander once before the post clears")
 	var survivors: Dictionary = view.ships.sentinel.personnel
 	check.call(survivors.count == 45 and survivors.xp_total == 2745 and survivors.morale == 45,
 			"Losses remove aggregate XP and survivors gain experience")
 	check.call(world.commit_battle(result, "again", world.revision()).error_code == "duplicate_result"
-			and world.yard_view("player") == view, "Never apply losses twice")
+			and world.yard_view("player") == view and world.player_reputation("player") == reputation,
+			"Never apply losses twice")
 	YardTests._reject(world, check, _request(world, P.DESIGNATE, "wren"), "ship_disabled")
 	check.call(_order(world, P.DESIGNATE, "sentinel") and _order(world, P.RECRUIT, "sentinel")
 			and world.yard_view("player").fleets.aurora.command_bonus == 5, "Restore command with a live flagship")
 	var restored := Codec.decode(Codec.encode(world, Scenario.ID).text)
+	check.call(restored.error_code == "" and restored.world.player_reputation("player") == world.player_reputation("player"),
+			"Rebuild personal trust using the posts held at battle time")
 	check.call(restored.error_code == "" and restored.world.yard_view("player") == world.yard_view("player")
 			and restored.world.yard_view("player").ships.sentinel.personnel.xp_total == 3195,
 			"Replay personnel on both sides of a battle once")
@@ -152,6 +158,8 @@ static func _history(check: Callable) -> void:
 	var saved := Codec.encode(world, Scenario.ID)
 	check.call(saved.text == FileAccess.get_file_as_string(GOLDEN).strip_edges(), "Stable schema 10 bytes")
 	var restored := Codec.decode(saved.text)
+	check.call(restored.error_code == "" and restored.world.player_reputation("player") == world.player_reputation("player"),
+			"Restore trust after moving a staffed ship between fleets")
 	check.call(restored.error_code == "" and restored.world.yard_view("player") == world.yard_view("player")
 			and restored.world.campaign_hash() == world.campaign_hash(), "Restore staffed yard and posts")
 	for fault in ["digest", "target", "duplicate", "shape", "downgrade", "manifest"]:

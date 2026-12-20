@@ -1,6 +1,6 @@
 # Development status
 
-**M06.01 is in review.** The M05 economy gate merged at `e6d3698` in [PR #33](https://github.com/Isolatar/Veyrspan/pull/33). M05.04 merged at `0491b41` in [PR #32](https://github.com/Isolatar/Veyrspan/pull/32). M05.03 merged at `afcbd9b` in [PR #31](https://github.com/Isolatar/Veyrspan/pull/31). M05.02 merged at `d7767b7` in [PR #30](https://github.com/Isolatar/Veyrspan/pull/30). M05.01 merged at `df27374` in [PR #29](https://github.com/Isolatar/Veyrspan/pull/29). M04 merged at `901e8c8` in [PR #28](https://github.com/Isolatar/Veyrspan/pull/28). M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M06.02 is in review.** M06.01 merged at `2c4252a` in [PR #34](https://github.com/Isolatar/Veyrspan/pull/34). The M05 economy gate merged at `e6d3698` in [PR #33](https://github.com/Isolatar/Veyrspan/pull/33). M05.04 merged at `0491b41` in [PR #32](https://github.com/Isolatar/Veyrspan/pull/32). M05.03 merged at `afcbd9b` in [PR #31](https://github.com/Isolatar/Veyrspan/pull/31). M05.02 merged at `d7767b7` in [PR #30](https://github.com/Isolatar/Veyrspan/pull/30). M05.01 merged at `df27374` in [PR #29](https://github.com/Isolatar/Veyrspan/pull/29). M04 merged at `901e8c8` in [PR #28](https://github.com/Isolatar/Veyrspan/pull/28). M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-07) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -8,11 +8,17 @@
 
 | Task | State | Scope |
 | --- | --- | --- |
-| M06.01 | In review | [Backgrounds, player XP and skill prerequisites](docs/player-progression.md) across six branches. |
-| M06.02 | Next after acceptance | Faction reputation, commercial standing and personal relationships. |
-| M06.03 | Pending | Defeat recovery presets and Ironman policy. |
+| M06.01 | [Merged in PR #34](https://github.com/Isolatar/Veyrspan/pull/34) | [Backgrounds, player XP and skill prerequisites](docs/player-progression.md) across six branches. |
+| M06.02 | In review | [Faction reputation, commercial standing and personal relationships](docs/player-reputation.md). |
+| M06.03 | Next after acceptance | Defeat recovery presets and Ironman policy. |
 | M06.04 | Pending | Character UI and skippable opening tutorial. |
 | M06 gate | Pending | Verify XP, skill selection, defeat recovery and saves with completed and pending progression. |
+
+## M06.02 verification · 2026-12-20
+
+- Base `2c4252a`, branch `feat/M06-02-reputation`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed 2,993 core and 3,196 full checks. These include [58 reputation checks](tests/core/test_player_reputation.gd) and [three additional personnel checks](tests/core/test_personnel.gd). All five design hashes matched.
+- The [example](tests/reputation_example.gd) isolated Cinder battle standing, Alliance trade trust at Pale Orchard and the Haven dealer and officer records. Save versions 8, 9, 10, 14 and 15 rebuilt standing and re-encoded unchanged.
+- Review the provisional scoring rules and limits. The trade and shipyard exercises remain separate from the voyage. No change to character UI, loyalty, prices, diplomacy or save schema. Recovery follows acceptance.
 
 ## M06.01 verification · 2026-12-20
 
