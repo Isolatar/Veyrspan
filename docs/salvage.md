@@ -21,7 +21,7 @@ These [scenario values](../src/sim/shipyard_scenario.gd) are for review. They do
 - Dismantling retires the ship and clears its fit. Haven stores equipment by definition ID. Only ship components have a use in this exercise. The [weapon exchange](yard-gate.md) uses separate stock.
 - Towing keeps the original ship ID and equipment. It requires an available berth unless the ship already occupies one in the selected fleet. The fee goes to the Exchange. The ship returns at 20% of base HP with structural fatigue. Existing faults, armour, ammunition and ship XP persist. The tow supplies no crew or extra cargo.
 - A committed yard battle adds a claim only for a disabled ship under both personal ownership and control. The window lasts 1,440 minutes from settlement. A disabled ship remains on its original roster until dismantled or transferred. Expiry ends the claim and leaves an unrecovered casualty disabled. A new loss after recovery has a distinct wreck ID.
-- A [delegated duel](yard-gate.md) can disable a personal flagship. [Simulation tests](../tests/core/test_salvage.gd) cover that integration. The voyage and standalone drill remain separate. Exploration, surveying and competing salvagers belong to later work.
+- A [delegated duel](yard-gate.md) can disable a personal flagship. [Simulation tests](../tests/core/test_salvage.gd) cover that integration. The voyage and standalone drill remain separate. The [expedition exercise](expedition.md) covers surveying and competing salvagers in a separate world.
 
 ## Validation and replay
 

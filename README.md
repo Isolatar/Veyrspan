@@ -6,6 +6,8 @@ On the map, press **C** for [Character](docs/character.md) to inspect skills, sp
 
 Press **K** on the map to [try a contract at Hearth](docs/contract-execution.md). Deliver ten fuel or escort the merchant to Pale Orchard. Practice fees and cargo purchases stay separate from your voyage.
 
+Press **E** on the map to [survey contacts at Quiet Reach and Drift](docs/expedition.md). Recover records, select cargo or tow a freighter before a rival reaches it. Each practice team has its own hold.
+
 Choose **Fleet drill** to command 20 ships against 20 in an isolated practice campaign. Select a group, right-click a destination or contact, and press **Space** to start. Your voyage and quicksave stay unchanged. See the [controls and benchmark](docs/tactical-command.md).
 
 Choose **[Carrier drill](docs/carrier-drill.md)** for a five-on-five exercise with two fighter squadrons. Press **Q** or **W** to select a squadron, **R** to recall it and **D** to restore doctrine. **Space** starts or pauses the exercise.
@@ -29,6 +31,8 @@ Run `godot --headless --path . --script res://tests/progression_gate.gd --quit-a
 Run `godot --headless --path . --script res://tests/contracts_example.gd --quit-after 15` for the [lost convoy and funded offer example](docs/contracts.md). Append `-- --json` for the original offer, stock observations and escrow journal.
 
 Run `godot --headless --path . --script res://tests/contract_execution_example.gd --quit-after 15` to [verify all five payouts](docs/contract-execution.md#verify-all-five-jobs). Append `-- --json` for the state transitions and balances.
+
+Run `godot --headless --path . --script res://tests/expedition_example.gd --quit-after 15` to [compare three expeditions](docs/expedition.md#verification). Append `-- --json` for the winning crew's cargo and recovered ship ID.
 
 [Design documents](docs/design/README.md) · [Development status](DEVELOPMENT_STATUS.md) · [Development rules](AGENTS.md) · [Changelog](CHANGELOG.md)
 
@@ -76,7 +80,7 @@ godot --headless --path . --script res://tests/validate_content.gd --quit-after 
 godot --headless --path . --script res://tests/run.gd --quit-after 240
 ```
 
-The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 96 ship catalogue and fitting checks, 69 shipyard checks, 54 personnel checks, 68 fleet command checks, 100 repair checks, 83 salvage checks, 52 yard integration checks, 114 commodity market checks, 100 daily economy checks, 104 freight checks, 60 trade route checks, 119 monthly economy checks, 65 contract offer checks, 60 contract execution checks, 92 player progression checks, 58 reputation checks, 94 defeat recovery checks, 75 progression gate checks, 67 save checks, 25 session checks, 67 starter scenario checks, 552 generation checks, 84 navigation checks, 79 logistics checks, 99 local navigation checks, 45 observation and map checks, 107 encounter checks, 64 tactical motion checks, 87 fleet order checks, 80 tactical combat checks, 73 battle flow checks, 98 battle result checks, 31 fleet drill checks, 65 fighter checks, 25 project and menu checks, 17 campaign input checks, 12 after-action UI checks, 23 tactical input checks, 22 carrier input checks, 26 shipyard input checks, 19 fleet command input checks, 13 repair input checks, 12 salvage input checks, 9 yard integration input checks, 25 exchange input checks, 41 character and guide checks and 10 contract board checks. Expect no engine errors and a final `PASS: 3541 checks` with exit code 0.
+The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 96 ship catalogue and fitting checks, 69 shipyard checks, 54 personnel checks, 68 fleet command checks, 100 repair checks, 83 salvage checks, 52 yard integration checks, 114 commodity market checks, 100 daily economy checks, 104 freight checks, 60 trade route checks, 119 monthly economy checks, 65 contract offer checks, 60 contract execution checks, 76 expedition checks, 92 player progression checks, 58 reputation checks, 94 defeat recovery checks, 75 progression gate checks, 67 save checks, 25 session checks, 67 starter scenario checks, 552 generation checks, 84 navigation checks, 79 logistics checks, 99 local navigation checks, 45 observation and map checks, 107 encounter checks, 64 tactical motion checks, 87 fleet order checks, 80 tactical combat checks, 73 battle flow checks, 98 battle result checks, 31 fleet drill checks, 65 fighter checks, 25 project and menu checks, 17 campaign input checks, 12 after-action UI checks, 23 tactical input checks, 22 carrier input checks, 26 shipyard input checks, 19 fleet command input checks, 13 repair input checks, 12 salvage input checks, 9 yard integration input checks, 25 exchange input checks, 41 character and guide checks, 10 contract board checks and 15 expedition input checks. Expect no engine errors and a final `PASS: 3632 checks` with exit code 0.
 
 To exercise the core, content registry, persistence and session without importing assets or loading the menu, run the following command from the project root. Save tests need write access to Godot's `user://saves` directory and use unique test slots.
 
@@ -84,7 +88,7 @@ To exercise the core, content registry, persistence and session without importin
 godot --headless --path . --script res://tests/run.gd --quit-after 120 -- --core-only
 ```
 
-Expect `PASS: 3287 checks`, including 100 seeds for each of five [internal presets](docs/galaxy-generation.md). The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, follow the [first trip](docs/command-map.md#first-trip) in a normal window. Check keyboard focus, mouse selection, docking and Exit.
+Expect `PASS: 3363 checks`, including 100 seeds for each of five [internal presets](docs/galaxy-generation.md). The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, follow the [first trip](docs/command-map.md#first-trip) in a normal window. Check keyboard focus, mouse selection, docking and Exit.
 
 ## Windows smoke export
 
