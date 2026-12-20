@@ -1,6 +1,6 @@
 # Development status
 
-**M05.02 is in review.** M05.01 merged at `df27374` in [PR #29](https://github.com/Isolatar/Veyrspan/pull/29). M04 merged at `901e8c8` in [PR #28](https://github.com/Isolatar/Veyrspan/pull/28). M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M05.03 is in review.** M05.02 merged at `d7767b7` in [PR #30](https://github.com/Isolatar/Veyrspan/pull/30). M05.01 merged at `df27374` in [PR #29](https://github.com/Isolatar/Veyrspan/pull/29). M04 merged at `901e8c8` in [PR #28](https://github.com/Isolatar/Veyrspan/pull/28). M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-07) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -9,10 +9,16 @@
 | Task | State | Scope |
 | --- | --- | --- |
 | M05.01 | [Merged in PR #29](https://github.com/Isolatar/Veyrspan/pull/29) | [Local commodity markets](docs/commodity-markets.md), stock, prices, spreads and tariffs. |
-| M05.02 | In review | [Daily economy](docs/daily-economy.md), reserved inputs, budgets and transaction accounting. |
-| M05.03 | Pending M05.02 | Physical freight, delivery, cancellation and losses. |
+| M05.02 | [Merged in PR #30](https://github.com/Isolatar/Veyrspan/pull/30) | [Daily economy](docs/daily-economy.md), reserved inputs, budgets and transaction accounting. |
+| M05.03 | In review | [Physical freight](docs/physical-freight.md), delivery, cancellation, convoy loss and resupply. |
 | M05.04 | Pending M05.03 | Trade UI and a safe route fixture. |
 | M05 gate | Pending | Reconcile one month of market activity. |
+
+## M05.03 verification · 2026-12-20
+
+- Base `d7767b7`, branch `feat/M05-03-physical-freight`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed 2,661 core and 2,839 full checks. All five original hashes matched. Smoke checks validated 3 fixture, 23 ship, 8 commodity and 8 recipe definitions.
+- [104 freight checks](tests/sim/test_freight.gd) cover competing shipments, arrival order, duplicate requests, cancellation, committed battle loss, budgeted resupply, time stepping and conservation. Each [example](tests/freight_example.gd) accounted for 154 fuel and 108,000 CR across both ports and the participating courier. Delivery left 15 fuel available at a 39 CR reference price. Cancellation or loss left none available at 120 CR.
+- Review the [cancellation, loss and clock assumptions](docs/physical-freight.md#assumptions-for-review) before M05.04. Freight stays in memory outside the voyage. The trade screen, safe route and M05 month-long verification remain pending.
 
 ## M05.02 verification · 2026-12-20
 

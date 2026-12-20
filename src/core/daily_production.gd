@@ -67,7 +67,7 @@ func storage_held(key: String) -> int:
 ## Whole batches only. Every constraint is checked before locking any resource.
 ## Stable facility IDs break ties when sites compete for the same stock.
 @warning_ignore("integer_division")
-func reserve(rows: Dictionary, cash_cr: int, minute: int) -> Dictionary:
+func reserve(rows: Dictionary, cash_cr: int, minute: int, inbound: Dictionary = {}) -> Dictionary:
 	var inputs := {}
 	var outputs := {}
 	var extraction := {}
@@ -77,7 +77,7 @@ func reserve(rows: Dictionary, cash_cr: int, minute: int) -> Dictionary:
 		var facility: Dictionary = _facilities[id].limits
 		var recipe: Dictionary = _facilities[id].recipe
 		var key: String = recipe.output_id
-		var space: int = MAX_STOCK - rows[key].on_hand - outputs.get(key, 0)
+		var space: int = MAX_STOCK - rows[key].on_hand - outputs.get(key, 0) - inbound.get(key, 0)
 		var limits := {
 			"site": facility.capacity if facility.suitable else 0,
 			"workers": facility.workers / recipe.workers,

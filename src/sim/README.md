@@ -2,4 +2,6 @@
 
 The [seeded generator](../../docs/galaxy-generation.md) uses independent streams and bounded placement. The [starter scenario](../../docs/starter-scenario.md) builds an isolated world and checks the opening market before returning it.
 
-Domain services will validate commands against core state and publish committed events. Keep these services executable without a window or any UI scene. Views and AI should receive only information available to their observer.
+The [freight service](../../docs/physical-freight.md) schedules physical shipments between registered markets and tracks courier stores, losses and settlement.
+
+Domain services validate commands against core state and publish committed events. Keep these services executable without a window or any UI scene. Views and AI should receive only information available to their observer.

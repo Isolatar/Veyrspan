@@ -4,6 +4,8 @@ extends RefCounted
 
 const RESERVED := "production_reserved"
 const SETTLED := "production_settled"
+const BOOKED := "freight_booked"
+const RELEASED := "freight_released"
 const TRADE := "trade"
 
 var _opening := {}
@@ -24,7 +26,9 @@ func entries() -> Array:
 	return _entries.duplicate(true)
 
 
-func reconcile(rows: Dictionary, cash_cr: int, tariffs_cr: int, paid_cr: int, deposits: Dictionary) -> Dictionary:
+func reconcile(rows: Dictionary, cash_cr: int, tariffs_cr: int, paid_cr: int, deposits: Dictionary,
+		inbound: Dictionary = {}) -> Dictionary:
+	var booked := {}
 	var stock := {}
 	for key in _opening.stock:
 		stock[key] = {"opening": _opening.stock[key].on_hand, "produced": 0, "inputs": 0,
@@ -54,7 +58,13 @@ func reconcile(rows: Dictionary, cash_cr: int, tariffs_cr: int, paid_cr: int, de
 					extracted[key] = extracted.get(key, 0) + data.extraction[key]
 				expected_paid += data.cost_cr
 				expected_cash -= data.cost_cr
+			BOOKED:
+				booked[data.shipment_id] = data.order
+			RELEASED:
+				booked.erase(data.shipment_id)
 			TRADE:
+				if data.get("delivery_id", "") != "":
+					booked.erase(data.delivery_id)
 				var line: Dictionary = stock[data.commodity_id]
 				if data.to_trader:
 					line.exports += data.quantity
@@ -63,7 +73,7 @@ func reconcile(rows: Dictionary, cash_cr: int, tariffs_cr: int, paid_cr: int, de
 				trader_change += data.trader_change_cr
 				expected_cash += data.market_change_cr
 				expected_tax += data.tariff_cr
-	var balanced := expected_cash == cash_cr and expected_tax == tariffs_cr and expected_paid == paid_cr
+	var balanced := booked == inbound and expected_cash == cash_cr and expected_tax == tariffs_cr and expected_paid == paid_cr
 	for key in stock:
 		var row: Dictionary = stock[key]
 		row.closing = rows[key].on_hand
