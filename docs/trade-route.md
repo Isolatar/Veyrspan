@@ -31,7 +31,7 @@ Choose **Trade route** from the main menu. You start docked at Hearth with the K
 
 The [session](../src/sim/trade_route.gd) takes the opening identity, stores and safe neighbour from the validated starter. It uses the existing markets, travel calculations and upkeep. A confirmed uninterrupted flight resolves in one action. The [screen](../src/ui/trade/exchange.gd) reads a detached local view and submits orders against session and market revisions. Expired confirmations refresh without spending.
 
-The stock pairs, two protected units per commodity, 30-unit targets, 100,000 CR tills, tariffs and opening bulletins are practice assumptions. These markets do not run daily production, freight AI or contracts. No voyage or save schema changes. The M05 month-long reconciliation gate remains separate.
+The stock pairs, two protected units per commodity, 30-unit targets, 100,000 CR tills, tariffs and opening bulletins are practice assumptions. These markets do not run daily production, freight AI or contracts. No voyage or save schema changes. The [M05 gate](economy-gate.md) reconciles a separate two-port scenario over 30 days.
 
 Run [the project checks](../README.md#headless-checks) for the [simulation](../tests/sim/test_trade_route.gd) and [keyboard and mouse tests](../tests/ui/test_exchange.gd). For a visual check, repeat the first run at 1280 × 720. Try zero, fractional quantities and 16 units at departure. Confirm that the ticket blocks all three. Leave, verify that a previous voyage can resume and reopen practice to check the reset.
 
