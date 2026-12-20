@@ -9,6 +9,8 @@ components. Body IDs share the instance namespace and resolve within the
 galaxy. The application and views never receive the underlying component
 tables. `galaxy()` returns a detached copy for trusted domain inspection.
 
+The [field exercise](../../docs/expedition.md) attaches [field sites](field_sites.gd) during setup. Read `field_view(actor)` for private observations and use `preview_field` before submitting through the world command boundary. Only trusted tests inspect other actors. The exercise is excluded from campaign saves.
+
 ## Trusted setup
 
 - Each world owns a registry shared by all entity kinds. Treat IDs as opaque

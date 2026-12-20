@@ -115,7 +115,7 @@ func _bind(actor: String, terms: Dictionary, binding: Dictionary) -> String:
 				return "target_unavailable"
 			binding.cursor = _world.battle_count()
 		"base:survey_site":
-			if _world.frontier_status(actor, fleet, target) != "unknown":
+			if _world.survey_status(actor, fleet, target) != "unknown":
 				return "site_unavailable"
 		"base:recover_wreck":
 			var yard := _world.yard_view(actor)
@@ -153,7 +153,7 @@ func sync() -> void:
 					_minute = now
 					_battles(need)
 			"base:survey_site":
-				if now <= need.terms.deadline_min and _world.frontier_status(need.claimant_id,
+				if now <= need.terms.deadline_min and _world.survey_status(need.claimant_id,
 						need.binding.fleet_id, need.terms.target_id) == "surveyed":
 					_minute = now
 					_credit(need, "survey:" + need.terms.target_id, 1)

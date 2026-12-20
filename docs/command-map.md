@@ -4,6 +4,8 @@
 
 Press **K** or choose **Contracts** to [practise a delivery or escort](contract-execution.md). The board holds the voyage clock. **Esc** cancels an abandonment confirmation or returns to the map.
 
+Press **E** or choose **Explore** to [survey three contacts and compare recovery choices](expedition.md). The expedition uses its own clock, ships and cargo. **Esc** cancels an order confirmation or returns to your route.
+
 ## First trip
 
 1. Choose **New voyage** or press **Enter** on first launch. You start paused at Hearth Port with 60 fuel. The amber line to Pale Orchard is a free preview. Its 5 LY take five campaign hours and cost 15 fuel.

@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Field := preload("res://src/core/field_sites.gd")
 const Recovery := preload("res://src/core/defeat_recovery.gd")
 const Reputation := preload("res://src/core/player_reputation.gd")
 const Progression := preload("res://src/core/player_progression.gd")
@@ -40,6 +41,7 @@ var _galaxy := {}
 # Derived from the starter hull. No mutable refits exist in schemas 1–8.
 var _ship_fits := {}
 var _yard: Yard
+var _field: Field
 var _revision := 0
 var _committed_ids: Dictionary[String, bool] = {}
 var _entities: Dictionary[String, Dictionary] = {}
@@ -146,7 +148,7 @@ func fleet_members(fleet_id: String) -> Array[String]:
 ## The trusted scenario provides the local market before the world is sealed.
 func configure_yard(config: Dictionary, hull_ids: Dictionary, registry: Registry,
 		fresh: bool, legacy_battles: int, intake: bool, pre_salvage: int) -> bool:
-	if _setup_complete or _yard != null or not _is_kind(config.station_id, Kind.HOLDING):
+	if _setup_complete or _yard != null or _field != null or not _is_kind(config.station_id, Kind.HOLDING):
 		return false
 	var profiles := {}
 	var fits := {}
@@ -270,7 +272,11 @@ func _yard_move(command_id: String, kind: String, payload: Dictionary, actor: St
 		if not error.is_empty():
 			return {"error_code": error}
 		change = _yard.settle(command_id, kind, payload, battle_count)
-	# Trade and salvage share the same title and membership transaction.
+	return _transfer_ship(kind, change)
+
+
+## Trade, yard salvage and field recovery use one title and roster update.
+func _transfer_ship(kind: String, change: Dictionary) -> Dictionary:
 	var affected := [change.ship_id]
 	if change.from_id != "":
 		_ships_by_fleet[change.from_id].erase(change.ship_id)
@@ -291,7 +297,7 @@ func finish_setup(components: Dictionary = {}, catalogue: Registry = null,
 	if _setup_complete:
 		return false
 	if not components.is_empty():
-		if catalogue == null or _yard != null or not Recovery.PRESETS.has(preset):
+		if catalogue == null or _yard != null or _field != null or not Recovery.PRESETS.has(preset):
 			return false
 		var fit := catalogue.default_fit(components.player.hull_id)
 		if not fit.error_code.is_empty():
@@ -614,6 +620,10 @@ func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dic
 				return Command.rejected(_revision, error)
 			event = {"type": "skill_learned", "entity_ids": [actor_id],
 					"payload": {"command_id": request.id, "skill_id": request.payload.skill_id}}
+		_ when request.type in Field.ACTIONS:
+			event = _field_action(actor_id, request)
+			if event.has("error_code"):
+				return Command.rejected(_revision, event.error_code)
 		_ when request.type in Yard.ACTIONS:
 			if _clock.is_advancing():
 				return Command.rejected(_revision, "not_at_boundary")
@@ -1061,7 +1071,7 @@ func draw_random(stream_name: String) -> int:
 
 
 func can_save() -> bool:
-	return _setup_complete and not _clock.is_advancing() and _encounters.is_empty()
+	return _setup_complete and _field == null and not _clock.is_advancing() and _encounters.is_empty()
 
 
 ## The codec only receives detached data. Never persist indexes or scene objects.
@@ -1075,6 +1085,8 @@ func _canonical_state() -> Dictionary:
 		"committed_ids": _committed_ids, "entities": _entities, "next_id": _next_id,
 		"clock": _clock.snapshot(), "random": _random.snapshot(),
 	}
+	if _field != null:
+		state.field_digest = _field.digest()
 	if _yard != null:
 		state.yard = _yard.snapshot()
 	if not _battles.is_empty():
@@ -1364,3 +1376,72 @@ func committed_strip(actor: String, index: int) -> Dictionary:
 		return {}
 	var move: Dictionary = _yard.moves[index]
 	return move.duplicate(true) if move.type == Yard.Salvage.STRIP else {}
+
+
+## Trusted in-memory exploration scenario. Field inventory has no save schema.
+func configure_field(sites: Dictionary, teams: Dictionary, fits: Dictionary) -> bool:
+	if _setup_complete or _field != null or _yard != null:
+		return false
+	for fleet in teams:
+		if (not _is_kind(fleet, Kind.FLEET) or not _is_kind(teams[fleet].ship_id, Kind.SHIP)
+				or _entities[teams[fleet].ship_id].fleet_id != fleet):
+			return false
+	for site in sites.values():
+		if site.has("ship_id") and (not _is_kind(site.ship_id, Kind.SHIP) or not fits.has(site.ship_id)):
+			return false
+	_ship_fits = fits.duplicate(true)
+	for site in sites.values():
+		if site.has("ship_id"):
+			_condition[site.ship_id] = {"hull": 0}
+	_field = Field.new(sites, teams)
+	return true
+
+
+func field_view(actor: String) -> Dictionary:
+	if _field == null:
+		return {}
+	var data := _field.view(actor, now_min(), _entities)
+	if not data.is_empty():
+		data.revision = _revision
+		for team in data.teams.values():
+			if team.tow_id != "":
+				team.tow_hp = _condition[team.tow_id].hull
+	_freeze(data)
+	return data
+
+
+func survey_status(actor: String, fleet: String, id: String) -> String:
+	if _field != null:
+		return _field.status(actor, fleet, id, _entities)
+	return frontier_status(actor, fleet, id)
+
+
+func preview_field(actor: String, kind: String, payload: Dictionary) -> Dictionary:
+	if _field == null:
+		return {"error_code": "unavailable"}
+	var plan := _field.quote(actor, kind, payload, now_min(), _entities, _condition)
+	_freeze(plan)
+	return plan
+
+
+func _field_action(actor: String, request: Dictionary) -> Dictionary:
+	var plan := preview_field(actor, request.type, request.payload)
+	if plan.error_code != "":
+		return plan
+	var clock := _clock.snapshot()
+	var finish: int = now_min() + plan.minutes
+	if (_clock.is_advancing() or clock.paused or clock.target_min != now_min() or not _encounters.is_empty()
+			or (not clock.queue.is_empty() and clock.queue.back().tick <= finish)):
+		return {"error_code": "clock_busy"}
+	_clock.advance(plan.minutes, Clock.DEFAULT_BUDGET, Callable(), _progress)
+	var stripped := _field.settle(actor, request.type, request.payload, plan, finish)
+	if stripped != "":
+		_ship_fits[stripped] = {}
+	var fleet: String = request.payload.fleet_id
+	var affected := [fleet, request.payload.site_id]
+	if request.type == Field.TOW:
+		_condition[plan.ship_id] = {"hull": plan.hull_hp, "status": "recovered"}
+		_transfer_ship(request.type, {"ship_id": plan.ship_id, "legal_owner_id": actor,
+				"from_id": "", "to_id": fleet})
+		affected.append(plan.ship_id)
+	return {"type": request.type, "entity_ids": affected, "payload": plan}

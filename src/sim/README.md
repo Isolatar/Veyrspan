@@ -8,4 +8,6 @@ The [contract needs adapter](contract_needs.gd) gathers shortage, convoy, threat
 
 The [contract service](contract_service.gd) verifies outcomes and [settles fees](../../docs/contract-execution.md). Call `sync()` at each event and deadline before reassessing needs. [Hearth practice](hearth_contracts.gd) owns its world and freight clock.
 
+The [expedition](expedition.gd) places local teams, sensor contacts and a one-turn competitor. Use [field observations](../../docs/expedition.md) from the assigned crew for survey evidence.
+
 Domain services validate commands against core state and publish committed events. Keep these services executable without a window or any UI scene. Views and AI should receive only information available to their observer.

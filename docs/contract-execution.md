@@ -38,7 +38,7 @@ godot --headless --no-header --path . --script res://tests/contract_execution_ex
 
 ## Review boundary
 
-Fees and deadlines come from the [provisional catalogue](../content/base/contracts.json). The [Hearth exercise](../src/sim/hearth_contracts.gd) supplies the threat flag. Hunt, survey and recovery use [headless fixtures](../tests/sim/test_contract_execution.gd). Review the frontier discovery and station deposit as interim evidence for those two objectives. Detailed site surveys, contested salvage and boarding belong to later tasks.
+Fees and deadlines come from the [provisional catalogue](../content/base/contracts.json). The [Hearth exercise](../src/sim/hearth_contracts.gd) supplies the threat flag. Hunt, survey and recovery use [headless fixtures](../tests/sim/test_contract_execution.gd). Review the frontier discovery and station deposit as interim evidence for those two objectives. The [M07.03 expedition](expedition.md) adds a survey contract check against a local observation and a competing salvager. Boarding remains separate.
 
 The book lives in memory. No campaign persistence, spendable voyage commissions or save migration is included. The [opening escort requirement](design/README.md#differences-requiring-review) still needs verification in the integrated M07 loop.
 

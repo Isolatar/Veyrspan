@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M07.03 · Surveys and salvage
+
+- Added [Explore](docs/expedition.md) on the map (**E**). Survey the Silent relay, Hollow vessel and Drift freighter with separate practice teams.
+- Added private observations, survey contract evidence, cargo checks and a competing salvager. Towing preserves the freighter's identity and equipment.
+- Added 76 simulation checks, 15 input checks and a three-route report. The voyage and its save format are unchanged.
+
 ### M07.02 · Contract execution
 
 - Added [five contract scenarios](docs/contract-execution.md) that verify outcomes before paying a fee. Abandonment, expiry and failure release unused escrow.
