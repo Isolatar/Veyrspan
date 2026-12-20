@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 func _open() -> void:
 	var session: Results.Session = root.get_node("App").session
-	var sample := Results.cinder(session)
+	var sample := Results.cinder(session, OS.get_cmdline_user_args().has("--defeat"))
 	if sample.is_empty() or session.commit_battle(sample.result, "commit", 5).error_code != "":
 		quit(1)
 		return

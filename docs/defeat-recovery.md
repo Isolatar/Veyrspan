@@ -32,7 +32,7 @@ A committed result disabling the player's current voyage ship creates a pending 
 
 ## Campaign commands
 
-Pass a preset and optional Ironman flag when starting a [session](../src/app/campaign_session.gd). These controls are headless in this task. The character interface is a later step.
+Pass a preset and optional Ironman flag when starting a [session](../src/app/campaign_session.gd). Setup controls remain API-only. [Character → Standing](character.md#standing-and-recovery) shows the active preset and lets you review and accept a pending rescue.
 
 ```gdscript
 session.start_fixture("pilot_01", "standard", false)

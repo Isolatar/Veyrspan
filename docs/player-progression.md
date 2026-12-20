@@ -39,7 +39,7 @@ Keys are scoped by outcome type within the voyage. A battle counts once regardle
 
 The independent mercenary still starts with the Kestrel, 8,000 CR and no territory. Fleet tactics represents the proposed Warfare familiarity and costs no opening point. Seven further backgrounds from the Content Bible are recorded for future review. Only the mercenary is playable.
 
-The plan requests all six branches. The Content Bible proposes Warfare and Commerce for the prototype. This implementation models two nodes in each branch and defers which to display to the character interface review. All purchases cost one point. Each specialist requires the entry in its row.
+The plan requests all six branches. The Content Bible proposes Warfare and Commerce for the prototype. The [Character screen](character.md) shows both nodes in all six branches for review. All purchases cost one point. Each specialist requires the entry in its row.
 
 | Branch | Entry | Specialist |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ The plan requests all six branches. The Content Bible proposes Warfare and Comme
 
 [CampaignSession](../src/app/campaign_session.gd) exposes `player_progression()` for the active player. Pass a skill definition ID and the view's revision to `learn_skill(skill_id, revision)`. The world checks identity, revision, command uniqueness and a safe campaign boundary before spending. A successful purchase advances the revision and emits `skill_learned`. Ship ownership has no level requirement.
 
-The view reports a provisional 200 basis points per learned entry and 300 per specialist, capped at 500 (5%) per branch. These values have no effect on combat, prices or other systems yet. Skill spending is available through campaign commands and the example. Character UI is scheduled for M06.04.
+The view reports a provisional 200 basis points per learned entry and 300 per specialist, capped at 500 (5%) per branch. These values have no effect on combat, prices or other systems yet. Press **C** on the map to inspect prerequisites and confirm a purchase.
 
 ## Save compatibility
 

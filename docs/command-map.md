@@ -16,6 +16,7 @@
 | --- | --- |
 | Click a star, a station or open space | Preview a destination. Only an explicit order starts or replaces travel. |
 | Shift-click on Galaxy | Append a waypoint, up to 32 legs. A preview does not pause an active course. |
+| C / F1 | [Character / First flight](character.md). Both hold the clock. Esc cancels a confirmation or returns to the map. |
 | G / L | Galaxy / System. System requires a stopped fleet at a star or an active local order. |
 | Wheel / middle drag | Zoom about the pointer / pan the current map. |
 | F, Find or click Kestrel | Centre the map on the fleet. |

@@ -1,6 +1,8 @@
 extends Control
 ## Campaign shell. The scene owns selection, camera and playback rate only.
 
+const Character := preload("res://src/ui/character/character.gd")
+const Flight := preload("res://src/ui/character/first_flight.gd")
 const Report := preload("res://src/ui/battle/after_action.gd")
 const Session := preload("res://src/app/campaign_session.gd")
 const Atlas := preload("res://src/ui/campaign/atlas.gd")
@@ -15,6 +17,9 @@ const TEAL := Color("6eebd4")
 const GOLD := Color("ffca85")
 const SPEEDS := [1, 2, 4, 8]
 
+var _overlay: Control
+var _completed := false
+var _dismissed := false
 var _report: Report
 var session: Session
 var atlas := Atlas.new()
@@ -151,6 +156,8 @@ func _build() -> void:
 	_button("Menu", "Menu", 1200, 15, 64, _menu, "Esc   Return to title and keep this session")
 	_button("Galaxy", "Galaxy", 18, 83, 102, _switch.bind(false), "G   Hyperspace chart")
 	_button("System", "System", 126, 83, 102, _switch.bind(true), "L   Local map at a system")
+	_button("Character", "Character   C", 236, 83, 142, _open_character.bind("Skills"), "Skills, reputation and recovery")
+	_button("Guide", "First flight   F1", 386, 83, 148, _open_character.bind("Guide"), "Optional guided trade and resupply")
 	_button("Minus", "−", 812, 83, 36, atlas.zoom.bind(.8), "Zoom out")
 	_button("Plus", "+", 853, 83, 36, atlas.zoom.bind(1.25), "Zoom in")
 	_button("Focus", "Find", 894, 83, 54, atlas.focus_fleet, "F   Centre on fleet")
@@ -416,6 +423,14 @@ func _refresh() -> void:
 				"Live" if report.live else "Last seen %dm ago" % report.age_min, 100 * report.confidence]
 	if not nav.warnings.is_empty():
 		hint = ", ".join(nav.warnings).capitalize()
+	elif nav.now_min == 0 and not _dismissed and atlas.selected == "vs_06":
+		hint = "New captain? Choose First flight to practise trading and refuelling, or set your own course."
+	var recovery := session.player_recovery()
+	if recovery.pending:
+		_labels.State.text = "Disabled"
+		_labels.Warning.text = "Rescue available"
+		_set_action("Review rescue", "review_rescue")
+		hint = "Your flagship is disabled. Review rescue to resume travel."
 	_labels.Notice.text = hint if _notice.is_empty() else _notice
 	atlas.view = _data
 	atlas.queue_redraw()
@@ -443,7 +458,9 @@ func _order(kind: String, fields: Dictionary) -> void:
 
 
 func _commit() -> void:
-	if not _action.is_empty():
+	if _action == "review_rescue":
+		_open_character("Standing")
+	elif not _action.is_empty():
 		_order(_action, _fields)
 
 
@@ -464,7 +481,7 @@ func _speed(index: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if _report != null or _data.get("paused", true) or _confirm.visible:
+	if _overlay != null or _report != null or _data.get("paused", true) or _confirm.visible:
 		return
 	_elapsed += delta * SPEEDS[_rate] * (1 if _data.local.get("arrival_min", -1) >= 0 else 6)
 	if _elapsed < 1.0:
@@ -505,9 +522,11 @@ func _menu() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _report != null or not event is InputEventKey or not event.pressed or event.echo or _confirm.visible:
+	if _overlay != null or _report != null or not event is InputEventKey or not event.pressed or event.echo or _confirm.visible:
 		return
 	match event.keycode:
+		KEY_C: _open_character("Skills")
+		KEY_F1: _open_character("Guide")
 		KEY_SPACE: _toggle_pause()
 		KEY_1, KEY_2, KEY_3, KEY_4: _speed(event.keycode - KEY_1)
 		KEY_G: _switch(false)
@@ -524,12 +543,64 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func _replace_overlay(next: Control) -> void:
+	if _overlay != null:
+		_overlay.hide()
+		_overlay.queue_free()
+	_overlay = next
+	for button in _buttons.values():
+		button.focus_mode = FOCUS_NONE if next != null else FOCUS_ALL
+	if next != null:
+		add_child(next)
+	else:
+		_refresh()
+		_buttons.Character.grab_focus()
+
+
+func _open_character(tab: String) -> void:
+	_dismissed = true
+	var character := Character.new()
+	character.name = "Captain"
+	character.closed.connect(_replace_overlay.bind(null))
+	character.practice_requested.connect(_practice)
+	character.preview_cinder.connect(_cinder)
+	_replace_overlay(character)
+	character.present(session, tab, _completed)
+
+
+func _practice() -> void:
+	var flight := Flight.new()
+	flight.name = "FirstFlight"
+	flight.finished.connect(_finish_practice)
+	_replace_overlay(flight)
+
+
+func _finish_practice(completed: bool) -> void:
+	_completed = completed
+	if completed:
+		_open_character("Guide")
+	else:
+		_replace_overlay(null)
+
+
+func _cinder() -> void:
+	_replace_overlay(null)
+	for star in _data.stars:
+		if star.id == "vs_08":
+			_switch(false)
+			_pick(star.position_mly, star.id, false)
+			_buttons.Action.grab_focus()
+			return
+
+
 func _show_report() -> void:
 	if _report != null:
 		return
 	var data := session.take_report()
 	if data.is_empty():
 		return
+	if _overlay != null:
+		_replace_overlay(null)
 	_elapsed = 0
 	_refresh()
 	_report = Report.new()
