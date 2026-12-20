@@ -6,4 +6,6 @@ The [freight service](../../docs/physical-freight.md) schedules physical shipmen
 
 The [contract needs adapter](contract_needs.gd) gathers shortage, convoy, threat, site and wreck observations for one [funded offer assessment](../../docs/contracts.md).
 
+The [contract service](contract_service.gd) verifies outcomes and [settles fees](../../docs/contract-execution.md). Call `sync()` at each event and deadline before reassessing needs. [Hearth practice](hearth_contracts.gd) owns its world and freight clock.
+
 Domain services validate commands against core state and publish committed events. Keep these services executable without a window or any UI scene. Views and AI should receive only information available to their observer.

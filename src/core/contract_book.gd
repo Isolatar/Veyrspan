@@ -1,5 +1,5 @@
 extends RefCounted
-## One campaign's sponsor budgets and unclaimed offers. Only the scheduler
+## One campaign's sponsor budgets, assignments and escrow. Only the scheduler
 ## assesses needs. A sponsor can withdraw an offer but cannot set its price.
 
 const Market := preload("res://src/core/commodity_market.gd")
@@ -7,6 +7,9 @@ const Registry := Market.Registry
 const Command := Market.Command
 const Clock := preload("res://src/core/campaign_clock.gd")
 const CATALOGUE := "res://content/base/contracts.json"
+const ACCEPT := "accept_contract"
+const ABANDON := "abandon_contract"
+const ACTIVE := ["accepted", "in_progress"]
 const CANCEL := "cancel_offer"
 const FIELDS := ["sponsor_id", "template_id", "target_id", "subject_id", "quantity", "inbound", "until_min"]
 
@@ -18,6 +21,9 @@ var _committed := {}
 var _serial := 0
 var _revision := 0
 var _minute := 0
+var _contracts := {}
+var _commissions := {}
+var _consumed := {}
 
 
 ## Finite scenario appropriations, separate from the market's goods purchases.
@@ -116,11 +122,11 @@ func assess(rows: Array, minute: int, expected_revision: int) -> String:
 	# allocating scarce funds in canonical need-key order.
 	for key in _needs.keys():
 		var need: Dictionary = _needs[key]
-		if need.state == "open" and minute >= need.terms.deadline_min:
+		if (need.state == "open" or need.state in ACTIVE) and minute >= need.terms.deadline_min:
 			_close(need, "expired", "deadline")
 			changed = true
 		if not current.has(key):
-			if need.state == "open":
+			if need.state == "open" or need.state in ACTIVE:
 				_close(need, "cancelled", "need_resolved")
 			_needs.erase(key)
 			changed = true
@@ -166,54 +172,129 @@ func _fund(need: Dictionary) -> bool:
 			"sponsor_id": fact.sponsor_id, "target_id": fact.target_id, "subject_id": fact.subject_id,
 			"objective": template.objective, "opened_min": _minute, "deadline_min": _minute + duration,
 			"quantity": 0, "fee_cr": template.fee_cr, "escrow_cr": 0}
+	_contracts[need.terms.id] = need
 	_resize(need, quantity, "published")
 	return true
 
 
 func _resize(need: Dictionary, quantity: int, reason: String, command_id := "") -> void:
 	var terms: Dictionary = need.terms
-	var reserve: int = quantity * terms.fee_cr if need.state == "open" else 0
+	var reserve: int = 0 if need.state in ["paid", "cancelled", "expired", "failed"] else quantity * terms.fee_cr
 	var delta: int = reserve - terms.escrow_cr
 	var funds: Dictionary = _accounts[terms.sponsor_id]
-	funds.available_cr -= delta
+	if need.state != "paid":
+		funds.available_cr -= delta
 	funds.escrow_cr += delta
 	terms.quantity = quantity
 	terms.escrow_cr += delta
-	_journal.append({"contract_id": terms.id, "command_id": command_id, "sponsor_id": terms.sponsor_id,
+	_journal.append({"contract_id": terms.id, "claimant_id": need.get("claimant_id", ""),
+			"progress": need.get("progress", 0), "paid_cr": need.get("paid_cr", 0), "command_id": command_id, "sponsor_id": terms.sponsor_id,
 			"template_id": terms.template_id, "deadline_min": terms.deadline_min,
 			"target_id": terms.target_id, "subject_id": terms.subject_id, "minute": _minute, "state": need.state,
 			"reason": reason, "quantity": quantity, "escrow_delta_cr": delta, "available_cr": funds.available_cr})
 
 
 func _close(need: Dictionary, state: String, reason: String, command_id := "") -> void:
+	if need.state in ACTIVE:
+		_commissions[need.claimant_id].pending_cr -= need.terms.escrow_cr
 	need.state = state
+	need.reason = reason
 	_resize(need, need.terms.quantity, reason, command_id)
 
 
-func submit(actor: String, request: Variant) -> Dictionary:
+## Separate commission balances. Never count a prospective payment as cash.
+func commissions(actor: String) -> Dictionary:
+	var view: Dictionary = _commissions.get(actor, {"available_cr": 0, "pending_cr": 0}).duplicate()
+	view.make_read_only()
+	return view
+
+
+func contract(actor: String, id: String) -> Dictionary:
+	var need: Dictionary = _contracts.get(id, {})
+	if need.is_empty() or actor.is_empty() or actor not in [need.terms.sponsor_id, need.get("claimant_id", "")]:
+		return {}
+	var view: Dictionary = need.terms.duplicate()
+	view.merge({"state": need.state, "claimant_id": need.get("claimant_id", ""),
+			"progress": need.get("progress", 0), "paid_cr": need.get("paid_cr", 0), "reason": need.get("reason", "")})
+	view.make_read_only()
+	return view
+
+
+func _check(actor: String, request: Variant) -> String:
 	var issue := Command.validate_envelope(request)
 	if issue != "":
-		return Command.rejected(_revision, issue)
-	if request.actor_id != actor or not _accounts.has(actor):
-		return Command.rejected(_revision, "unauthorised")
+		return issue
+	if request.actor_id != actor:
+		return "unauthorised"
 	if _committed.has(request.id):
-		return Command.rejected(_revision, "duplicate_command")
+		return "duplicate_command"
 	if request.expected_revision != _revision:
-		return Command.rejected(_revision, "stale_revision")
-	if request.type != CANCEL:
-		return Command.rejected(_revision, "unknown_command")
+		return "stale_revision"
+	if request.type not in [ACCEPT, ABANDON, CANCEL]:
+		return "unknown_command"
 	var payload: Dictionary = request.payload
-	if payload.size() != 2 or not payload.get("contract_id") is String or not payload.get("expected_min") is int:
-		return Command.rejected(_revision, "invalid_payload")
-	if payload.expected_min != _minute:
-		return Command.rejected(_revision, "stale_time")
-	for need: Dictionary in _needs.values():
-		if need.state != "open" or need.terms.id != payload.contract_id:
-			continue
+	var accepting: bool = request.type == ACCEPT
+	if (payload.size() != (3 if accepting else 2) or not payload.get("contract_id") is String
+			or not payload.get("expected_min") is int or (accepting and not payload.get("fleet_id") is String)):
+		return "invalid_payload"
+	return "" if payload.expected_min == _minute else "stale_time"
+
+
+func _receipt(id: String) -> Dictionary:
+	_committed[id] = true
+	_revision += 1
+	return Command.accepted(_revision, _journal.back().duplicate())
+
+
+func submit(actor: String, request: Variant) -> Dictionary:
+	var issue := _check(actor, request)
+	if issue != "":
+		return Command.rejected(_revision, issue)
+	var need: Dictionary = _contracts.get(request.payload.contract_id, {})
+	if request.type == ABANDON:
+		if need.get("state") not in ACTIVE:
+			return Command.rejected(_revision, "not_active")
+		if need.claimant_id != actor:
+			return Command.rejected(_revision, "unauthorised")
+		_close(need, "cancelled", "abandoned", request.id)
+	elif request.type == CANCEL:
+		if need.get("state") != "open":
+			return Command.rejected(_revision, "not_open")
 		if need.terms.sponsor_id != actor:
 			return Command.rejected(_revision, "unauthorised")
 		_close(need, "cancelled", "sponsor_withdrawal", request.id)
-		_committed[request.id] = true
-		_revision += 1
-		return Command.accepted(_revision, _journal.back().duplicate())
-	return Command.rejected(_revision, "not_open")
+	else:
+		return Command.rejected(_revision, "unknown_command")
+	return _receipt(request.id)
+
+
+## Only the simulation can bind a live fleet to an offer and post evidence.
+func _assign(need: Dictionary, request: Dictionary, binding: Dictionary) -> Dictionary:
+	var actor: String = request.actor_id
+	if not _commissions.has(actor):
+		_commissions[actor] = {"available_cr": 0, "pending_cr": 0}
+	_commissions[actor].pending_cr += need.terms.escrow_cr
+	need.claimant_id = actor
+	need.binding = binding
+	need.progress = 0
+	need.state = "accepted"
+	_resize(need, need.terms.quantity, "assigned", request.id)
+	return _receipt(request.id)
+
+
+func _credit(need: Dictionary, evidence_id: String, units: int) -> void:
+	if need.state not in ACTIVE or units <= 0 or _consumed.has(evidence_id):
+		return
+	_consumed[evidence_id] = need.terms.id
+	need.progress = mini(need.terms.quantity, need.progress + units)
+	need.state = "in_progress"
+	_resize(need, need.terms.quantity, "verified", evidence_id)
+	if need.progress == need.terms.quantity:
+		need.state = "completed"
+		_resize(need, need.terms.quantity, "objective_met", evidence_id)
+		need.paid_cr = need.terms.escrow_cr
+		var wallet: Dictionary = _commissions[need.claimant_id]
+		wallet.pending_cr -= need.paid_cr
+		wallet.available_cr += need.paid_cr
+		_close(need, "paid", "fee_paid", evidence_id)
+	_revision += 1

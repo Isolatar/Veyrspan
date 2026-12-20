@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M07.02 · Contract execution
+
+- Added [five contract scenarios](docs/contract-execution.md) that verify outcomes before paying a fee. Abandonment, expiry and failure release unused escrow.
+- Added **Contracts** on the voyage map (**K**). Practise a delivery or escort from Hearth to Pale Orchard with a separate wallet. The save format is unchanged.
+- Added 60 simulation checks, ten input checks and a repeatable settlement report with optional JSON output.
+
 ### M07.01 · Funded contract offers
 
 - Added [five contract templates and a need registry](docs/contracts.md). Sponsors reserve the reward before publication. Expiry, withdrawal and independent resolution release unused funds.

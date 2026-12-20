@@ -2,6 +2,7 @@ shader_type canvas_item;
 
 // The two port markers are drawn at the same coordinates by the chart control.
 uniform bool outbound = true;
+uniform float chart_aspect = 1.53846154;
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(37.21, 81.63))) * 18276.39);
 }
@@ -25,14 +26,15 @@ vec3 planet(vec3 sky, vec2 p, vec3 ocean, vec3 land) {
 	return mix(lit, sky, smoothstep(.97,1.,r));
 }
 void fragment() {
-	vec2 p = UV * vec2(240.,156.);
+	vec2 span = vec2(chart_aspect * 156.,156.);
+	vec2 p = UV * span;
 	float v = noise(UV * 3.) + .32 * noise(UV * 10.);
 	float star = step(.978,hash(floor(p/4.))) * (1.-smoothstep(.05,.26,length(fract(p/4.)-.5)));
 	vec3 sky = vec3(.023,.054,.099) + vec3(.032,.105,.16)*v*v + star*.56;
 	vec3 blue = vec3(.05,.43,.79);
 	vec3 jade = vec3(.05,.53,.42);
 	vec3 gold = vec3(.97,.69,.36);
-	sky = planet(sky, (p-vec2(46.,52.))/27., outbound ? blue : jade, outbound ? jade : gold);
-	sky = planet(sky, (p-vec2(192.,99.))/18., outbound ? jade : blue, outbound ? gold : jade);
+	sky = planet(sky, (p-span*vec2(46./240.,52./156.))/27., outbound ? blue : jade, outbound ? jade : gold);
+	sky = planet(sky, (p-span*vec2(192./240.,99./156.))/18., outbound ? jade : blue, outbound ? gold : jade);
 	COLOR = vec4(sky,1.);
 }

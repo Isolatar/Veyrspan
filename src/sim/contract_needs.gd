@@ -44,8 +44,11 @@ func survey(sponsor: String, known_sites: Dictionary, site_id: String) -> void:
 		_add(sponsor, "base:survey_site", site_id)
 
 
-func wreck(world: World, sponsor: String, wreck_id: String, slot: String) -> void:
-	var salvage: Dictionary = world.yard_view(sponsor).get("salvage", {})
+func wreck(world: World, sponsor: String, wreck_id: String, slot: String, customer := "") -> void:
+	var yard := world.yard_view(sponsor if customer == "" else customer)
+	if not customer.is_empty() and (yard.is_empty() or world.entity(yard.service.station_id).controller_id != sponsor):
+		return
+	var salvage: Dictionary = yard.get("salvage", {})
 	var record: Dictionary = salvage.get("wrecks", {}).get(wreck_id, {})
 	if record.get("claim") == "" and record.lots.has(slot):
 		_add(sponsor, "base:recover_wreck", wreck_id, record.lots[slot].definition_id, 1, 0, record.expires_min)
