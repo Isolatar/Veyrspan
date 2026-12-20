@@ -4,6 +4,8 @@ Reserve the `base:` namespace for immutable authored definitions. Keep IDs stabl
 
 [commodities.json](commodities.json) contains the eight [M05.01 commodity definitions](../../docs/commodity-markets.md) with provisional base prices and half-spreads. The smoke check validates and exports the catalogue.
 
+[production.json](production.json) defines eight [daily batches](../../docs/daily-economy.md) from Content Bible §07. Input and output IDs reference the commodity catalogue. Worker requirements and operating costs are provisional.
+
 [starter.json](starter.json) is the M02.01 test scenario. It uses the [scenario loader](../../docs/starter-scenario.md) and ships as data in the smoke export.
 
 ## Asset provenance

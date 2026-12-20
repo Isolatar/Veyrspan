@@ -5,12 +5,14 @@ extends RefCounted
 const Registry := preload("res://src/content/content_registry.gd")
 const Command := preload("res://src/core/command.gd")
 const Prices := preload("res://src/core/market_prices.gd")
+const Production := preload("res://src/core/daily_production.gd")
+const Ledger := preload("res://src/core/market_ledger.gd")
 const CATALOGUE := "res://content/base/commodities.json"
 const BUY := "buy_commodity"
 const SELL := "sell_commodity"
-const MAX_STOCK := 1000000
+const MAX_STOCK := Production.MAX_STOCK
 const MAX_ORDER := 10000
-const MAX_CR := 9007199254740991
+const MAX_CR := Production.MAX_CR
 const LINE := ["on_hand", "reserved", "target", "legal"]
 const ORDER := ["market_id", "commodity_id", "quantity"]
 
@@ -23,6 +25,8 @@ var _tariffs_cr := 0
 var _updated_min := 0
 var _revision := 0
 var _committed := {}
+var _production: Production
+var _ledger := Ledger.new()
 
 
 static func _within(value: Variant, maximum: int) -> bool:
@@ -31,7 +35,7 @@ static func _within(value: Variant, maximum: int) -> bool:
 
 ## Trusted opening balances. Stage the complete local assortment before publishing it.
 func open(registry: Registry, market_id: String, site_id: String, stock: Dictionary,
-		cash_cr: int, tariff_bps: int, minute: int) -> String:
+		cash_cr: int, tariff_bps: int, minute: int, daily: Dictionary = {}, recipes: Registry = null) -> String:
 	if not _id.is_empty():
 		return "already_open"
 	if (not market_id.is_valid_ascii_identifier() or not site_id.is_valid_ascii_identifier()
@@ -54,6 +58,13 @@ func open(registry: Registry, market_id: String, site_id: String, stock: Diction
 				"on_hand": line.on_hand, "reserved": line.reserved, "target": line.target, "legal": line.legal}
 	if staged.size() != stock.size():
 		return "invalid_commodity"
+	if not daily.is_empty():
+		var production := Production.new()
+		var issue := production.configure(recipes, daily, staged, minute)
+		if issue != "":
+			return issue
+		_production = production
+	_ledger.open(staged, cash_cr, _production.deposits if _production != null else {})
 	_rows = staged
 	_id = market_id
 	_site_id = site_id
@@ -61,6 +72,11 @@ func open(registry: Registry, market_id: String, site_id: String, stock: Diction
 	_tariff_bps = tariff_bps
 	_updated_min = minute
 	return ""
+
+
+func _free_storage(key: String) -> int:
+	var held := _production.storage_held(key) if _production != null else 0
+	return MAX_STOCK - _rows[key].on_hand - held
 
 
 func _access(actor: String, account: Dictionary) -> String:
@@ -84,7 +100,7 @@ func local_view(actor: String, account: Dictionary) -> Dictionary:
 		offer.price_cr = Prices.reference_price(row.base_price_cr, row.target, available)
 		if row.legal and available > 0:
 			offer.ask_cr = Prices.order(row, true, 1, _tariff_bps).total_cr
-		if row.legal and row.on_hand < MAX_STOCK:
+		if row.legal and _free_storage(key) > 0:
 			offer.bid_cr = Prices.order(row, false, 1, _tariff_bps).total_cr
 		offer.make_read_only()
 		offers[key] = offer
@@ -151,7 +167,7 @@ func _prepare(actor: String, account: Dictionary, kind: String, payload: Diction
 	else:
 		if units > held:
 			return {"error_code": "insufficient_cargo"}
-		if units > MAX_STOCK - row.on_hand:
+		if units > _free_storage(key):
 			return {"error_code": "stock_full"}
 	var plan := Prices.order(row, buying, units, _tariff_bps)
 	var change: int = units if buying else -units
@@ -159,7 +175,7 @@ func _prepare(actor: String, account: Dictionary, kind: String, payload: Diction
 	var till: int = _cash_cr + plan.gross_cr if buying else _cash_cr - plan.gross_cr
 	if plan.credits_after_cr < 0:
 		return {"error_code": "insufficient_funds"}
-	if till < 0:
+	if till < (_production.held_cr() if _production != null else 0):
 		return {"error_code": "market_funds"}
 	if plan.credits_after_cr > MAX_CR or till > MAX_CR or plan.tariff_cr > MAX_CR - _tariffs_cr:
 		return {"error_code": "balance_limit"}
@@ -180,6 +196,8 @@ func submit(actor: String, account: Dictionary, request: Variant, minute: int) -
 		return Command.rejected(_revision, "stale_revision")
 	if minute < _updated_min:
 		return Command.rejected(_revision, "stale_time")
+	if _production != null and minute >= _production.due_min:
+		return Command.rejected(_revision, "settlement_due")
 	var plan := _prepare(actor, account, request.type, request.payload)
 	if plan.error_code != "":
 		return Command.rejected(_revision, plan.error_code)
@@ -195,12 +213,67 @@ func submit(actor: String, account: Dictionary, request: Variant, minute: int) -
 	account.cargo[plan.commodity_id] = plan.cargo_after
 	_committed[request.id] = true
 	_revision += 1
+	_ledger.record(Ledger.TRADE, _revision, minute, {"command_id": request.id, "actor_id": actor,
+			"commodity_id": plan.commodity_id, "quantity": plan.quantity, "to_trader": request.type == BUY,
+			"market_change_cr": plan.gross_cr if request.type == BUY else -plan.gross_cr,
+			"trader_change_cr": -plan.total_cr if request.type == BUY else plan.total_cr, "tariff_cr": plan.tariff_cr})
 	return Command.accepted(_revision, {"type": request.type, "command_id": request.id,
 			"entity_ids": [_id, actor], "minute": minute, "payload": plan})
 
 
+## Trusted scheduler only. A cycle begins with explicit holds and ends exactly
+## at the next 1,440-minute boundary. Trading between these steps is allowed.
+func reserve_day(minute: int, expected_revision: int) -> Dictionary:
+	return _advance_day(false, minute, expected_revision)
+
+
+func settle_day(minute: int, expected_revision: int) -> Dictionary:
+	return _advance_day(true, minute, expected_revision)
+
+
+func _advance_day(settle: bool, minute: int, expected_revision: int) -> Dictionary:
+	if _production == null:
+		return Command.rejected(_revision, "no_production")
+	if expected_revision != _revision:
+		return Command.rejected(_revision, "stale_revision")
+	if minute < _updated_min or minute > _production.due_min or (settle and minute != _production.due_min):
+		return Command.rejected(_revision, "invalid_time")
+	if settle and _production.pending.is_empty():
+		return Command.rejected(_revision, "no_reservation")
+	if not settle and not _production.pending.is_empty():
+		return Command.rejected(_revision, "already_reserved")
+	var kind := Ledger.SETTLED if settle else Ledger.RESERVED
+	var posting: Dictionary
+	if settle:
+		posting = _production.settle(_rows)
+		_cash_cr -= posting.cost_cr
+	else:
+		posting = _production.reserve(_rows, _cash_cr, minute)
+	_updated_min = minute
+	_revision += 1
+	_ledger.record(kind, _revision, minute, posting)
+	return Command.accepted(_revision, {"type": kind, "entity_ids": [_id], "minute": minute,
+			"payload": posting.duplicate(true)})
+
+
+## Trusted inspection only. Views never receive other parties' transactions.
+func ledger() -> Array:
+	return _ledger.entries()
+
+
+func reconcile() -> Dictionary:
+	if _id.is_empty():
+		return {"balanced": false, "error_code": "not_open"}
+	var paid := _production.paid_cr if _production != null else 0
+	var deposits := _production.deposits if _production != null else {}
+	return _ledger.reconcile(_rows, _cash_cr, _tariffs_cr, paid, deposits)
+
+
 ## Detached, trusted accounting inspection. Not a player view or a campaign save.
 func snapshot() -> Dictionary:
-	return {"market_id": _id, "site_id": _site_id, "revision": _revision, "updated_min": _updated_min,
+	var state := {"market_id": _id, "site_id": _site_id, "revision": _revision, "updated_min": _updated_min,
 			"stock": _rows.duplicate(true), "cash_cr": _cash_cr, "tariffs_cr": _tariffs_cr,
 			"tariff_bps": _tariff_bps, "commands": _committed.keys()}
+	if _production != null:
+		state.production = _production.snapshot()
+	return state

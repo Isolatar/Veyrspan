@@ -1,6 +1,6 @@
 # Development status
 
-**M05.01 is in review.** M04 merged at `901e8c8` in [PR #28](https://github.com/Isolatar/Veyrspan/pull/28). M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M05.02 is in review.** M05.01 merged at `df27374` in [PR #29](https://github.com/Isolatar/Veyrspan/pull/29). M04 merged at `901e8c8` in [PR #28](https://github.com/Isolatar/Veyrspan/pull/28). M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-07) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
 
@@ -8,11 +8,18 @@
 
 | Task | State | Scope |
 | --- | --- | --- |
-| M05.01 | In review | [Local commodity markets](docs/commodity-markets.md), stock, prices, spreads and tariffs. |
-| M05.02 | Pending M05.01 review | Daily production and consumption, reserved inputs, budgets and ledger. |
+| M05.01 | [Merged in PR #29](https://github.com/Isolatar/Veyrspan/pull/29) | [Local commodity markets](docs/commodity-markets.md), stock, prices, spreads and tariffs. |
+| M05.02 | In review | [Daily economy](docs/daily-economy.md), reserved inputs, budgets and transaction accounting. |
 | M05.03 | Pending M05.02 | Physical freight, delivery, cancellation and losses. |
 | M05.04 | Pending M05.03 | Trade UI and a safe route fixture. |
 | M05 gate | Pending | Reconcile one month of market activity. |
+
+## M05.02 verification · 2026-12-20
+
+- Base `df27374`, branch `feat/M05-02-daily-economy`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed 2,557 core and 2,735 full checks. All five original hashes matched. The smoke check validated 3 fixture, 23 ship, 8 commodity and 8 recipe definitions.
+- [100 new checks](tests/core/test_daily_production.gd) cover recipe validation, competing facilities, restricted funds and space, settlement order, shortages, deterministic replay and detection of unrecorded changes.
+- The [30-day local example](tests/economy_example.gd) reconciled 62 journal entries, 58,000 CR and eight commodity balances. Demand for 38 supplies went unmet while two units stayed reserved. Independent recalculation matched all 240 daily commodity balances and 30 cash balances.
+- Review [site assumptions](docs/daily-economy.md#accounting-and-limits) before M05.03. This example excludes shipments and leaves campaign saves unchanged. The complete M05 gate remains open.
 
 ## M05.01 verification · 2026-12-19
 
