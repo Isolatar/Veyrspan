@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### M06 · Progression and recovery verification
+
+- Added a [repeatable Cinder defeat and recovery test](docs/progression-gate.md) with nine save and load checkpoints across three difficulty presets. Each voyage must match an uninterrupted flight to Pale Orchard.
+- Added 75 checks to the core and full suites and a standalone report with optional JSON output. Gameplay and save formats are unchanged.
+
 ### M06.04 · Character and First flight
 
 - Press **C** on the voyage map for [skills, standing and rescue](docs/character.md). Review prerequisites, confirm permanent skill purchases and see the recovery quote after defeat.
