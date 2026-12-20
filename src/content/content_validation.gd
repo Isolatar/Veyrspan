@@ -8,6 +8,12 @@ const PROGRESSION_FIELDS := {
 	"background": ["display_name", "hull_id", "playable", "advantage", "starting_skill"],
 	"skill": ["display_name", "branch", "requires", "cost", "bonus_bps"],
 }
+const CONTRACT_FIELDS := ["display_name", "objective", "fee_cr", "duration_min"]
+const CONTRACT_OBJECTIVES := {
+	"base:deliver_shortage": "goods_received", "base:escort_convoy": "convoy_arrived",
+	"base:hunt_raider": "threat_removed", "base:survey_site": "survey_submitted",
+	"base:recover_wreck": "component_received",
+}
 const RECIPE_FIELDS := ["source", "inputs", "output_id", "output_units", "workers", "cost_cr"]
 const COMMODITY_FIELDS := ["display_name", "base_price_cr", "half_spread_bps"]
 const SHIP_COMMON := ["display_name", "assets", "prerequisites"]
@@ -90,14 +96,16 @@ func _validate_record(row: Dictionary, path: String) -> void:
 		return
 	row.schema = 1
 	var kind: Variant = row.get("kind")
-	if not kind is String or (kind not in ["commodity", "cargo_manifest", "production_recipe"] and not SHIP_FIELDS.has(kind)
-			and not PROGRESSION_FIELDS.has(kind)):
+	if not kind is String or (kind not in ["commodity", "cargo_manifest", "production_recipe", "contract_template"]
+			and not SHIP_FIELDS.has(kind) and not PROGRESSION_FIELDS.has(kind)):
 		_error(path + ".kind", "unknown_kind", "Unsupported definition kind.")
 		return
 	var priced: bool = kind == "commodity" and row.get("stage") is String and row.stage == "prototype"
 	var fields := FIELDS.duplicate()
 	if kind == "cargo_manifest":
 		fields.append("items")
+	elif kind == "contract_template":
+		fields.append_array(CONTRACT_FIELDS)
 	elif kind == "production_recipe":
 		fields.append_array(RECIPE_FIELDS)
 	elif PROGRESSION_FIELDS.has(kind):
@@ -116,7 +124,7 @@ func _validate_record(row: Dictionary, path: String) -> void:
 		var value: Variant = row.get(field)
 		if not value is String or _key_pattern.search(value) == null:
 			_error(path + "." + field, "invalid_key", "Expected a dotted localisation key.")
-	if priced or kind == "production_recipe" or SHIP_FIELDS.has(kind) or PROGRESSION_FIELDS.has(kind):
+	if priced or kind in ["production_recipe", "contract_template"] or SHIP_FIELDS.has(kind) or PROGRESSION_FIELDS.has(kind):
 		_validate_prototype(row, path)
 		return
 	if not row.get("stage") is String or row.stage != "fixture":
@@ -182,6 +190,13 @@ func _validate_prototype(row: Dictionary, path: String) -> void:
 	if (not row.get("display_name") is String or row.display_name.is_empty()
 			or row.display_name.strip_edges() != row.display_name):
 		_error(path + ".display_name", "invalid_name", "Expected a nonempty display name.")
+	if row.kind == "contract_template":
+		if (not _valid_id(row.get("id")) or not CONTRACT_OBJECTIVES.has(row.id)
+				or row.get("objective") != CONTRACT_OBJECTIVES[row.id]):
+			_error(path + ".objective", "invalid_objective", "Expected the supported objective for this template.")
+		_points(row, path, "fee_cr", 1, 1000000)
+		_points(row, path, "duration_min", 1, 525600)
+		return
 	if PROGRESSION_FIELDS.has(row.kind):
 		_validate_progression(row, path)
 		return

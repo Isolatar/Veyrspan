@@ -35,5 +35,5 @@ Close the report. Choose **Review rescue** and check the destination, hull, lost
 ## Review scope
 
 - The [map](command-map.md) owns the active overlay. The character view reads player projections and sends revision-checked commands. The guide reuses exchange confirmations. It adds no save fields, rewards, dependencies or new gameplay rules.
-- The opening uses Standard recovery. Other presets and Ironman are available through the session API. The guide directs players to **Fleet drill** and **Shipyard → Salvage** for separate practice. Funded contracts await M07.
+- The opening uses Standard recovery. Other presets and Ironman are available through the session API. The guide directs players to **Fleet drill** and **Shipyard → Salvage** for separate practice. The [M07.01 offer example](contracts.md) runs separately from the voyage.
 - Codex drew the badge and branch symbols for Veyrspan in [GDScript](../src/ui/character/insignia.gd). These original project graphics use no external assets and require no third-party attribution. The screen reuses the project's Kestrel and star field.

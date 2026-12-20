@@ -1,0 +1,67 @@
+[
+  {
+    "schema": 1,
+    "kind": "contract_template",
+    "id": "base:deliver_shortage",
+    "name_key": "base.contract.deliver_shortage.name",
+    "description_key": "base.contract.deliver_shortage.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Deliver scarce goods",
+    "objective": "goods_received",
+    "fee_cr": 25,
+    "duration_min": 2880
+  },
+  {
+    "schema": 1,
+    "kind": "contract_template",
+    "id": "base:escort_convoy",
+    "name_key": "base.contract.escort_convoy.name",
+    "description_key": "base.contract.escort_convoy.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Escort a convoy",
+    "objective": "convoy_arrived",
+    "fee_cr": 600,
+    "duration_min": 1440
+  },
+  {
+    "schema": 1,
+    "kind": "contract_template",
+    "id": "base:hunt_raider",
+    "name_key": "base.contract.hunt_raider.name",
+    "description_key": "base.contract.hunt_raider.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Hunt a raider",
+    "objective": "threat_removed",
+    "fee_cr": 1200,
+    "duration_min": 4320
+  },
+  {
+    "schema": 1,
+    "kind": "contract_template",
+    "id": "base:survey_site",
+    "name_key": "base.contract.survey_site.name",
+    "description_key": "base.contract.survey_site.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Survey a site",
+    "objective": "survey_submitted",
+    "fee_cr": 400,
+    "duration_min": 5760
+  },
+  {
+    "schema": 1,
+    "kind": "contract_template",
+    "id": "base:recover_wreck",
+    "name_key": "base.contract.recover_wreck.name",
+    "description_key": "base.contract.recover_wreck.description",
+    "stage": "prototype",
+    "status": "provisional",
+    "display_name": "Recover a component",
+    "objective": "component_received",
+    "fee_cr": 800,
+    "duration_min": 2880
+  }
+]

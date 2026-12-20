@@ -336,3 +336,13 @@ func _arrive(event: Dictionary) -> void:
 	shipment.status = "delivered"
 	_record("freight_delivered", shipment.id, shipment.fleet_id, {"quantity": shipment.quantity,
 			"commodity_id": shipment.commodity_id, "payout_cr": shipment.payout_cr})
+
+
+## Trusted scheduler input. Sponsorship follows the registered station operator.
+func shortage_report() -> Array[Dictionary]:
+	var report: Array[Dictionary] = []
+	for site: String in _markets:
+		var operator: String = _world.entity(site).controller_id
+		for gap: Dictionary in _markets[site].shortages():
+			report.append(gap.merged({"sponsor_id": operator, "site_id": site}))
+	return report
