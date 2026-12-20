@@ -19,6 +19,7 @@ const MonthTests := preload("res://tests/sim/test_economy_month.gd")
 const ProgressionTests := preload("res://tests/core/test_player_progression.gd")
 const ReputationTests := preload("res://tests/core/test_player_reputation.gd")
 const RecoveryTests := preload("res://tests/core/test_defeat_recovery.gd")
+const CharacterTests := preload("res://tests/ui/test_character.gd")
 const ExchangeTests := preload("res://tests/ui/test_exchange.gd")
 const YardInputTests := preload("res://tests/ui/test_shipyard.gd")
 const FleetPanelTests := preload("res://tests/ui/test_fleet_panel.gd")
@@ -104,6 +105,7 @@ func _run() -> void:
 		await SalvagePanelTests.run(self, _check)
 		await GatePanelTests.run(self, _check)
 		await ExchangeTests.run(self, _check)
+		await CharacterTests.run(self, _check)
 
 	if failures > 0:
 		printerr("FAILED: %d of %d checks" % [failures, checks])

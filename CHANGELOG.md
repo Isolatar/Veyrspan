@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M06.04 · Character and First flight
+
+- Press **C** on the voyage map for [skills, standing and rescue](docs/character.md). Review prerequisites, confirm permanent skill purchases and see the recovery quote after defeat.
+- Press **F1** to practise buying, flying, selling and refuelling. Skip or restart without spending voyage funds. Preview a course to Cinder for your first skill point.
+- Added 41 viewport checks and an optional defeat scenario for the after-action review. Extended the full suite's frame limit to 240.
+
 ### M06.03 · Defeat recovery
 
 - Added [Forgiving, Standard and Hardcore rescue](docs/defeat-recovery.md) through campaign commands. The captain keeps the same ship, XP and reputation. A shortfall becomes debt and never blocks recovery.

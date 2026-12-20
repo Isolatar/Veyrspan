@@ -35,4 +35,4 @@ The master design distinguishes faction relations, military reliability, trade t
 
 Voyage and yard saves already contain the required evidence. The loader replays validated actions in their original order, including staff changes between battles. No new save field or schema version is needed. The current rules therefore apply to older evidence too. Future balance changes that need to preserve previously earned values will require versioned rules. Trade practice resets on exit.
 
-Character UI is planned for M06.04. The scores have no effect yet on prices, docking, diplomacy, officer loyalty or access to ships. Contracts, faction membership and defeat recovery remain separate tasks.
+[Character → Standing](character.md#standing-and-recovery) shows the voyage scores. The scores have no effect yet on prices, docking, diplomacy, officer loyalty or access to ships. Contracts and faction membership remain separate tasks.

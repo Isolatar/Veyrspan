@@ -2,6 +2,8 @@
 
 Veyrspan is a single-player space sandbox RPG and tactical fleet strategy game in development. Choose **New voyage** to fly the Kestrel in the [ten-system starter scenario](docs/starter-scenario.md). The map opens paused with a free preview to Pale Orchard. Choose **Set course**, then **System → Approach station → Dock** after arrival. See the [flight guide](docs/command-map.md) for time controls, route changes, sensors and quicksaves.
 
+On the map, press **C** for [Character](docs/character.md) to inspect skills, spend points and review faction standing. Press **F1** for **First flight**, a skippable trade and refuelling exercise with a separate wallet. **Esc** returns to the map after any open confirmation is dismissed.
+
 Choose **Fleet drill** to command 20 ships against 20 in an isolated practice campaign. Select a group, right-click a destination or contact, and press **Space** to start. Your voyage and quicksave stay unchanged. See the [controls and benchmark](docs/tactical-command.md).
 
 Choose **[Carrier drill](docs/carrier-drill.md)** for a five-on-five exercise with two fighter squadrons. Press **Q** or **W** to select a squadron, **R** to recall it and **D** to restore doctrine. **Space** starts or pauses the exercise.
@@ -14,7 +16,7 @@ Run `godot --headless --path . --script res://tests/market_example.gd` to reprod
 
 Run `godot --headless --path . --script res://tests/economy_gate.gd` to [reconcile 30 days across two ports and two couriers](docs/economy-gate.md). Append `-- --json` for daily balances and complete transaction journals.
 
-Run `godot --headless --path . --script res://tests/progression_example.gd --quit-after 15` to [earn player XP at Cinder, spend a point and reload](docs/player-progression.md). The character screen is planned for M06.04.
+Run `godot --headless --path . --script res://tests/progression_example.gd --quit-after 15` to [earn player XP at Cinder, spend a point and reload](docs/player-progression.md).
 
 Run `godot --headless --path . --script res://tests/reputation_example.gd --quit-after 15` to [check faction standing, trade trust and officer relationships](docs/player-reputation.md) across three independent sessions.
 
@@ -42,7 +44,7 @@ Running the project and tests needs no add-ons, .NET SDK, Steam SDK, export temp
 
 ## Review an after-action report
 
-After import, run `godot --path . --script res://tests/ui/review_after_action.gd` to see the [committed Cinder encounter](src/battle/RESULTS.md) in an isolated test voyage. Enter, Escape or **Return to map** closes the report. The ordinary starter voyage has no registered patrol.
+After import, run `godot --path . --script res://tests/ui/review_after_action.gd` to see the [committed Cinder encounter](src/battle/RESULTS.md) in an isolated test voyage. Enter, Escape or **Return to map** closes the report. Append `-- --defeat` to try **Review rescue** after a loss. The ordinary starter voyage has no registered patrol.
 
 ## Headless checks
 
@@ -62,10 +64,10 @@ godot --headless --path . --script res://tests/validate_content.gd --quit-after 
 godot --headless --path . --script res://tests/validate_content.gd --quit-after 120 -- res://content/base/commodities.json
 godot --headless --path . --script res://tests/validate_content.gd --quit-after 120 -- res://content/base/production.json
 godot --headless --path . --script res://tests/validate_content.gd --quit-after 120 -- res://content/base/progression.json
-godot --headless --path . --script res://tests/run.gd --quit-after 120
+godot --headless --path . --script res://tests/run.gd --quit-after 240
 ```
 
-The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 96 ship catalogue and fitting checks, 69 shipyard checks, 54 personnel checks, 68 fleet command checks, 100 repair checks, 83 salvage checks, 52 yard integration checks, 114 commodity market checks, 100 daily economy checks, 104 freight checks, 60 trade route checks, 119 monthly economy checks, 92 player progression checks, 58 reputation checks, 94 defeat recovery checks, 67 save checks, 25 session checks, 67 starter scenario checks, 552 generation checks, 84 navigation checks, 79 logistics checks, 99 local navigation checks, 45 observation and map checks, 107 encounter checks, 64 tactical motion checks, 87 fleet order checks, 80 tactical combat checks, 73 battle flow checks, 98 battle result checks, 31 fleet drill checks, 65 fighter checks, 25 project and menu checks, 17 campaign input checks, 12 after-action UI checks, 23 tactical input checks, 22 carrier input checks, 26 shipyard input checks, 19 fleet command input checks, 13 repair input checks, 12 salvage input checks, 9 yard integration input checks and 25 exchange input checks. Expect no engine errors and a final `PASS: 3290 checks` with exit code 0.
+The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 96 ship catalogue and fitting checks, 69 shipyard checks, 54 personnel checks, 68 fleet command checks, 100 repair checks, 83 salvage checks, 52 yard integration checks, 114 commodity market checks, 100 daily economy checks, 104 freight checks, 60 trade route checks, 119 monthly economy checks, 92 player progression checks, 58 reputation checks, 94 defeat recovery checks, 67 save checks, 25 session checks, 67 starter scenario checks, 552 generation checks, 84 navigation checks, 79 logistics checks, 99 local navigation checks, 45 observation and map checks, 107 encounter checks, 64 tactical motion checks, 87 fleet order checks, 80 tactical combat checks, 73 battle flow checks, 98 battle result checks, 31 fleet drill checks, 65 fighter checks, 25 project and menu checks, 17 campaign input checks, 12 after-action UI checks, 23 tactical input checks, 22 carrier input checks, 26 shipyard input checks, 19 fleet command input checks, 13 repair input checks, 12 salvage input checks, 9 yard integration input checks, 25 exchange input checks and 41 character and guide checks. Expect no engine errors and a final `PASS: 3331 checks` with exit code 0.
 
 To exercise the core, content registry, persistence and session without importing assets or loading the menu, run the following command from the project root. Save tests need write access to Godot's `user://saves` directory and use unique test slots.
 

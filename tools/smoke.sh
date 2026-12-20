@@ -44,7 +44,7 @@ run_headless --script res://tests/validate_content.gd --quit-after 120 -- res://
 grep -q '^Validated 8 definitions ' <<< "$output"
 run_headless --script res://tests/validate_content.gd --quit-after 120 -- res://content/base/progression.json
 grep -q '^Validated 21 definitions ' <<< "$output"
-run_headless --script res://tests/run.gd --quit-after 120
+run_headless --script res://tests/run.gd --quit-after 240
 grep -Eq '^PASS: [1-9][0-9]* checks$' <<< "${output//$'\r'/}"
 
 if [[ ${1:-} == --export-windows ]]; then
