@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### M05 verification · Monthly market reconciliation
+
+- Added a [30-day audit](docs/economy-gate.md) covering two ports, eight commodities, production, local trades, refuelling, shortages, cancelled cargo, convoy loss and a delivery crossing midnight.
+- Added 119 checks and a headless report with optional JSON journals. The playable build and saves are unchanged.
+
 ### M05.04 · Playable trade route
 
 - Added [Trade route](docs/trade-route.md) to the main menu. Trade eight commodities between Hearth and Pale Orchard with local stock, timestamps, fees, cargo previews, remote estimates and a separate tank refill.
