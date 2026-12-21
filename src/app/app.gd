@@ -11,3 +11,6 @@ func _ready() -> void:
 	if "--faction-report" in args:
 		var example := preload("res://src/app/faction_example.gd")
 		get_tree().quit(example.run("--json" in args))
+	elif "--diplomacy-report" in args:
+		var incident := preload("res://src/app/diplomacy_example.gd")
+		get_tree().quit(incident.run("--json" in args))
