@@ -34,6 +34,8 @@ run_headless() {
 
 run_headless --import
 run_headless --quit-after 3
+run_headless --quit-after 15 -- --faction-report
+grep -q '^PASS: Three contracts paid' <<< "$output"
 run_headless --script res://tests/validate_content.gd --quit-after 120 -- res://tests/fixtures/content/valid.json
 grep -q '^Validated ' <<< "$output"
 run_headless --script res://tests/validate_content.gd --quit-after 120 -- res://content/base/ships.json
@@ -63,6 +65,8 @@ if [[ ${1:-} == --export-windows ]]; then
         run_checked ./Veyrspan.console.exe --headless --verbose --quit-after 3
         grep -Fq 'Veyrspan main menu ready' <<< "$output"
         echo "Windows release reached the main menu and exited successfully"
+        run_checked ./Veyrspan.console.exe --headless --quit-after 15 -- --faction-report
+        grep -q '^PASS: Three contracts paid' <<< "$output"
     else
         echo "Native launch skipped on this host. Run the same check on Windows."
     fi

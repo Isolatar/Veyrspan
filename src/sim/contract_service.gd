@@ -45,13 +45,25 @@ func assess(rows: Array, minute: int, expected_revision: int) -> String:
 
 
 func submit(actor: String, request: Variant) -> Dictionary:
+	return _submit(actor, request, {})
+
+
+## Optional single-boundary acceptance and dispatch. A failed load must
+## leave the offer open. No simulation time passes between the two orders.
+func take_delivery(actor: String, request: Dictionary, shipment: Dictionary) -> Dictionary:
+	if request.get("type") != ACCEPT or shipment.get("type") != Freight.SEND:
+		return Command.rejected(_revision, "invalid_command")
+	return _submit(actor, request, shipment)
+
+
+func _submit(actor: String, request: Variant, shipment: Dictionary) -> Dictionary:
 	var error := _check(actor, request)
 	if error != "":
 		return Command.rejected(_revision, error)
 	if not _current():
 		return Command.rejected(_revision, "sync_required")
 	if request.type != ACCEPT:
-		return super(actor, request)
+		return super.submit(actor, request)
 	var payload: Dictionary = request.payload
 	var need: Dictionary = _contracts.get(payload.contract_id, {})
 	if need.get("state") != "open":
@@ -65,10 +77,20 @@ func submit(actor: String, request: Variant) -> Dictionary:
 	var wallet := commissions(actor)
 	if terms.escrow_cr > Market.MAX_CR - wallet.available_cr - wallet.pending_cr:
 		return Command.rejected(_revision, "balance_limit")
+	if not shipment.is_empty():
+		var load: Variant = shipment.get("payload")
+		if (terms.template_id != "base:deliver_shortage" or not load is Dictionary
+				or load.get("fleet_id") != fleet_id or load.get("destination_id") != terms.target_id
+				or load.get("commodity_id") != terms.subject_id or load.get("quantity") != terms.quantity):
+			return Command.rejected(_revision, "wrong_shipment")
 	var binding := {"fleet_id": fleet_id}
 	error = _bind(actor, terms, binding)
 	if error != "":
 		return Command.rejected(_revision, error)
+	if not shipment.is_empty():
+		var ticket := _freight.submit(actor, shipment)
+		if not ticket.accepted:
+			return Command.rejected(_revision, ticket.error_code)
 	_mark()
 	return _assign(need, request, binding)
 

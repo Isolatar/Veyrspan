@@ -163,7 +163,22 @@ func submit(actor: String, request: Variant) -> Dictionary:
 	return _record(request.type, request.id, id, result)
 
 
-func _send(id: String, fleet: Dictionary, payload: Dictionary) -> Dictionary:
+## Quote a known route without revealing remote inventories or reserving
+## stock. The scheduler checks both revisions again on dispatch.
+func quote_dispatch(actor: String, id: String, payload: Dictionary) -> Dictionary:
+	var key: Variant = payload.get("fleet_id")
+	if not key is String or not _access(actor, key):
+		return {"error_code": "unauthorised"}
+	var fleet: Dictionary = _fleets[key]
+	if (fleet.active_id != "" or fleet.destroyed or _world.encounter_for(key) != ""
+			or _world.battle_state(fleet.ship_id).get("hull", 1) == 0):
+		return {"error_code": "fleet_unavailable"}
+	if payload.get("expected_min") != now_min() or _committed.has(id):
+		return {"error_code": "stale_quote"}
+	return _send(id, fleet, payload, true)
+
+
+func _send(id: String, fleet: Dictionary, payload: Dictionary, preview := false) -> Dictionary:
 	if (payload.size() != SEND_FIELDS.size() or not payload.has_all(SEND_FIELDS)
 			or not payload.destination_id is String or not payload.commodity_id is String
 			or not payload.quantity is int or not payload.origin_revision is int
@@ -194,6 +209,9 @@ func _send(id: String, fleet: Dictionary, payload: Dictionary) -> Dictionary:
 		return bid
 	if bid.total_cr > Market.MAX_CR - purchase.credits_after_cr:
 		return {"error_code": "balance_limit"}
+	if preview:
+		return {"error_code": "", "arrival_min": route.arrival_min, "fuel_micro": route.fuel_micro,
+				"purchase_cr": purchase.total_cr, "payout_cr": bid.total_cr}
 	# Stage the clock before debiting the source. No scheduled arrival on a rejected load.
 	var clock := World.Clock.new()
 	if not clock.restore(_clock.snapshot()) or clock.schedule(route.arrival_min, Travel.PRIORITY, id) != OK:
