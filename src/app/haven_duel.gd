@@ -7,9 +7,7 @@ const Codec := preload("res://src/persistence/save_codec.gd")
 const Scenario := preload("res://src/sim/shipyard_scenario.gd")
 const World := Scenario.World
 const POLICY := {"distance_m": 200, "retreat_percent": 40}
-const ARMOUR := 20
-const SHIELD := 20
-const AMMO := 60
+const Loadout := preload("res://src/battle/delegated_loadout.gd")
 
 
 static func preview(view: Dictionary, id: String) -> Dictionary:
@@ -35,36 +33,6 @@ static func preview(view: Dictionary, id: String) -> Dictionary:
 		if rival in view.fleets.stock.ships and view.ships[rival].hull_hp > 0 and view.ships[rival].armed:
 			return {"error_code": "", "ship_id": id, "fleet_id": row.fleet_id, "rival": rival}
 	return {"error_code": "no_opponent"}
-
-
-static func _catalogue(weapons: Dictionary) -> Dictionary:
-	var effects := {}
-	for id in weapons:
-		var item: Dictionary = weapons[id]
-		# Delegation samples one phase per second. PD has no ship target.
-		effects[id] = {"style": "beam", "range_m": item.range_m, "speed_mps": 0,
-				"cooldown_ticks": ceili(item.cycle_ms * 0.06), "power": item.power,
-				"points": item.damage, "damage_id": "haven:standard"}
-	return {"effects": effects, "damage": {"haven:standard": {"shield": 1, "armour": 1, "hull": 1}}}
-
-
-static func _fit(ship: Dictionary, hp: int, weapons: Dictionary) -> Dictionary:
-	var prior: Dictionary = ship.get("condition", {})
-	var mounts := {}
-	var shield: bool = ship.installed.has("shield")
-	var power := 0
-	for slot in ship.installed:
-		var key: String = ship.installed[slot]
-		if not weapons.has(key):
-			continue
-		var item: Dictionary = weapons[key]
-		power += item.power
-		var ammo: int = prior.get("ammo", {}).get(slot, AMMO)
-		mounts[slot] = {"effect_id": key, "ammo": ammo, "offset_m": Vector2.ZERO, "bearing_deg": 0,
-				"arc_deg": 180}
-	return {"hull": hp, "armour": prior.get("armour", ARMOUR), "power": power, "recovery": power,
-			"shield": {"mode": "directional" if shield else "none", "capacity": SHIELD if shield else 0,
-					"arc_deg": 120 if shield else 360, "delay_ticks": 0, "recharge": 0}, "mounts": mounts}
 
 
 static func run(world: World, id: String, revision: int) -> Dictionary:
@@ -95,10 +63,10 @@ static func run(world: World, id: String, revision: int) -> Dictionary:
 	var fits := {}
 	var weapons: Dictionary = view.armoury.weapons
 	for member in encounter.ships:
-		fits[member] = _fit(encounter.ships[member], view.ships[member].hull_hp, weapons)
+		fits[member] = Loadout.fit(encounter.ships[member], view.ships[member].hull_hp, weapons)
 	var policies := {plan.fleet_id: POLICY, "stock": POLICY}
 	var defensive := weapons.keys().filter(func(key: String) -> bool: return weapons[key].family == "point_defence")
-	var result := Resolver.resolve(encounter, _catalogue(weapons), fits, policies, false, defensive)
+	var result := Resolver.resolve(encounter, Loadout.catalogue(weapons), fits, policies, false, defensive)
 	if result == null:
 		return {"error_code": "condition_mismatch"}
 	var receipt := candidate.commit_battle(result, key + "_settle", revision + 3)

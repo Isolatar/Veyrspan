@@ -13,6 +13,11 @@ var _source: Dictionary
 var _record: Dictionary
 
 
+## Only a trusted deployment can opt a vessel into surrender.
+static func yields_at(ship: Dictionary, initial_hp: int, remaining_hp: int) -> bool:
+	return remaining_hp > 0 and remaining_hp * 100 <= initial_hp * ship.get("surrender_percent", 0)
+
+
 static func duration(ticks: int) -> int:
 	return clampi(ceili(float(ticks) / TICKS_PER_MINUTE), 1, MAX_MINUTES)
 
@@ -84,6 +89,8 @@ func matches(encounter: Dictionary) -> bool:
 			return false
 		if id in encounter.deployment[ship.side].deployed and row.status == "reserve":
 			return false
+		if row.status == "surrendered" and not yields_at(ship, row.initial_hull, row.hull):
+			return false
 		if row.status == "survived":
 			active[ship.side] = active.get(ship.side, 0) + 1
 			if active[ship.side] > encounter.cap:
@@ -95,8 +102,10 @@ static func _shape(value: Variant, fields: Array) -> bool:
 	return value is Dictionary and value.size() == fields.size() and value.has_all(fields)
 
 
-static func _valid_row(row: Variant) -> bool:
-	if not _shape(row, SHIP_FIELDS) or row.status not in ["survived", "disabled", "retreated", "reserve"]:
+static func _valid_row(row: Variant, allow_surrender: bool) -> bool:
+	if not _shape(row, SHIP_FIELDS) or row.status not in ["survived", "disabled", "retreated", "reserve", "surrendered"]:
+		return false
+	if row.status == "surrendered" and (not allow_surrender or row.hull == row.initial_hull):
 		return false
 	for field in ["side", "fleet_id", "controller_id", "legal_owner_id"]:
 		if not row[field] is String or row[field].is_empty():
@@ -122,7 +131,7 @@ static func _valid_row(row: Variant) -> bool:
 
 ## Recheck the same invariants at commit and on load. Legal title stays on
 ## the original record, including disabled hulls awaiting later recovery.
-static func valid(data: Variant, entities: Dictionary, latest: Dictionary) -> bool:
+static func valid(data: Variant, entities: Dictionary, latest: Dictionary, allow_surrender := false) -> bool:
 	if (not _shape(data, FIELDS) or data.mode not in ["tactical", "delegated"]
 			or not data.encounter_id is String or data.result_id != _key(data.encounter_id)
 			or not data.ticks is int or data.ticks <= 0 or not data.minutes is int
@@ -134,7 +143,7 @@ static func valid(data: Variant, entities: Dictionary, latest: Dictionary) -> bo
 	var deployed := {}
 	for id in data.ships:
 		var row: Variant = data.ships[id]
-		if not id is String or not _valid_row(row):
+		if not id is String or not _valid_row(row, allow_surrender):
 			return false
 		var ship: Dictionary = entities.get(id, {})
 		var fleet: Dictionary = entities.get(row.fleet_id, {})

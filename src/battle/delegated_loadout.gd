@@ -1,0 +1,36 @@
+extends RefCounted
+## Translate installed equipment into phases for delegated engagements.
+
+const ARMOUR := 20
+const SHIELD := 20
+const AMMO := 60
+
+
+static func catalogue(weapons: Dictionary) -> Dictionary:
+	var effects := {}
+	for id in weapons:
+		var item: Dictionary = weapons[id]
+		# Delegation samples one phase per second. PD has no ship target.
+		effects[id] = {"style": "beam", "range_m": item.range_m, "speed_mps": 0,
+				"cooldown_ticks": ceili(item.cycle_ms * 0.06), "power": item.power,
+				"points": item.damage, "damage_id": "haven:standard"}
+	return {"effects": effects, "damage": {"haven:standard": {"shield": 1, "armour": 1, "hull": 1}}}
+
+
+static func fit(ship: Dictionary, hp: int, weapons: Dictionary) -> Dictionary:
+	var prior: Dictionary = ship.get("condition", {})
+	var mounts := {}
+	var shield: bool = ship.installed.has("shield")
+	var power := 0
+	for slot in ship.installed:
+		var key: String = ship.installed[slot]
+		if not weapons.has(key):
+			continue
+		var item: Dictionary = weapons[key]
+		power += item.power
+		var ammo: int = prior.get("ammo", {}).get(slot, AMMO)
+		mounts[slot] = {"effect_id": key, "ammo": ammo, "offset_m": Vector2.ZERO, "bearing_deg": 0,
+				"arc_deg": 180}
+	return {"hull": hp, "armour": prior.get("armour", ARMOUR), "power": power, "recovery": power,
+			"shield": {"mode": "directional" if shield else "none", "capacity": SHIELD if shield else 0,
+					"arc_deg": 120 if shield else 360, "delay_ticks": 0, "recharge": 0}, "mounts": mounts}

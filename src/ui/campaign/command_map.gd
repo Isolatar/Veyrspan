@@ -1,6 +1,7 @@
 extends Control
 ## Campaign shell. The scene owns selection, camera and playback rate only.
 
+const Boarding := preload("res://src/ui/battle/boarding_panel.gd")
 const Expedition := preload("res://src/ui/exploration/expedition_panel.gd")
 const Contracts := preload("res://src/ui/contracts/contract_board.gd")
 const Character := preload("res://src/ui/character/character.gd")
@@ -156,12 +157,13 @@ func _build() -> void:
 				"Key %d   Select speed and resume" % (i + 1))
 	_button("Save", "Save", 1130, 15, 64, _save, "F5   Write the navigation quicksave")
 	_button("Menu", "Menu", 1200, 15, 64, _menu, "Esc   Return to title and keep this session")
-	_button("Galaxy", "Galaxy", 18, 83, 102, _switch.bind(false), "G   Hyperspace chart")
-	_button("System", "System", 126, 83, 102, _switch.bind(true), "L   Local map at a system")
-	_button("Character", "Character   C", 236, 83, 142, _open_character.bind("Skills"), "Skills, reputation and recovery")
-	_button("Guide", "First flight   F1", 386, 83, 148, _open_character.bind("Guide"), "Optional guided trade and resupply")
-	_button("Contracts", "Contracts   K", 542, 83, 144, _open_contracts, "Try delivery or escort with a separate wallet")
-	_button("Explore", "Explore   E", 694, 83, 110, _open_expedition, "Survey signals with separate practice teams")
+	_button("Galaxy", "Galaxy", 18, 83, 80, _switch.bind(false), "G   Hyperspace chart")
+	_button("System", "System", 105, 83, 80, _switch.bind(true), "L   Local map at a system")
+	_button("Character", "Character   C", 192, 83, 118, _open_character.bind("Skills"), "Skills, reputation and recovery")
+	_button("Guide", "First flight   F1", 317, 83, 122, _open_character.bind("Guide"), "Optional guided trade and resupply")
+	_button("Contracts", "Contracts   K", 446, 83, 119, _open_contracts, "Try delivery or escort with a separate wallet")
+	_button("Explore", "Explore   E", 572, 83, 106, _open_expedition, "Survey signals with separate practice teams")
+	_button("Boarding", "Boarding   B", 685, 83, 119, _open_boarding, "Practise post-battle capture at Cinder")
 	_button("Minus", "−", 812, 83, 36, atlas.zoom.bind(.8), "Zoom out")
 	_button("Plus", "+", 853, 83, 36, atlas.zoom.bind(1.25), "Zoom in")
 	_button("Focus", "Find", 894, 83, 54, atlas.focus_fleet, "F   Centre on fleet")
@@ -529,6 +531,7 @@ func _input(event: InputEvent) -> void:
 	if _overlay != null or _report != null or not event is InputEventKey or not event.pressed or event.echo or _confirm.visible:
 		return
 	match event.keycode:
+		KEY_B: _open_boarding()
 		KEY_E: _open_expedition()
 		KEY_K: _open_contracts()
 		KEY_C: _open_character("Skills")
@@ -561,6 +564,15 @@ func _replace_overlay(next: Control) -> void:
 	else:
 		_refresh()
 		_buttons.Character.grab_focus()
+
+
+func _open_boarding() -> void:
+	var panel := Boarding.new()
+	panel.name = "BoardingDrill"
+	panel.closed.connect(func() -> void:
+		_replace_overlay(null)
+		_buttons.Boarding.grab_focus())
+	_replace_overlay(panel)
 
 
 func _open_expedition() -> void:

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M07.04 · Boarding and contested capture
+
+- Added the [Cinder boarding drill](docs/boarding.md) to the voyage map (**B**). Choose a party, check the owner's claim and review the risk of boarding a disabled or surrendered ship.
+- A successful seizure transfers the original hull and fit, preserves damage and affects standing with the former owner. Each target allows one attempt. Captures grant no manufacturing knowledge.
+- Added 88 simulation checks, 14 input checks and a repeatable boarding report. The drill runs separately from voyage saves.
+
 ### M07.03 · Surveys and salvage
 
 - Added [Explore](docs/expedition.md) on the map (**E**). Survey the Silent relay, Hollow vessel and Drift freighter with separate practice teams.

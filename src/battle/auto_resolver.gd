@@ -74,6 +74,8 @@ func _run(encounter: Dictionary) -> Result:
 			var hp: int = ship.condition.hull
 			if hp == 0:
 				ship.status = "disabled"
+			elif Result.yields_at(encounter.ships[id], _starts[id].hull, hp):
+				ship.status = "surrendered"
 			elif hp * 100 <= _starts[id].hull * ship.policy.retreat_percent:
 				ship.status = "retreated"
 		active = _active()
