@@ -159,3 +159,12 @@ func settle(actor: String, kind: String, payload: Dictionary, plan: Dictionary, 
 	site.lots = {}
 	site.claim = actor
 	return site.get("ship_id", "") if kind == TAKE else ""
+
+
+## Trusted local handoff. Move the lots out of the survey team's hold once.
+func unload(fleet: String) -> Array:
+	var team: Dictionary = _teams[fleet]
+	var lots: Array = team.hold.values()
+	team.hold.clear()
+	team.used = 0
+	return lots

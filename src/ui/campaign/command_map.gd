@@ -161,7 +161,7 @@ func _build() -> void:
 	_button("System", "System", 105, 83, 80, _switch.bind(true), "L   Local map at a system")
 	_button("Character", "Character   C", 192, 83, 118, _open_character.bind("Skills"), "Skills, reputation and recovery")
 	_button("Guide", "First flight   F1", 317, 83, 122, _open_character.bind("Guide"), "Optional guided trade and resupply")
-	_button("Contracts", "Contracts   K", 446, 83, 119, _open_contracts, "Try delivery or escort with a separate wallet")
+	_button("Contracts", "Contracts   K", 446, 83, 119, _open_contracts, "Deliver or escort, then choose whether to fight and salvage at Pale Orchard")
 	_button("Explore", "Explore   E", 572, 83, 106, _open_expedition, "Survey signals with separate practice teams")
 	_button("Boarding", "Boarding   B", 685, 83, 119, _open_boarding, "Practise post-battle capture at Cinder")
 	_button("Minus", "−", 812, 83, 36, atlas.zoom.bind(.8), "Zoom out")

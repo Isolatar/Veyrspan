@@ -33,6 +33,9 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	Events._key(tree, KEY_ENTER)
 	check.call(board._view.fee_cr == 600 and map.get_node(PAGE + "Status").text == "Paid",
 			"Keyboard completes the escort")
+	Events._button(tree, map, PAGE + "Safe")
+	check.call(board._view.stage == "complete" and board._view.minute == 300 and board._view.fee_cr == 600,
+			"Decline combat after the escort")
 	Events._button(tree, map, PAGE + "Restart")
 	Events._button(tree, map, PAGE + "Accept")
 	Events._button(tree, map, PAGE + "Abandon")
@@ -44,7 +47,25 @@ static func run(tree: SceneTree, check: Callable) -> void:
 	for step in 3:
 		Events._button(tree, map, PAGE + "Action")
 	check.call(board._view.fee_cr == 250 and board._view.credits_cr == 8207, "Mouse completes the fuel delivery")
+	check.call(map.get_node(PAGE + "Action").has_focus(), "Review intercept is the next keyboard action")
+	Events._key(tree, KEY_ENTER)
 	Events._key(tree, KEY_ESCAPE)
+	check.call(not board._confirm and board._view.minute == 300 and board._view.stage == "intercept",
+			"Escape returns to the port without a battle")
+	Events._key(tree, KEY_ENTER)
+	Events._key(tree, KEY_ENTER)
+	check.call(board._view.hull == 624 and not board._view.contact.has("lots"),
+			"Confirm by keyboard, no early spoiler")
+	Events._button(tree, map, PAGE + "Action")
+	check.call(board._view.supplies == 24 and board._view.contact.lots.cases.quantity == 8,
+			"Click to survey before recovery")
+	Events._key(tree, KEY_ENTER)
+	check.call(board._view.recovered == 8 and board._view.quote.total_cr == 256,
+			"Recovery leaves a sale to confirm")
+	Events._button(tree, map, PAGE + "Action")
+	check.call(board._view.credits_cr == 8463 and board._view.fee_cr == 250 and board._view.recovered == 0
+			and map.get_node(PAGE + "Finish").has_focus(), "Review the final receipt")
+	Events._key(tree, KEY_ENTER)
 	await tree.process_frame
 	check.call(map._overlay == null and map.get_node("Contracts").has_focus(), "Return focus to Contracts")
 	Events._button(tree, map, "Contracts")
