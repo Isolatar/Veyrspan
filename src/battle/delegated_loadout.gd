@@ -50,5 +50,7 @@ static func resolve(encounter: Dictionary, ships: Registry, roster: Dictionary, 
 	var fits := {}
 	for id in encounter.ships:
 		var hp: int = ships.definition(roster[id].hull_id).hull_hp
-		fits[id] = fit(encounter.ships[id], hp, weapons)
+		# A returning ship carries its committed hull damage into the next fight.
+		var ship: Dictionary = encounter.ships[id]
+		fits[id] = fit(ship, ship.get("condition", {}).get("hull", ship.get("service_hull", hp)), weapons)
 	return Resolver.resolve(encounter, catalogue(weapons), fits, policies, false, defensive)

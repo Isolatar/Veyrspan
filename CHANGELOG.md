@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M08.04 · Unattended campaign harness
+
+- Added [three ten-year campaigns](docs/campaign-harness.md) with persistent markets, competing carriers, finite patrol reserves, daily audits and reproducible operational logs.
+- Fixed delegated combat rejecting a returning ship by using its committed hull condition for the next battle.
+- Added 50 checks and exercised the three default seeds in source and packaged Windows smoke checks. Voyage saves are unchanged.
+
 ### M08.03 · Faction service
 
 - Added a [service exercise](docs/faction-service.md) with three employers, funded watches, contractor status and all six commissioned ranks.
