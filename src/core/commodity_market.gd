@@ -406,10 +406,12 @@ func reconcile() -> Dictionary:
 
 
 ## Detached, trusted accounting inspection. Not a player view or a campaign save.
-func snapshot() -> Dictionary:
+func snapshot(include_commands := true) -> Dictionary:
 	var state := {"market_id": _id, "site_id": _site_id, "revision": _revision, "updated_min": _updated_min,
 			"stock": _rows.duplicate(true), "cash_cr": _cash_cr, "tariffs_cr": _tariffs_cr,
-			"tariff_bps": _tariff_bps, "commands": _committed.keys(), "inbound": _inbound.snapshot()}
+			"tariff_bps": _tariff_bps, "inbound": _inbound.snapshot()}
+	if include_commands:
+		state.commands = _committed.keys()
 	if _production != null:
 		state.production = _production.snapshot()
 	return state

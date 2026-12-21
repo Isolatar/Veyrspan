@@ -40,6 +40,8 @@ run_headless --quit-after 15 -- --diplomacy-report
 grep -q '^PASS: Pact enforced' <<< "$output"
 run_headless --quit-after 15 -- --service-report
 grep -q '^PASS: Service payroll' <<< "$output"
+run_headless --quit-after 15 -- --campaign-report
+grep -q '^PASS: 3 unattended ten-year campaigns' <<< "$output"
 run_headless --script res://tests/validate_content.gd --quit-after 120 -- res://tests/fixtures/content/valid.json
 grep -q '^Validated ' <<< "$output"
 run_headless --script res://tests/validate_content.gd --quit-after 120 -- res://content/base/ships.json
@@ -75,6 +77,8 @@ if [[ ${1:-} == --export-windows ]]; then
         grep -q '^PASS: Pact enforced' <<< "$output"
         run_checked ./Veyrspan.console.exe --headless --quit-after 15 -- --service-report
         grep -q '^PASS: Service payroll' <<< "$output"
+        run_checked ./Veyrspan.console.exe --headless --quit-after 15 -- --campaign-report
+        grep -q '^PASS: 3 unattended ten-year campaigns' <<< "$output"
     else
         echo "Native launch skipped on this host. Run the same check on Windows."
     fi

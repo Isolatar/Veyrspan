@@ -17,3 +17,6 @@ func _ready() -> void:
 	elif "--service-report" in args:
 		var career := preload("res://src/app/service_example.gd")
 		get_tree().quit(career.run("--json" in args))
+	elif "--campaign-report" in args:
+		var campaigns := preload("res://src/app/campaign_example.gd")
+		get_tree().quit(campaigns.run(args))
