@@ -11,6 +11,8 @@ tables. `galaxy()` returns a detached copy for trusted domain inspection.
 
 The [field exercise](../../docs/expedition.md) attaches [field sites](field_sites.gd) during setup. Read `field_view(actor)` for private observations and use `preview_field` before submitting through the world command boundary. Only trusted tests inspect other actors. The exercise is excluded from campaign saves.
 
+The [boarding drill](../../docs/boarding.md) derives eligible targets from a committed battle. `boarding_view(actor)` and `preview_boarding` expose the estimate. Only a successful `board_ship` contest transfers title. The drill uses a separate replay checkpoint.
+
 ## Trusted setup
 
 - Each world owns a registry shared by all entity kinds. Treat IDs as opaque

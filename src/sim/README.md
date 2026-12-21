@@ -10,4 +10,6 @@ The [contract service](contract_service.gd) verifies outcomes and [settles fees]
 
 The [expedition](expedition.gd) places local teams, sensor contacts and a one-turn competitor. Use [field observations](../../docs/expedition.md) from the assigned crew for survey evidence.
 
+The [boarding exercise](boarding_exercise.gd) configures two hostile ships at Cinder and commits a delegated battle. The [boarding guide](../../docs/boarding.md) describes party costs, title changes and replay checks.
+
 Domain services validate commands against core state and publish committed events. Keep these services executable without a window or any UI scene. Views and AI should receive only information available to their observer.

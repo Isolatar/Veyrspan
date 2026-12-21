@@ -42,6 +42,16 @@ func battle(player: String, result: Dictionary, organisations: Dictionary) -> vo
 			_change(id, {"prestige": 1})
 
 
+## A seizure affects the previous title holder even when a different
+## organisation operated the ship in battle.
+func seizure(owner: String, disputed: bool) -> void:
+	_change(owner, seizure_cost(disputed))
+
+
+static func seizure_cost(disputed: bool) -> Dictionary:
+	return {"relations": -8, "notoriety": 3} if disputed else {"relations": -2, "notoriety": 1}
+
+
 ## The first paid change of title establishes a reference for this hull.
 func ship_trade(dealer: String, ship: String) -> void:
 	if not _traded_ships.has(ship):
