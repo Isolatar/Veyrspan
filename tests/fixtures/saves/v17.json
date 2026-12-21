@@ -1,0 +1,164 @@
+{
+	"build_id": "4.7.2.stable.official.ed1daf0bf",
+	"campaign_id": "service",
+	"checksum": "ebeaed468a7d3f847f0c8c92d9a87b6878322ebc94a2b1fd1df542cf32d36a6e",
+	"content_manifest": [
+		"base:faction_service@1"
+	],
+	"format": "veyrspan",
+	"history": {
+		"battles": [],
+		"service": {
+			"digest": "34b1f8fe780d482b746c9543d3e1a08eb42eadf16a631ae75e707e821f412861",
+			"orders": [
+				{
+					"actor_id": "player",
+					"after_battles": "0",
+					"id": "service_0",
+					"payload": {
+						"faction_id": "alliance",
+						"minute": "0"
+					},
+					"type": "join_service"
+				},
+				{
+					"actor_id": "player",
+					"after_battles": "0",
+					"id": "service_1",
+					"payload": {
+						"minute": "0"
+					},
+					"type": "begin_watch"
+				},
+				{
+					"actor_id": "alliance",
+					"after_battles": "0",
+					"id": "service_2",
+					"payload": {
+						"minute": "1440"
+					},
+					"type": "promote_officer"
+				},
+				{
+					"actor_id": "player",
+					"after_battles": "0",
+					"id": "service_3",
+					"payload": {
+						"minute": "1440"
+					},
+					"type": "begin_watch"
+				},
+				{
+					"actor_id": "player",
+					"after_battles": "0",
+					"id": "service_4",
+					"payload": {
+						"faction_id": "directorate",
+						"minute": "2160"
+					},
+					"type": "defect_service"
+				}
+			]
+		}
+	},
+	"rng": {
+		"seed": "42",
+		"states": {
+			"ai": "-1602857801854477512",
+			"battles": "-8340589658607193190",
+			"economy": "-9046284885624229928",
+			"events": "-1895649710992722626",
+			"generation": "-8939689295751364546"
+		}
+	},
+	"scheduler": {
+		"now_min": "2160",
+		"paused": false,
+		"queue": [],
+		"sequence": "0",
+		"target_min": "2160"
+	},
+	"schema_version": 17,
+	"world": {
+		"committed_ids": [
+			"service_0",
+			"service_1",
+			"service_2",
+			"service_3",
+			"service_4"
+		],
+		"entities": [
+			{
+				"id": "alliance",
+				"kind": "organisation"
+			},
+			{
+				"id": "consortium",
+				"kind": "organisation"
+			},
+			{
+				"id": "directorate",
+				"kind": "organisation"
+			},
+			{
+				"controller_id": "player",
+				"id": "independent",
+				"kind": "fleet",
+				"legal_owner_id": "player"
+			},
+			{
+				"fleet_id": "swift",
+				"id": "lantern",
+				"kind": "ship",
+				"legal_owner_id": "consortium"
+			},
+			{
+				"fleet_id": "pike",
+				"id": "needle",
+				"kind": "ship",
+				"legal_owner_id": "directorate"
+			},
+			{
+				"controller_id": "directorate",
+				"id": "pike",
+				"kind": "fleet",
+				"legal_owner_id": "directorate"
+			},
+			{
+				"id": "player",
+				"kind": "character"
+			},
+			{
+				"controller_id": "consortium",
+				"id": "swift",
+				"kind": "fleet",
+				"legal_owner_id": "consortium"
+			},
+			{
+				"id": "vs_01",
+				"kind": "territory",
+				"sovereign_id": "alliance"
+			},
+			{
+				"fleet_id": "watch",
+				"id": "warden",
+				"kind": "ship",
+				"legal_owner_id": "alliance"
+			},
+			{
+				"controller_id": "alliance",
+				"id": "watch",
+				"kind": "fleet",
+				"legal_owner_id": "alliance"
+			},
+			{
+				"fleet_id": "independent",
+				"id": "wren",
+				"kind": "ship",
+				"legal_owner_id": "player"
+			}
+		],
+		"next_id": "1",
+		"revision": "5"
+	}
+}

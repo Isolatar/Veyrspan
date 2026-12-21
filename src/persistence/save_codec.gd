@@ -49,7 +49,10 @@ static func encode(world: World, campaign_id: String) -> Dictionary:
 	if data.world.has("observations"):
 		version = 7
 		manifest.append(SENSOR_CONTENT)
-	if data.history.has("yard"):
+	if data.history.has("service"):
+		version = 17
+		manifest.append(Records.ServiceScenario.MANIFEST)
+	elif data.history.has("yard"):
 		version = 9
 		manifest.append(YardScenario.MANIFEST)
 		if data.history.yard.has("personnel_hash"):
@@ -101,7 +104,7 @@ static func decode(text: String) -> Dictionary:
 	var data: Dictionary = json.data
 	if not data.get("format") is String or data.format != "veyrspan":
 		return {"error_code": "invalid_format"}
-	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0]:
+	if not data.get("schema_version") is float or data.schema_version not in [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0]:
 		return {"error_code": "unsupported_schema"}
 	if data.size() != FIELDS.size() or not data.has_all(FIELDS) or not data.checksum is String:
 		return {"error_code": "invalid_envelope"}
@@ -114,6 +117,13 @@ static func decode(text: String) -> Dictionary:
 		return {"error_code": "checksum_mismatch"}
 	if not data.build_id is String or data.build_id != _build_id():
 		return {"error_code": "incompatible_build"}
+	if data.schema_version == 17:
+		if not data.content_manifest is Array or data.content_manifest != [Records.ServiceScenario.MANIFEST]:
+			return {"error_code": "missing_content"}
+		if not valid_campaign_id(data.campaign_id):
+			return {"error_code": "invalid_campaign_id"}
+		data.schema_version = 1
+		return Records.unpack(data, false, false, [], {}, true)
 	var recovery := {}
 	if data.schema_version == 16:
 		var record: Variant = data.history

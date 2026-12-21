@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M08.03 · Faction service
+
+- Added a [service exercise](docs/faction-service.md) with three employers, funded watches, contractor status and all six commissioned ranks.
+- Separated private ownership from government command during promotion, resignation and defection. Only the previous government can recall or cede disputed ships.
+- Added save schema 17 for the exercise, a disputed posting fixture, 94 checks and a packaged service report. Existing voyage and yard formats stay unchanged.
+
 ### M08.02 · Diplomacy and military objectives
 
 - Added [a patrol incident](docs/diplomacy.md) with bilateral agreements, tribute, a documented defence call, a delegated interception and a negotiated truce.
