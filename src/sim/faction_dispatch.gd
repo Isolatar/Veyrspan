@@ -2,6 +2,7 @@ extends RefCounted
 ## One AI assignment decision. No privileges beyond a local market ticket,
 ## observed routes, funded offers and the organisation's own fleet.
 
+const Diplomacy := preload("res://src/core/diplomacy.gd")
 const Planner := preload("res://src/core/faction_planner.gd")
 const Service := preload("res://src/sim/contract_service.gd")
 const Freight := Service.Freight
@@ -14,9 +15,11 @@ const ESCORT := "base:escort_convoy"
 var _freight: Freight
 var _book: Service
 var _markets: Dictionary
+var _relations: Diplomacy
 
 
-func _init(freight: Freight, book: Service, markets: Dictionary) -> void:
+func _init(freight: Freight, book: Service, markets: Dictionary, relations: Diplomacy = null) -> void:
+	_relations = relations
 	_freight = freight
 	_book = book
 	_markets = markets
@@ -72,20 +75,29 @@ func decide(policy: Dictionary, routes: Dictionary) -> Dictionary:
 		if (route.get("from_id") != fleet.site_id or route.expires_min <= _freight.now_min()
 				or route.risk_cr < 0 or not _markets.has(port)):
 			continue
+		var can_trade := true
+		var patrol := true
+		if _relations != null:
+			var host := _freight.site_controller(port)
+			if actor != host:
+				var agreement := _relations.view(actor, host)
+				can_trade = agreement.get("trade", false)
+				patrol = agreement.get("access", false)
 		# Advertised commercial lots also work without a contract or subsidy.
-		for key: String in route.get("lots", {}):
+		var lots: Dictionary = route.get("lots", {}) if can_trade else {}
+		for key: String in lots:
 			var trade := _trade(fleet, local, id, port, key, route.lots[key])
 			if not trade.is_empty():
 				_consider(options, trade, fleet, local, route)
 		for offer in offers:
-			if offer.sponsor_id == actor:
+			if offer.sponsor_id == actor or (_relations != null and _relations.at_war(actor, offer.sponsor_id)):
 				continue
 			var choice: Dictionary
-			if offer.template_id == DELIVERY and offer.target_id == port:
+			if can_trade and offer.template_id == DELIVERY and offer.target_id == port:
 				choice = _trade(fleet, local, id, port, offer.subject_id, offer.quantity)
 				if choice.is_empty():
 					continue
-			elif offer.template_id == ESCORT and offer.subject_id == port and offer.target_id in route.convoys:
+			elif patrol and offer.template_id == ESCORT and offer.subject_id == port and offer.target_id in route.convoys:
 				choice = {"kind": Planner.PATROL, "spend_cr": 0, "benefit_cr": 0,
 						"minutes": route.minutes, "fuel_micro": route.fuel_micro}
 			else:

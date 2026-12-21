@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M08.02 · Diplomacy and military objectives
+
+- Added [a patrol incident](docs/diplomacy.md) with bilateral agreements, tribute, a documented defence call, a delegated interception and a negotiated truce.
+- Added trade and patrol permissions to faction planning when diplomacy is enabled. Protected agreements, hidden fleets and stale sightings block combat in the exercise.
+- Added 73 regression checks and a console report for source and Windows builds. Voyage saves and normal play are unchanged.
+
 ### M08.01 · Budget-driven faction planning
 
 - Added a [headless faction report](docs/faction-planners.md) for three organisations buying supplies, competing for deliveries and protecting a real convoy.

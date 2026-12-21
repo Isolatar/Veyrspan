@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Front := preload("res://src/core/military_front.gd")
 const Boarding := preload("res://src/core/boarding.gd")
 const Field := preload("res://src/core/field_sites.gd")
 const Recovery := preload("res://src/core/defeat_recovery.gd")
@@ -44,6 +45,7 @@ var _ship_fits := {}
 var _yard: Yard
 var _field: Field
 var _boarding: Boarding
+var _front: Front
 var _revision := 0
 var _committed_ids: Dictionary[String, bool] = {}
 var _entities: Dictionary[String, Dictionary] = {}
@@ -299,7 +301,8 @@ func finish_setup(components: Dictionary = {}, catalogue: Registry = null,
 	if _setup_complete:
 		return false
 	if not components.is_empty():
-		if catalogue == null or _yard != null or _field != null or _boarding != null or not Recovery.PRESETS.has(preset):
+		if (catalogue == null or _yard != null or _field != null or _boarding != null or _front != null
+				or not Recovery.PRESETS.has(preset)):
 			return false
 		var fit := catalogue.default_fit(components.player.hull_id)
 		if not fit.error_code.is_empty():
@@ -509,6 +512,15 @@ func _capture_fleets(record: Dictionary) -> String:
 	return ""
 
 
+## Optional strategic authority for in-memory faction exercises. Keep
+## practice battles and existing voyage saves independent of this front.
+func configure_front(front: Front) -> bool:
+	if _setup_complete or _front != null or front == null or front.relations == null:
+		return false
+	_front = front
+	return true
+
+
 ## Detection is transient. Publish the seed, complete snapshot and all locks
 ## together only after every participant and guard has passed.
 func reserve_encounter(id: String, system_id: String, position_km: Vector2i, groups: Dictionary,
@@ -528,6 +540,10 @@ func reserve_encounter(id: String, system_id: String, position_km: Vector2i, gro
 	var record := {"id": id, "system_id": system_id, "position_km": position_km,
 			"tick": now_min(), "cap": cap, "sides": sides, "fleets": {}, "ships": {},
 			"phase": Encounter.DETECTED, "deployment": {}}
+	if _front != null:
+		error = _front.check(record, _entities, now_min())
+		if error != "":
+			return error
 	error = _capture_fleets(record)
 	if not error.is_empty():
 		return error
@@ -551,6 +567,10 @@ func advance_encounter(id: String, command_id: String, expected_revision: int, p
 	if (phase not in [Encounter.DEPLOYMENT, Encounter.ACTIVE, Encounter.CANCELLED]
 			or not Encounter.allows(current.phase, phase)):
 		return "invalid_transition"
+	if _front != null and phase != Encounter.CANCELLED:
+		error = _front.check(current, _entities, now_min())
+		if error != "":
+			return error
 	var record := current.duplicate()
 	if phase == Encounter.DEPLOYMENT:
 		record.deployment = Encounter.deployment(current, selections)
@@ -1082,7 +1102,8 @@ func draw_random(stream_name: String) -> int:
 
 
 func can_save() -> bool:
-	return _setup_complete and _field == null and _boarding == null and not _clock.is_advancing() and _encounters.is_empty()
+	return (_setup_complete and _front == null and _field == null and _boarding == null
+			and not _clock.is_advancing() and _encounters.is_empty())
 
 
 ## The codec only receives detached data. Never persist indexes or scene objects.

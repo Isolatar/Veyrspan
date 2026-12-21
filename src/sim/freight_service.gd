@@ -48,6 +48,10 @@ func register_site(market: Market, position: Vector2i) -> bool:
 	return true
 
 
+func site_controller(id: String) -> String:
+	return _world.entity(id).get("controller_id", "") if _markets.has(id) else ""
+
+
 func register_courier(id: String, site: String, credits_cr: int, fuel: int, supplies: int) -> bool:
 	if (_revision != 0 or now_min() != 0 or not _markets.has(site) or _fleets.has(id)
 			or credits_cr < 0 or credits_cr > Market.MAX_CR or fuel < 0 or fuel > Logistics.FUEL_CAPACITY
