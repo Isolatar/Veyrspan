@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Kind { CHARACTER, ORGANISATION, TERRITORY, HOLDING, FLEET, SHIP }
 
+const Service := preload("res://src/core/faction_service.gd")
 const Front := preload("res://src/core/military_front.gd")
 const Boarding := preload("res://src/core/boarding.gd")
 const Field := preload("res://src/core/field_sites.gd")
@@ -22,6 +23,7 @@ const Local := preload("res://src/core/local_navigation.gd")
 const Logistics := preload("res://src/core/fleet_logistics.gd")
 const Command := preload("res://src/core/command.gd")
 
+var _service: Service
 var _recovery: Recovery
 var _progression: Progression
 var _reputation: Reputation
@@ -152,7 +154,8 @@ func fleet_members(fleet_id: String) -> Array[String]:
 ## The trusted scenario provides the local market before the world is sealed.
 func configure_yard(config: Dictionary, hull_ids: Dictionary, registry: Registry,
 		fresh: bool, legacy_battles: int, intake: bool, pre_salvage: int) -> bool:
-	if _setup_complete or _yard != null or _field != null or _boarding != null or not _is_kind(config.station_id, Kind.HOLDING):
+	if (_setup_complete or _service != null or _yard != null or _field != null or _boarding != null
+			or not _is_kind(config.station_id, Kind.HOLDING)):
 		return false
 	var profiles := {}
 	var fits := {}
@@ -301,7 +304,7 @@ func finish_setup(components: Dictionary = {}, catalogue: Registry = null,
 	if _setup_complete:
 		return false
 	if not components.is_empty():
-		if (catalogue == null or _yard != null or _field != null or _boarding != null or _front != null
+		if (catalogue == null or _yard != null or _field != null or _boarding != null or _front != null or _service != null
 				or not Recovery.PRESETS.has(preset)):
 			return false
 		var fit := catalogue.default_fit(components.player.hull_id)
@@ -401,6 +404,8 @@ func _rescue(actor: String, request: Dictionary) -> Dictionary:
 func player_reputation(actor: String) -> Dictionary:
 	if not _setup_complete:
 		return {}
+	if _service != null and actor == _service.officer:
+		return _service.reputation.view(_revision)
 	if _yard != null and actor == _yard.customer:
 		return _yard.reputation.view(_revision)
 	if _reputation != null and actor == _galaxy.player.id:
@@ -456,6 +461,8 @@ func _capture_fleets(record: Dictionary) -> String:
 				return "invalid_fleet"
 			if _reserved.has(fleet_id):
 				return "participant_reserved"
+			if _service != null and _service.blocked(fleet_id):
+				return "fleet_unavailable"
 			var fleet: Dictionary = _entities[fleet_id].duplicate(true)
 			var controller: String = fleet.controller_id
 			if allegiance.get(controller, side) != side:
@@ -515,7 +522,7 @@ func _capture_fleets(record: Dictionary) -> String:
 ## Optional strategic authority for in-memory faction exercises. Keep
 ## practice battles and existing voyage saves independent of this front.
 func configure_front(front: Front) -> bool:
-	if _setup_complete or _front != null or front == null or front.relations == null:
+	if _setup_complete or _service != null or _front != null or front == null or front.relations == null:
 		return false
 	_front = front
 	return true
@@ -607,6 +614,44 @@ func resupply(actor_id: String, request: Variant, stock: Dictionary) -> Dictiona
 	return _submit(actor_id, request, [], stock)
 
 
+func configure_service(officer: String, personal: String, fleets: Dictionary, funds: Dictionary) -> bool:
+	if (_setup_complete or _service != null or _yard != null or _front != null
+			or _field != null or _boarding != null
+			or not _is_kind(officer, Kind.CHARACTER) or not _is_kind(personal, Kind.FLEET)
+			or _entities[personal].legal_owner_id != officer or _entities[personal].controller_id != officer):
+		return false
+	for actor: String in fleets:
+		var fleet: String = fleets[actor]
+		if (not _is_kind(actor, Kind.ORGANISATION) or not _is_kind(fleet, Kind.FLEET)
+				or _entities[fleet].legal_owner_id != actor or _entities[fleet].controller_id != actor
+				or not funds.get(actor) is int or funds[actor] < 0):
+			return false
+	_service = Service.new(officer, personal, fleets, funds)
+	return true
+
+
+func service_view(actor: String) -> Dictionary:
+	if not _setup_complete or _service == null:
+		return {}
+	return _service.view(actor, _revision, now_min())
+
+
+func payroll_view(actor: String) -> Dictionary:
+	if not _setup_complete or _service == null:
+		return {}
+	return _service.payroll(actor)
+
+
+func _service_order(request: Dictionary, minute: int, count: int, condition: Dictionary) -> Dictionary:
+	var event := _service.apply(request, minute, count, _entities, _ships_by_fleet, condition)
+	if event.has("error_code"):
+		return event
+	for change in event.transfers:
+		_transfer_ship(request.type, change)
+	event.erase("transfers")
+	return event
+
+
 func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dictionary) -> Dictionary:
 	if not _setup_complete:
 		return Command.rejected(_revision, "setup_incomplete")
@@ -633,6 +678,14 @@ func _submit(actor_id: String, request: Variant, known_storms: Array, stock: Dic
 	# Validate the entire batch. Nothing may yield or call out during commit.
 	var event: Dictionary
 	match request.type:
+		_ when request.type in Service.ACTIONS:
+			if _service == null:
+				return Command.rejected(_revision, "service_unavailable")
+			if _clock.is_advancing() or not _encounters.is_empty():
+				return Command.rejected(_revision, "not_at_boundary")
+			event = _service_order(request, now_min(), _battles.size(), _condition)
+			if event.has("error_code"):
+				return Command.rejected(_revision, event.error_code)
 		Recovery.RESCUE:
 			event = _rescue(actor_id, request)
 			if event.has("error_code"):
@@ -1002,6 +1055,8 @@ func _course_command(actor_id: String, request: Dictionary, known_storms: Array)
 
 
 func _progress(from_min: int, to_min: int) -> void:
+	if _service != null:
+		_service.advance(to_min)
 	if _galaxy.is_empty():
 		return
 	if _logistics == null:
@@ -1117,6 +1172,8 @@ func _canonical_state() -> Dictionary:
 		"committed_ids": _committed_ids, "entities": _entities, "next_id": _next_id,
 		"clock": _clock.snapshot(), "random": _random.snapshot(),
 	}
+	if _service != null:
+		state.service = _service.snapshot()
 	if _boarding != null:
 		state.boarding_digest = _boarding.digest()
 	if _field != null:
@@ -1216,7 +1273,20 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 	for count in range(battles.size() + 1):
 		while index < moves.size() and moves[index].after_battles == count:
 			var move: Dictionary = moves[index]
-			if _yard == null or not committed.has(move.id) or used.has(move.id):
+			if not committed.has(move.id) or used.has(move.id):
+				return false
+			if _service != null:
+				var minute: int = move.payload.minute
+				if minute < elapsed or minute > clock.now_min:
+					return false
+				elapsed = minute
+				_service.advance(elapsed)
+				if _service_order(move, elapsed, count, latest).has("error_code"):
+					return false
+				used[move.id] = true
+				index += 1
+				continue
+			if _yard == null:
 				return false
 			if move.type in Yard.Repairs.ACTIONS or move.type in Yard.Salvage.ACTIONS:
 				if move.minute < elapsed or move.minute > clock.now_min:
@@ -1239,6 +1309,12 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 				or not _is_kind(data.system_id, Kind.TERRITORY)):
 			return false
 		used[data.encounter_id] = true
+		if _service != null:
+			elapsed = _service.earliest_deployment(data.ships, elapsed)
+			_service.advance(elapsed)
+			for ship in data.ships.values():
+				if _service.blocked(ship.fleet_id):
+					return false
 		if data.minutes > clock.now_min - elapsed:
 			return false
 		elapsed += data.minutes
@@ -1264,6 +1340,8 @@ func finish_restoration(next_id: int, commands: Array, clock: Dictionary, stream
 		return false
 	if _yard != null or not claims.is_empty():
 		_condition = latest
+	if _service != null:
+		_service.advance(clock.now_min)
 	_clock = restored_clock
 	_sensors = sensors
 	_travel = travel
@@ -1416,7 +1494,7 @@ func committed_strip(actor: String, index: int) -> Dictionary:
 
 ## Trusted in-memory exploration scenario. Field inventory has no save schema.
 func configure_field(sites: Dictionary, teams: Dictionary, fits: Dictionary) -> bool:
-	if _setup_complete or _field != null or _yard != null or _boarding != null:
+	if _setup_complete or _service != null or _field != null or _yard != null or _boarding != null:
 		return false
 	for fleet in teams:
 		if (not _is_kind(fleet, Kind.FLEET) or not _is_kind(teams[fleet].ship_id, Kind.SHIP)
@@ -1486,7 +1564,7 @@ func _field_action(actor: String, request: Dictionary) -> Dictionary:
 ## Trusted formation and catalogue. The drill has its own replay format.
 func configure_boarding(source: String, capacity: int, stores: int, roster: Dictionary, registry: Registry) -> bool:
 	if (_setup_complete or _yard != null or _field != null or _boarding != null
-			or not roster.has(source) or capacity < 0 or stores < 0):
+			or _service != null or not roster.has(source) or capacity < 0 or stores < 0):
 		return false
 	var profiles := {}
 	var fits := {}

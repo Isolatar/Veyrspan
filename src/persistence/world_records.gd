@@ -1,6 +1,7 @@
 extends RefCounted
 ## Shared world records for foundation, fixture and generated campaigns. Only primitive values cross this boundary.
 
+const ServiceScenario := preload("res://src/sim/service_scenario.gd")
 const YardScenario := preload("res://src/sim/shipyard_scenario.gd")
 const Galaxy := preload("res://src/core/galaxy.gd")
 const World := preload("res://src/core/world_state.gd")
@@ -65,6 +66,12 @@ static func pack(world: World) -> Dictionary:
 				pair[1] = str(pair[1])
 		payload.navigation = nav
 	var history := {}
+	if state.has("service"):
+		history.service = state.service
+		history.battles = []
+		for order in history.service.orders:
+			order.after_battles = str(order.after_battles)
+			order.payload.minute = str(order.payload.minute)
 	if state.has("yard"):
 		history.yard = state.yard
 		history.battles = []
@@ -201,7 +208,7 @@ static func _read_entities(world: World, records: Array) -> bool:
 
 ## Consume a freshly parsed document. The caller never passes an active world.
 static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: bool = false,
-		skills: Array = [], recovery: Dictionary = {}) -> Dictionary:
+		skills: Array = [], recovery: Dictionary = {}, membership: bool = false) -> Dictionary:
 	if not recovery.is_empty():
 		if (not _shape(recovery, ["preset", "ironman", "claims"])
 				or not recovery.preset is String or not World.Recovery.PRESETS.has(recovery.preset)
@@ -227,7 +234,7 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 		fields.append("local")
 	if data.schema_version == 7:
 		fields.append("observations")
-	if (not battle_schema and not yard_schema and not _shape(data.history, [])) or not _shape(state, fields):
+	if (not membership and not battle_schema and not yard_schema and not _shape(data.history, [])) or not _shape(state, fields):
 		return {"error_code": "invalid_world"}
 	if not state.entities is Array or not state.committed_ids is Array:
 		return {"error_code": "invalid_world"}
@@ -244,7 +251,20 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 	var candidate := World.new(rng.seed.to_int())
 	var moves := []
 	var salvage_times := []
-	if yard_schema:
+	if membership:
+		if (not _shape(data.history, ["service", "battles"]) or not data.history.battles is Array
+				or not _shape(data.history.service, ["orders", "digest"])
+				or not data.history.service.orders is Array or not data.history.service.digest is String
+				or not ServiceScenario.populate(candidate)):
+			return {"error_code": "invalid_service"}
+		moves = data.history.service.orders
+		for order in moves:
+			if (not _shape(order, ["id", "actor_id", "type", "payload", "after_battles"])
+					or not order.id is String or not order.actor_id is String or not order.type is String
+					or order.type not in World.Service.ACTIONS or not order.payload is Dictionary
+					or not _convert(order.payload, ["minute"]) or not _convert(order, ["after_battles"])):
+				return {"error_code": "invalid_service_order"}
+	elif yard_schema:
 		var yard: Dictionary = data.history.yard
 		var personnel: bool = YardScenario.PERSONNEL in data.content_manifest
 		var plans: bool = YardScenario.COMMAND in data.content_manifest
@@ -322,7 +342,7 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 				return {"error_code": "invalid_move"}
 	elif not _read_entities(candidate, state.entities):
 		return {"error_code": "invalid_entities"}
-	var entries: Array = data.history.battles if battle_schema or yard_schema else []
+	var entries: Array = data.history.battles if battle_schema or yard_schema or membership else []
 	for entry in entries:
 		if not entry is Dictionary or not _read_battle(entry.get("result")):
 			return {"error_code": "invalid_history"}
@@ -376,6 +396,9 @@ static func unpack(data: Dictionary, battle_schema: bool = false, yard_schema: b
 			rng.states, components, travel, logistics, state.get("local", {}), state.get("observations", {}),
 			entries, catalogue, moves, salvage_times, skills, recovery):
 		return {"error_code": "invalid_continuation"}
+	if membership:
+		if pack(candidate).world.entities != state.entities or candidate.snapshot().service != data.history.service:
+			return {"error_code": "service_mismatch"}
 	if yard_schema:
 		var rebuilt := pack(candidate)
 		if (rebuilt.world.entities != state.entities

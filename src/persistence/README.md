@@ -53,6 +53,20 @@ and recovery. Power-loss durability and Windows replacement still need testing.
 
 ## Schema and migration log
 
+**Version 17 · [Faction service](../../docs/faction-service.md)** uses
+`base:faction_service@1` for the standalone posting exercise. The history
+contains battles and a service journal. Each order has a command ID, actor,
+type, payload with the expected minute, and a count of preceding battles.
+Time and counts use decimal strings. Rebuild the opening roster and funded
+accounts, replay the orders between battles and settle any watch due by
+the saved minute. Verify the reconstructed entities and the digest of the
+posting, payroll and reputation before adopting the world.
+
+The [reference save](../../tests/fixtures/saves/v17.json) preserves an
+unresolved claim. Earlier formats remain unchanged. Existing worlds do not
+gain a commission or payroll account on load. Older builds cannot read
+version 17. Use a separate exercise slot and retain older backups for rollback.
+
 **Version 16 · [Defeat recovery](../../docs/defeat-recovery.md)** appends
 `base:defeat_recovery@1` for nonstandard presets, Ironman or the first completed
 rescue. The history wraps a voyage from versions 2–8 or 15 in `previous_schema`

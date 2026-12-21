@@ -107,3 +107,12 @@ func view(revision: int) -> Dictionary:
 	var result := {"revision": revision, "factions": factions, "personal_trust": people}
 	result.make_read_only()
 	return result
+
+
+func watch_completed(employer: String) -> void:
+	_change(employer, {"military_reliability": 1})
+
+
+func departure(employer: String, defected: bool) -> void:
+	_change(employer, {"relations": -40, "military_reliability": -10, "notoriety": 5}
+			if defected else {"relations": -2})
