@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M08.01 · Budget-driven faction planning
+
+- Added a [headless faction report](docs/faction-planners.md) for three organisations buying supplies, competing for deliveries and protecting a real convoy.
+- Added shipment quotes and combined delivery acceptance and dispatch. Failed purchases leave offers open.
+- Assigned an existing reserve ship to a garrison and earmarked finite stores, labour and funds for construction and settlement plans. Added 68 checks and a packaged report check. Voyage saves are unchanged.
+
 ### M07 · Opening loop
 
 - Connected both Hearth jobs to an [optional patrol at Pale Orchard](docs/opening-gate.md). Stay in port or delegate combat, survey the disabled scout and sell recovered cargo to the same market.

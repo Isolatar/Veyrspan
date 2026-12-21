@@ -1,8 +1,24 @@
 # Development status
 
-**The M07 opening gate is in review.** M07.04 merged at `9e51419` in [PR #42](https://github.com/Isolatar/Veyrspan/pull/42). M07.03 merged at `a915939` in [PR #41](https://github.com/Isolatar/Veyrspan/pull/41). M07.02 merged at `1fdd92b` in [PR #40](https://github.com/Isolatar/Veyrspan/pull/40). M07.01 merged at `7a107c1` in [PR #39](https://github.com/Isolatar/Veyrspan/pull/39). The M06 gate merged at `45b213f` in [PR #38](https://github.com/Isolatar/Veyrspan/pull/38). M06.04 merged at `79d42e7` in [PR #37](https://github.com/Isolatar/Veyrspan/pull/37). M06.03 merged at `bb2567f` in [PR #36](https://github.com/Isolatar/Veyrspan/pull/36). M06.02 merged at `a88dfca` in [PR #35](https://github.com/Isolatar/Veyrspan/pull/35). M06.01 merged at `2c4252a` in [PR #34](https://github.com/Isolatar/Veyrspan/pull/34). The M05 economy gate merged at `e6d3698` in [PR #33](https://github.com/Isolatar/Veyrspan/pull/33). M05.04 merged at `0491b41` in [PR #32](https://github.com/Isolatar/Veyrspan/pull/32). M05.03 merged at `afcbd9b` in [PR #31](https://github.com/Isolatar/Veyrspan/pull/31). M05.02 merged at `d7767b7` in [PR #30](https://github.com/Isolatar/Veyrspan/pull/30). M05.01 merged at `df27374` in [PR #29](https://github.com/Isolatar/Veyrspan/pull/29). M04 merged at `901e8c8` in [PR #28](https://github.com/Isolatar/Veyrspan/pull/28). M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
+**M08.01 is in review.** The M07 opening gate merged at `8b257af` in [PR #43](https://github.com/Isolatar/Veyrspan/pull/43). M07.04 merged at `9e51419` in [PR #42](https://github.com/Isolatar/Veyrspan/pull/42). M07.03 merged at `a915939` in [PR #41](https://github.com/Isolatar/Veyrspan/pull/41). M07.02 merged at `1fdd92b` in [PR #40](https://github.com/Isolatar/Veyrspan/pull/40). M07.01 merged at `7a107c1` in [PR #39](https://github.com/Isolatar/Veyrspan/pull/39). The M06 gate merged at `45b213f` in [PR #38](https://github.com/Isolatar/Veyrspan/pull/38). M06.04 merged at `79d42e7` in [PR #37](https://github.com/Isolatar/Veyrspan/pull/37). M06.03 merged at `bb2567f` in [PR #36](https://github.com/Isolatar/Veyrspan/pull/36). M06.02 merged at `a88dfca` in [PR #35](https://github.com/Isolatar/Veyrspan/pull/35). M06.01 merged at `2c4252a` in [PR #34](https://github.com/Isolatar/Veyrspan/pull/34). The M05 economy gate merged at `e6d3698` in [PR #33](https://github.com/Isolatar/Veyrspan/pull/33). M05.04 merged at `0491b41` in [PR #32](https://github.com/Isolatar/Veyrspan/pull/32). M05.03 merged at `afcbd9b` in [PR #31](https://github.com/Isolatar/Veyrspan/pull/31). M05.02 merged at `d7767b7` in [PR #30](https://github.com/Isolatar/Veyrspan/pull/30). M05.01 merged at `df27374` in [PR #29](https://github.com/Isolatar/Veyrspan/pull/29). M04 merged at `901e8c8` in [PR #28](https://github.com/Isolatar/Veyrspan/pull/28). M04.07 merged at `fc459f7` in [PR #27](https://github.com/Isolatar/Veyrspan/pull/27). M04.06 merged at `555803c` in [PR #26](https://github.com/Isolatar/Veyrspan/pull/26). M04.05 merged at `6611393` in [PR #25](https://github.com/Isolatar/Veyrspan/pull/25). M04.04 merged at `8882dd5` in [PR #24](https://github.com/Isolatar/Veyrspan/pull/24). M04.03 merged at `865a673` in [PR #23](https://github.com/Isolatar/Veyrspan/pull/23). M04.02 merged at `f291afd` in [PR #22](https://github.com/Isolatar/Veyrspan/pull/22). M04.01 merged at `e7fa791` in [PR #21](https://github.com/Isolatar/Veyrspan/pull/21). M03 merged at `166320b` in [PR #20](https://github.com/Isolatar/Veyrspan/pull/20). M02 merged at `07d1d0f` in [PR #13](https://github.com/Isolatar/Veyrspan/pull/13). The foundation merged at `ae61411` after [PR #7](https://github.com/Isolatar/Veyrspan/pull/7).
 
 [Implementation plan](docs/design/Veyrspan_Development_Implementation_Plan_V1.0.md#section-08) · [Open design differences](docs/design/README.md#differences-requiring-review) · [Verification commands](README.md#headless-checks)
+
+## Faction AI
+
+| Task | State | Scope |
+| --- | --- | --- |
+| M08.01 | In review | [Budgeted procurement, trade, convoy patrol, reinforcement and project reservations](docs/faction-planners.md). |
+| M08.02 | Next after acceptance | Relations, treaties, war and peace, military objectives and observer intelligence. |
+| M08.03 | Pending | Membership, rank, duties, salary and departure. |
+| M08.04 | Pending | Seeded campaign harness and operational logs. |
+| M08 gate | Pending | Autonomous trade, combat, recovery and competition plus saved membership changes. |
+
+## M08.01 verification · 2026-12-21
+
+- Base `8b257af`, branch `feat/M08-01-faction-planners`. Godot `4.7.2.stable.official.ed1daf0bf` on Debian 13 x86-64 passed 3,595 core and 3,885 full checks, including [68 faction planning checks](tests/sim/test_faction_planners.gd).
+- The [report](src/app/faction_example.gd) settles two deliveries and an escort at minute 300. The audit conserves 129,200 CR and accounts for materials, fuel, crew and settlers. Losing the protected shipment denies both affected fees.
+- Review the independent budgets, priorities, convoy patrol and project commitments. This scenario runs outside the voyage. Ship construction and settlement stop at reservations. No persistent schema changes.
 
 ## Contracts and exploration
 
@@ -12,7 +28,7 @@
 | M07.02 | [Merged in PR #40](https://github.com/Isolatar/Veyrspan/pull/40) | [Five verified contract outcomes, one-time payments and Hearth practice](docs/contract-execution.md). |
 | M07.03 | [Merged in PR #41](https://github.com/Isolatar/Veyrspan/pull/41) | [Explore three contacts and compete for limited salvage](docs/expedition.md). |
 | M07.04 | [Merged in PR #42](https://github.com/Isolatar/Veyrspan/pull/42) | [Disabled and surrendered ships, boarding and contested capture](docs/boarding.md). |
-| M07 gate | In review | [Opening trade, delegated combat and salvage at Pale Orchard](docs/opening-gate.md). |
+| M07 gate | [Merged in PR #43](https://github.com/Isolatar/Veyrspan/pull/43) | [Opening trade, delegated combat and salvage at Pale Orchard](docs/opening-gate.md). |
 
 ## M07 gate verification · 2026-12-21
 

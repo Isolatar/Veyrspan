@@ -12,4 +12,6 @@ The [expedition](expedition.gd) places local teams, sensor contacts and a one-tu
 
 The [boarding exercise](boarding_exercise.gd) configures two hostile ships at Cinder and commits a delegated battle. The [boarding guide](../../docs/boarding.md) describes party costs, title changes and replay checks.
 
+[Faction operations](../../docs/faction-planners.md) rank local opportunities, submit freight and escort orders and reserve depot resources. The report runs outside the player voyage.
+
 Domain services validate commands against core state and publish committed events. Keep these services executable without a window or any UI scene. Views and AI should receive only information available to their observer.

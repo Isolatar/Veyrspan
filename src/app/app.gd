@@ -4,3 +4,10 @@ extends Node
 const Session := preload("res://src/app/campaign_session.gd")
 
 var session := Session.new()
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	if "--faction-report" in args:
+		var example := preload("res://src/app/faction_example.gd")
+		get_tree().quit(example.run("--json" in args))
