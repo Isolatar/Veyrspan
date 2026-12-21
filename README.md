@@ -4,7 +4,7 @@ Veyrspan is a single-player space sandbox RPG and tactical fleet strategy game i
 
 On the map, press **C** for [Character](docs/character.md) to inspect skills, spend points and review faction standing. Press **F1** for **First flight**, a skippable trade and refuelling exercise with a separate wallet. **Esc** returns to the map after any open confirmation is dismissed.
 
-Press **K** on the map to [try a contract at Hearth](docs/contract-execution.md). Deliver ten fuel or escort the merchant to Pale Orchard. Practice fees and cargo purchases stay separate from your voyage.
+Press **K** on the map for the [opening trade, combat and salvage run](docs/opening-gate.md). Deliver fuel or escort a merchant to Pale Orchard. Stay in port to keep your earnings safely or intercept a raider, survey the wreck and sell recovered electronics. This practice run leaves your voyage unchanged.
 
 Press **E** on the map to [survey contacts at Quiet Reach and Drift](docs/expedition.md). Recover records, select cargo or tow a freighter before a rival reaches it. Each practice team has its own hold.
 
@@ -35,6 +35,8 @@ Run `godot --headless --path . --script res://tests/contracts_example.gd --quit-
 Run `godot --headless --path . --script res://tests/contract_execution_example.gd --quit-after 15` to [verify all five payouts](docs/contract-execution.md#verify-all-five-jobs). Append `-- --json` for the state transitions and balances.
 
 Run `godot --headless --path . --script res://tests/expedition_example.gd --quit-after 15` to [compare three expeditions](docs/expedition.md#verification). Append `-- --json` for the winning crew's cargo and recovered ship ID.
+
+Run `godot --headless --path . --script res://tests/opening_gate.gd --quit-after 15` to [verify the safe route and both patrols](docs/opening-gate.md#reproduce). Append `-- --json` for checkpoint balances.
 
 Run `godot --headless --path . --script res://tests/boarding_example.gd --quit-after 15` to [compare a repelled party with two captures](docs/boarding.md#verify-from-source). Append `-- --json` for ownership, fleet membership and remaining resources.
 
@@ -84,7 +86,7 @@ godot --headless --path . --script res://tests/validate_content.gd --quit-after 
 godot --headless --path . --script res://tests/run.gd --quit-after 240
 ```
 
-The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 96 ship catalogue and fitting checks, 69 shipyard checks, 54 personnel checks, 68 fleet command checks, 100 repair checks, 83 salvage checks, 52 yard integration checks, 114 commodity market checks, 100 daily economy checks, 104 freight checks, 60 trade route checks, 119 monthly economy checks, 65 contract offer checks, 60 contract execution checks, 76 expedition checks, 88 boarding checks, 92 player progression checks, 58 reputation checks, 94 defeat recovery checks, 75 progression gate checks, 67 save checks, 25 session checks, 67 starter scenario checks, 552 generation checks, 84 navigation checks, 79 logistics checks, 99 local navigation checks, 45 observation and map checks, 107 encounter checks, 64 tactical motion checks, 87 fleet order checks, 80 tactical combat checks, 73 battle flow checks, 98 battle result checks, 31 fleet drill checks, 65 fighter checks, 25 project and menu checks, 17 campaign input checks, 12 after-action UI checks, 23 tactical input checks, 22 carrier input checks, 26 shipyard input checks, 19 fleet command input checks, 13 repair input checks, 12 salvage input checks, 9 yard integration input checks, 25 exchange input checks, 41 character and guide checks, 10 contract board checks, 15 expedition input checks and 14 boarding input checks. Expect no engine errors and a final `PASS: 3734 checks` with exit code 0.
+The full suite runs 45 world-state checks, 55 command checks, 46 time and replay checks, 55 content checks, 96 ship catalogue and fitting checks, 69 shipyard checks, 54 personnel checks, 68 fleet command checks, 100 repair checks, 83 salvage checks, 52 yard integration checks, 114 commodity market checks, 100 daily economy checks, 104 freight checks, 60 trade route checks, 119 monthly economy checks, 65 contract offer checks, 60 contract execution checks, 76 expedition checks, 88 boarding checks, 76 opening gate checks, 92 player progression checks, 58 reputation checks, 94 defeat recovery checks, 75 progression gate checks, 67 save checks, 25 session checks, 67 starter scenario checks, 552 generation checks, 84 navigation checks, 79 logistics checks, 99 local navigation checks, 45 observation and map checks, 107 encounter checks, 64 tactical motion checks, 87 fleet order checks, 80 tactical combat checks, 73 battle flow checks, 98 battle result checks, 31 fleet drill checks, 65 fighter checks, 25 project and menu checks, 17 campaign input checks, 12 after-action UI checks, 23 tactical input checks, 22 carrier input checks, 26 shipyard input checks, 19 fleet command input checks, 13 repair input checks, 12 salvage input checks, 9 yard integration input checks, 25 exchange input checks, 41 character and guide checks, 17 contract board checks, 15 expedition input checks and 14 boarding input checks. Expect no engine errors and a final `PASS: 3817 checks` with exit code 0.
 
 To exercise the core, content registry, persistence and session without importing assets or loading the menu, run the following command from the project root. Save tests need write access to Godot's `user://saves` directory and use unique test slots.
 
@@ -92,7 +94,7 @@ To exercise the core, content registry, persistence and session without importin
 godot --headless --path . --script res://tests/run.gd --quit-after 120 -- --core-only
 ```
 
-Expect `PASS: 3451 checks`, including 100 seeds for each of five [internal presets](docs/galaxy-generation.md). The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, follow the [first trip](docs/command-map.md#first-trip) in a normal window. Check keyboard focus, mouse selection, docking and Exit.
+Expect `PASS: 3527 checks`, including 100 seeds for each of five [internal presets](docs/galaxy-generation.md). The last frame limit guards against a stalled runner. If the SVG cannot load, verify the import completed first. Headless mode skips GPU rendering. For the visual check, follow the [first trip](docs/command-map.md#first-trip) in a normal window. Check keyboard focus, mouse selection, docking and Exit.
 
 ## Windows smoke export
 

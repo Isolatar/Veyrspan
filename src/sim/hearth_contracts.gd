@@ -2,6 +2,7 @@ extends RefCounted
 ## Opening exercise with isolated ships, market accounts and commissioning funds.
 ## The captain can take one outbound job. Closing discards only this exercise.
 
+const Starter := preload("res://src/sim/starter_scenario.gd")
 const Service := preload("res://src/sim/contract_service.gd")
 const Needs := preload("res://src/sim/contract_needs.gd")
 const Freight := Service.Freight
@@ -25,9 +26,24 @@ var source := Market.new()
 var destination := Market.new()
 var selected := ""
 var _serial := 0
+var _opening := {}
 
 
 func start() -> String:
+	if not _opening.is_empty():
+		return "already_started"
+	var setup := Starter.load_fixture()
+	if setup.error_code != "":
+		return setup.error_code
+	var galaxy: Dictionary = setup.world.galaxy()
+	var player: Dictionary = galaxy.player
+	if (player.id != ACTOR or player.fleet_id != FLEET or player.station_id != FROM
+			or setup.neighbour.station_id != TO or setup.neighbour.system_id != "vs_06"):
+		return "invalid_ports"
+	_opening = player
+	var points := {}
+	for system in galaxy.systems:
+		points[system.id] = Vector2i(system.x_ly, system.y_ly) * World.Travel.MLY_PER_LY
 	var goods := Market.Registry.new()
 	var templates := Market.Registry.new()
 	if not goods.load_file(Market.CATALOGUE).is_empty() or not templates.load_file(Service.CATALOGUE).is_empty():
@@ -41,9 +57,9 @@ func start() -> String:
 	world.create_holding("vs_06", SPONSOR, SPONSOR, TO)
 	world.create_fleet(ACTOR, ACTOR, FLEET)
 	world.create_fleet(SHIPPER, SHIPPER, "courier")
-	world.assign_ship(world.create_ship(ACTOR, "starter_ship"), FLEET)
+	world.assign_ship(world.create_ship(ACTOR, player.ship_id), FLEET)
 	world.assign_ship(world.create_ship(SHIPPER, "merchant_ship"), "courier")
-	if not world.finish_setup():
+	if not _prepare_ships() or not world.finish_setup():
 		return "invalid_world"
 	var stock := {}
 	for key in [LOT, "base:electronics"]:
@@ -53,8 +69,8 @@ func start() -> String:
 	stock[LOT].on_hand = 10
 	if destination.open(goods, "orchard", TO, stock, 50000, 500, 0) != "":
 		return "invalid_destination"
-	if (not freight.register_site(source, Vector2i.ZERO) or not freight.register_site(destination, Vector2i(3000, 4000))
-			or not freight.register_courier(FLEET, FROM, 8000, 60, 25)
+	if (not freight.register_site(source, points.vs_01) or not freight.register_site(destination, points.vs_06)
+			or not freight.register_courier(FLEET, FROM, player.credits_cr, player.fuel, player.supplies)
 			or not freight.register_courier("courier", FROM, 8000, 60, 25)):
 		return "invalid_courier"
 	var issue := book.configure(templates, {SPONSOR: 1000, SHIPPER: 1000})
@@ -62,6 +78,10 @@ func start() -> String:
 		return issue
 	issue = _send(SHIPPER, "courier", CONVOY, "base:electronics", 10)
 	return assess() if issue == "" else issue
+
+
+func _prepare_ships() -> bool:
+	return true
 
 
 func _send(actor: String, fleet: String, id: String, item: String, quantity: int) -> String:
@@ -85,7 +105,7 @@ func view() -> Dictionary:
 	var wallet := book.commissions(ACTOR)
 	var state := {"offers": book.offers(), "contract": book.contract(ACTOR, selected),
 			"minute": freight.now_min(), "site_id": ship.site_id, "in_transit": ship.active_id != "",
-			"credits_cr": ship.credits_cr, "fuel": ship.fuel, "fee_cr": wallet.available_cr,
+			"supplies": ship.supplies, "credits_cr": ship.credits_cr, "fuel": ship.fuel, "fee_cr": wallet.available_cr,
 			"cargo": ship.cargo.get(LOT, 0), "pending_cr": wallet.pending_cr}
 	if ship.site_id == FROM:
 		var terms: Dictionary = state.contract

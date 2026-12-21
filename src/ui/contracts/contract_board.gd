@@ -3,7 +3,8 @@ extends "res://src/ui/campaign/voyage_overlay.gd"
 
 signal closed
 
-const Scenario := preload("res://src/sim/hearth_contracts.gd")
+const Scenario := preload("res://src/sim/opening_run.gd")
+const Scope := preload("res://src/ui/contracts/orchard_scope.gd")
 const Chart := preload("res://src/ui/trade/route_chart.gdshader")
 const Ship := preload("res://src/ui/campaign/kestrel.gd")
 const INK := Color("0c1c2eee")
@@ -38,8 +39,11 @@ func _render(focus := "") -> void:
 	page.name = "Page"
 	page.size = size
 	add_child(page)
-	_text(32, 17, 350, "Contract board", 30)
-	_text(325, 28, 400, "HEARTH    /    PRACTICE", 14, MINT)
+	if _message == "":
+		_view = _demo.view()
+	var local := _message == "" and _view.has("stage")
+	_text(32, 17, 290, "Pale Orchard" if local else "Contract board", 30)
+	_text(325, 28, 400, "OUTER PATROL    /    PRACTICE" if local else "HEARTH    /    PRACTICE", 14, MINT)
 	_button("Back", Rect2(1090, 19, 160, 40), "Back to map   Esc", closed.emit)
 	_line(30, 78, 1220)
 	_text(32, 676, 905, "Tab   Move focus       Enter   Select       Esc   Back" if _message == "" else _message, 15, DIM)
@@ -48,11 +52,14 @@ func _render(focus := "") -> void:
 	if _message != "":
 		page.get_node("Back").grab_focus()
 		return
-	_view = _demo.view()
 	_text(672, 26, 380, "Wallet   %d CR       Fees earned   %d CR" % [_view.credits_cr, _view.fee_cr], 16)
-	_text(34, 100, 880, "Choose one outbound job. Your voyage and its wallet stay separate.", 17, DIM)
+
 	_text(950, 101, 294, "DAY 1     /     %02d:%02d" % [floori(_view.minute / 60.0), _view.minute % 60],
 			15, MINT, HORIZONTAL_ALIGNMENT_RIGHT)
+	if local:
+		_orchard()
+		return
+	_text(34, 100, 880, "Choose a job. At Pale Orchard you can fight a raider and salvage its cargo.", 17, DIM)
 	var terms: Dictionary = _view.contract
 	if terms.is_empty():
 		terms = _list()
@@ -205,8 +212,98 @@ func _act() -> void:
 
 func _input(event: InputEvent) -> void:
 	if is_visible_in_tree() and event.is_action_pressed("ui_cancel"):
-		if _confirm:
+		if _confirm and _view.has("stage"):
+			_review_patrol()
+		elif _confirm:
 			_toggle()
 		else:
 			closed.emit()
 		get_viewport().set_input_as_handled()
+
+
+func _orchard() -> void:
+	var stage: String = _view.stage
+	var finished := stage == Scenario.END
+	var fought := _view.has("hull")
+	var scope := Scope.new()
+	scope.position = Vector2(561, 160)
+	scope.size = Vector2(688, 234)
+	scope.disabled = _view.get("enemy") == "disabled"
+	scope.cleared = finished or stage == Scenario.SELL
+	page.add_child(scope)
+	_text(32, 100, 825, "Hearth    /    Safe passage complete    /    Pale Orchard", 17, DIM)
+	_text(577, 172, 300, "01    KESTREL", 14, MINT)
+	_text(963, 352, 260, "PORT CLEARANCE" if scope.cleared else "02    THORN    /    RAIDER", 14, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_box(Rect2(32, 160, 500, 470), INK, EDGE)
+	_text(56, 180, 318, "Fuel delivery" if _view.contract.template_id == Scenario.DELIVERY else "Convoy escort", 24)
+	_text(377, 185, 129, "Paid", 19, MINT, HORIZONTAL_ALIGNMENT_RIGHT).name = "Status"
+	_line(56, 235, 450)
+	_row(251, "Market earnings", "+%d CR" % _view.traded_cr)
+	_row(290, "Salvage sold", "+%d CR" % _view.sale_cr)
+	_row(329, "Commission account", "+%d CR" % _view.fee_cr)
+	_line(56, 380, 450)
+	_row(395, "Kestrel hull", "%d / %d HP" % [_view.hull, _view.max_hp] if fought else "Undamaged")
+	_row(434, "Fuel   /   Supplies", "%d   /   %d" % [_view.fuel, _view.supplies])
+	_row(473, "Electronics aboard", str(_view.recovered))
+	_button("Restart", Rect2(56, 553, 450, 50), "New exercise", _restart).disabled = _confirm
+	_box(Rect2(561, 405, 688, 225), INK, EDGE)
+	var title := ""
+	var detail := ""
+	var action := ""
+	match stage:
+		Scenario.INTERCEPT:
+			title = "Intercept Thorn?" if _confirm else "Raider beyond the safe lane"
+			detail = "Delegate combat. Withdraw at 25% hull. Damage carries over." if _confirm else "Your fee is secure. Stay in port or engage the scout."
+			action = "Confirm intercept" if _confirm else "Review intercept"
+			_button("Action", Rect2(585, 553, 367, 50), action,
+					_continue_run.bind(stage) if _confirm else _review_patrol, true)
+			_button("Safe", Rect2(971, 553, 250, 50), "Cancel" if _confirm else "Stay in port",
+					_review_patrol if _confirm else _continue_run.bind(Scenario.SAFE))
+		Scenario.Field.SURVEY:
+			title = "Thorn disabled    /    +%d ship XP" % _view.xp
+			detail = "Scan the wreck before recovery. You have %d free cargo spaces." % _view.free
+			action = "Survey wreck"
+		Scenario.Field.TAKE:
+			var lot: Dictionary = _view.contact.lots.cases
+			title = "%d electronics found" % lot.quantity
+			detail = "The sealed cases need %d of %d free spaces. One extraction only." % [lot.cargo, _view.free]
+			action = "Recover cargo"
+		Scenario.SELL:
+			title = "Return to Pale Orchard"
+			var quote: Dictionary = _view.quote
+			if quote.error_code == "":
+				detail = "Market bid   %d CR     /     Tariff   %d CR     /     Net   %d CR" % [
+						quote.gross_cr, quote.tariff_cr, quote.total_cr]
+				action = "Sell %d electronics for %d CR" % [_view.recovered, quote.total_cr]
+			else:
+				detail = quote.error_code.capitalize()
+		Scenario.END:
+			title = "Safe passage complete"
+			if fought:
+				title = "Patrol complete" if _view.has("sold") else "Kestrel " + _view.status
+			detail = "Total earnings    +%d CR" % [_view.traded_cr + _view.fee_cr + _view.sale_cr]
+			_button("Finish", Rect2(585, 553, 636, 50), "Return to voyage", closed.emit, true)
+	_text(585, 423, 638, title, 24)
+	_text(585, 470, 638, detail, 16, DIM)
+	if _view.has("cost"):
+		var units := "supply" if _view.cost.supplies == 1 else "supplies"
+		action += "    /    %d min    /    %d %s" % [_view.cost.minutes, _view.cost.supplies, units]
+	if stage != Scenario.INTERCEPT and not finished and action != "":
+		_button("Action", Rect2(585, 553, 636, 50), action, _continue_run.bind(stage), true)
+	page.get_node("Finish" if finished else ("Action" if action != "" else "Restart")).grab_focus()
+
+
+func _row(y: int, label: String, value: String) -> void:
+	_text(56, y, 278, label, 17, DIM)
+	_text(330, y, 176, value, 17, TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func _review_patrol() -> void:
+	_confirm = not _confirm
+	_render()
+
+
+func _continue_run(action: String) -> void:
+	_confirm = false
+	_message = _demo.act(action, _view.revision, _view.get("quote", {}).get("revision", -1))
+	_render()

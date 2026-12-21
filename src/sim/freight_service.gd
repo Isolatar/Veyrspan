@@ -392,3 +392,16 @@ func join_escort(actor: String, fleet_id: String, target_id: String, assignment:
 	_committed[id] = true
 	_record("escort_departed", id, fleet_id, {"shipment_id": target_id})
 	return ""
+
+
+## Trusted scheduler handoff after arrival. Remove the courier from this
+## clock before giving the local simulation the actual account and upkeep.
+func release_courier(actor: String, id: String, site: String) -> Dictionary:
+	if not _access(actor, id) or _world.encounter_for(id) != "":
+		return {}
+	var fleet: Dictionary = _fleets[id]
+	if fleet.active_id != "" or fleet.destroyed or fleet.account.site_id != site:
+		return {}
+	_fleets.erase(id)
+	_record("courier_released", fleet.ship_id, id, {"site_id": site})
+	return fleet

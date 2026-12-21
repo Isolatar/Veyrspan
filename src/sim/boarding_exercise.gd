@@ -4,7 +4,6 @@ extends RefCounted
 
 const Galaxy := preload("res://src/core/galaxy.gd")
 const World := Galaxy.World
-const Resolver := preload("res://src/battle/auto_resolver.gd")
 const Loadout := preload("res://src/battle/delegated_loadout.gd")
 const PLAYER := "player"
 const SOURCE := "watch"
@@ -46,22 +45,9 @@ static func prepare(seed_value: int, people: int, stores: int) -> Dictionary:
 			or candidate.advance_encounter("cinder", "deploy", 1, "deployment") != ""
 			or candidate.advance_encounter("cinder", "engage", 2, "active") != ""):
 		return {}
-	var weapons := {}
-	var defensive := []
-	for key in ships.ids():
-		var item := ships.definition(key)
-		if item.kind == "weapon":
-			weapons[key] = item
-			if item.family == "point_defence":
-				defensive.append(key)
-	var encounter := candidate.encounter("cinder")
-	var fits := {}
-	for id in encounter.ships:
-		var hp: int = ships.definition(ROSTER[id].hull_id).hull_hp
-		fits[id] = Loadout.fit(encounter.ships[id], hp, weapons)
 	var doctrine := {"distance_m": 200, "retreat_percent": 0}
 	var policies := {FLEET: doctrine, "red_wing": doctrine}
-	var result := Resolver.resolve(encounter, Loadout.catalogue(weapons), fits, policies, false, defensive)
+	var result := Loadout.resolve(candidate.encounter("cinder"), ships, ROSTER, policies)
 	return {"world": candidate, "result": result} if result != null else {}
 
 

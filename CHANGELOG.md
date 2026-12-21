@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### M07 · Opening loop
+
+- Connected both Hearth jobs to an [optional patrol at Pale Orchard](docs/opening-gate.md). Stay in port or delegate combat, survey the disabled scout and sell recovered cargo to the same market.
+- The contract board tracks the Kestrel’s damage, stores, trading wallet and separate commission. Leaving ends practice without changing the voyage.
+- Added a three-route report, 76 simulation checks and seven keyboard and mouse checks.
+
 ### M07.04 · Boarding and contested capture
 
 - Added the [Cinder boarding drill](docs/boarding.md) to the voyage map (**B**). Choose a party, check the owner's claim and review the risk of boarding a disabled or surrendered ship.

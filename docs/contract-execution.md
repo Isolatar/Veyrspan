@@ -9,6 +9,8 @@ Choose **New voyage → Contracts** or press **K** on the map. One exercise cove
 - **Deliver fuel** — Accept delivery, buy ten units for 140 CR and depart. Fly twice for 2 h 30 min each. The market pays 347 CR for the goods. Your practice wallet goes from 8,000 to 7,860 to 8,207 CR. Fees earned increase separately by 250 CR.
 - **Escort the convoy** — Select the second offer and accept to depart immediately with the merchant. Fly twice. At hour five, the merchant delivers electronics and the Kestrel arrives with 45 fuel left. Fees earned increase by 600 CR. Your practice wallet stays at 8,000 CR.
 
+After payment you can [intercept a raider and sell salvage](opening-gate.md) or stay safely in port.
+
 **Decline** hides an offer locally. **Abandon** asks for confirmation before releasing the fee. Cancelling the job cannot undo a purchase or turn back a ship already in transit. **Esc** dismisses the confirmation or returns to the map. **New exercise** and leaving the board discard practice progress. Neither changes the voyage, its route preview or its save.
 
 ## Verify all five jobs
@@ -40,6 +42,6 @@ godot --headless --no-header --path . --script res://tests/contract_execution_ex
 
 Fees and deadlines come from the [provisional catalogue](../content/base/contracts.json). The [Hearth exercise](../src/sim/hearth_contracts.gd) supplies the threat flag. Hunt, survey and recovery use [headless fixtures](../tests/sim/test_contract_execution.gd). Review the frontier discovery and station deposit as interim evidence for those two objectives. The [M07.03 expedition](expedition.md) adds a survey contract check against a local observation and a competing salvager. Boarding remains separate.
 
-The book lives in memory. No campaign persistence, spendable voyage commissions or save migration is included. The [opening escort requirement](design/README.md#differences-requiring-review) still needs verification in the integrated M07 loop.
+The book lives in memory. No campaign persistence, spendable voyage commissions or save migration is included. The [opening gate](opening-gate.md) verifies the funded escort and affordable delivery at Hearth.
 
 [Simulation tests](../tests/sim/test_contract_execution.gd) · [Keyboard and mouse tests](../tests/ui/test_contract_board.gd)

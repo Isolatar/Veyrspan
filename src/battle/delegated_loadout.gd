@@ -1,6 +1,8 @@
 extends RefCounted
 ## Translate installed equipment into phases for delegated engagements.
 
+const Resolver := preload("res://src/battle/auto_resolver.gd")
+const Registry := preload("res://src/content/content_registry.gd")
 const ARMOUR := 20
 const SHIELD := 20
 const AMMO := 60
@@ -34,3 +36,19 @@ static func fit(ship: Dictionary, hp: int, weapons: Dictionary) -> Dictionary:
 	return {"hull": hp, "armour": prior.get("armour", ARMOUR), "power": power, "recovery": power,
 			"shield": {"mode": "directional" if shield else "none", "capacity": SHIELD if shield else 0,
 					"arc_deg": 120 if shield else 360, "delay_ticks": 0, "recharge": 0}, "mounts": mounts}
+
+
+static func resolve(encounter: Dictionary, ships: Registry, roster: Dictionary, policies: Dictionary) -> Resolver.Result:
+	var weapons := {}
+	var defensive := []
+	for key in ships.ids():
+		var item := ships.definition(key)
+		if item.kind == "weapon":
+			weapons[key] = item
+			if item.family == "point_defence":
+				defensive.append(key)
+	var fits := {}
+	for id in encounter.ships:
+		var hp: int = ships.definition(roster[id].hull_id).hull_hp
+		fits[id] = fit(encounter.ships[id], hp, weapons)
+	return Resolver.resolve(encounter, catalogue(weapons), fits, policies, false, defensive)
